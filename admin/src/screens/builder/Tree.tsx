@@ -37,6 +37,7 @@ const SOURCE_LABEL: Record<string, string> = {
 	woo_categories: __( 'Categorías de WooCommerce' ),
 	wp_menu: __( 'Menú de WordPress' ),
 	taxonomy: __( 'Taxonomía' ),
+	posts: __( 'Contenido' ),
 };
 
 export function itemTitle( item: MenuItem ): string {
@@ -44,7 +45,10 @@ export function itemTitle( item: MenuItem ): string {
 		return __( 'Divisor' );
 	}
 	if ( item.type === 'source' ) {
-		return SOURCE_LABEL[ item.source.kind ] ?? __( 'Fuente dinámica' );
+		const base = SOURCE_LABEL[ item.source.kind ] ?? __( 'Fuente dinámica' );
+		// Taxonomía y contenido: con su nombre interno, para distinguir varias fuentes del mismo tipo.
+		const detail = item.source.kind === 'taxonomy' ? item.source.taxonomy : item.source.kind === 'posts' ? item.source.post_type : '';
+		return detail ? `${ base } · ${ detail }` : base;
 	}
 	return item.label || __( '(sin etiqueta)' );
 }

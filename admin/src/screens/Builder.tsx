@@ -1,4 +1,4 @@
-import { Database, FileSearch, Heading, Link, ListPlus, Minus, MousePointerClick, Plus, ShoppingBag } from 'lucide-react';
+import { Database, FileSearch, FileText, Heading, Link, ListPlus, Minus, MousePointerClick, Plus, ShoppingBag, Tags } from 'lucide-react';
 import { useState } from 'react';
 import { Empty, PageHeader } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
@@ -92,6 +92,18 @@ export function Builder() {
 					},
 			  ]
 			: [] ),
+		{
+			icon: Tags,
+			label: __( 'Categorías o etiquetas' ),
+			hint: __( 'Del blog o de cualquier contenido' ),
+			run: () => add( makeItem( { type: 'source', source: { ...makeItem().source, kind: 'taxonomy', taxonomy: 'category', depth: 2, with_images: false } } ) ),
+		},
+		{
+			icon: FileText,
+			label: __( 'Entradas, páginas o contenido' ),
+			hint: __( 'Las últimas entradas, páginas hijas…' ),
+			run: () => add( makeItem( { type: 'source', source: { ...makeItem().source, kind: 'posts', post_type: 'post', orderby: 'date', limit: 8, depth: 1, with_images: false } } ) ),
+		},
 		{
 			icon: Database,
 			label: __( 'Menú de WordPress' ),

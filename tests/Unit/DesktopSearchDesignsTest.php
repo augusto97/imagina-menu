@@ -70,4 +70,23 @@ final class DesktopSearchDesignsTest extends TestCase {
 		}
 		$this->assertStringContainsString( '@media (min-width:1025px){' . self::dist( 'search/sheet.css' ) . '}', $css, 'La tarjeta, solo en escritorio' );
 	}
+
+	public function test_posts_source_is_normalized(): void {
+		$menu = Normalizer::menu(
+			array(
+				'items' => array(
+					array( 'type' => 'source', 'source' => array( 'kind' => 'posts', 'post_type' => 'Servicio<script>', 'orderby' => 'date', 'limit' => 999 ) ),
+					array( 'type' => 'source', 'source' => array( 'kind' => 'magic', 'orderby' => 'random' ) ),
+				),
+			)
+		);
+		$a = $menu['items'][0]['source'];
+		$this->assertSame( 'posts', $a['kind'] );
+		$this->assertSame( 'servicio', $a['post_type'], 'Sin etiquetas y en minúsculas' );
+		$this->assertSame( 'date', $a['orderby'] );
+		$this->assertSame( 300, $a['limit'] );
+		$b = $menu['items'][1]['source'];
+		$this->assertSame( 'woo_categories', $b['kind'] );
+		$this->assertSame( 'menu_order', $b['orderby'] );
+	}
 }

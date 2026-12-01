@@ -53,7 +53,7 @@
 	grid-template-columns: var(--imm-cols, repeat(auto-fill, minmax(190px, 1fr)));
 	align-content: start;
 	align-items: start;
-	gap: 24px 32px;
+	gap: 0 32px;
 	inset: 0 auto 0 100%;
 	width: var(--imm-fly, 640px);
 	max-width: calc(100vw - 100% - 16px);
@@ -83,6 +83,7 @@
 .imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root)::before {
 	grid-column: 1 / -1;
 	order: -2;
+	margin: 0 0 6px;
 	content: attr(data-title);
 	font-size: 1.35em;
 	font-weight: 750;
@@ -93,7 +94,7 @@
 .imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root) > .imm-all {
 	grid-column: 1 / -1;
 	order: -1;
-	margin: -16px 0 0;
+	margin: 0 0 22px;
 	padding: 0 0 16px;
 	border: 0;
 	border-bottom: 1px solid var(--imm-border);
@@ -178,18 +179,19 @@
 	transition: none;
 }
 
+/* Separación entre grupos (con margen y no con el espacio de la rejilla: la cabecera no lo usa) */
+.imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root) > li:not(.imm-all) {
+	margin-bottom: 22px;
+}
+
 /* Sin grupos (ninguna subcategoría tiene hijas): una lista de enlaces normales en columnas */
-.imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root):not(:has(> li > .imm-sub)) {
-	row-gap: 0;
+.imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root):not(:has(> li > .imm-sub)) > li:not(.imm-all) {
+	margin-bottom: 0;
 }
 
 .imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root):not(:has(> li > .imm-sub)) > li:not(.imm-all) > .imm-a {
 	padding: 7px 0;
 	font-weight: 500;
-}
-
-.imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root):not(:has(> li > .imm-sub)) > .imm-all {
-	margin-bottom: 14px;
 }
 
 /* El botón de cerrar de afuera se corre para no tapar la columna */

@@ -119,6 +119,15 @@ Sin JS funciona con radios + CSS (`:checked + .imm-tp-pane`); el JS marca la pes
 | Clases CSS | extra, para personalizar |
 | Atributos de seguimiento | etiqueta de evento para GA4 (ver M10) |
 
+### Fuentes dinámicas: taxonomías y contenido (v0.5.13)
+
+Además de las categorías de WooCommerce y los menús de WordPress:
+
+- **Categorías o etiquetas**: cualquier taxonomía pública (categorías y etiquetas del blog, marcas, taxonomías de tipos de contenido propios), elegida de una lista con su nombre y a qué contenido pertenece («Áreas — Servicios»). Niveles, máximo, orden, término padre, ocultar vacías y ocultar términos con el ojo.
+- **Entradas, páginas o contenido**: los elementos publicados de cualquier tipo de contenido público (entradas del blog, páginas, servicios, proyectos…). Orden manual (atributo «Orden»), alfabético o los más recientes; cuántos; imagen destacada; en los jerárquicos (páginas), la página padre y sus hijas como submenú. Se ocultan con el ojo. Nunca adjuntos, borradores, privados ni protegidos con contraseña.
+- Se recompila solo: publicar, despublicar o borrar algo de un tipo de contenido usado, o cambiar su título, enlace, orden o página padre, programa una recompilación (`Core\Invalidator`). Editar un borrador no.
+- En el constructor, «Añadir» tiene accesos directos para las dos («Categorías o etiquetas» y «Entradas, páginas o contenido»), y el árbol muestra el nombre interno de cada fuente («Contenido · servicio»).
+
 ### Fuentes dinámicas: ocultar categorías (v0.5.5)
 
 En la fuente «Categorías de WooCommerce» o «Taxonomía», la vista «Así se verá» del Constructor tiene un ojo en cada categoría: ocultarla la quita del menú (con sus subcategorías) y las demás se siguen agregando solas. Caso típico: una categoría «Ofertas» que solo se usa en una página. Se guarda como `source.exclude` (ids de término; con WPML/Polylang se excluye también su traducción). Las ocultas se ven tachadas en la vista previa para poder volver a mostrarlas, y no se copian al «Convertir en ítems editables».

@@ -32,23 +32,25 @@ final class SourceResolver {
 		return $this;
 	}
 
-	/** @var array{posts: array<int, true>, taxonomies: array<string, true>, menus: array<int, true>} */
+	/** @var array{posts: array<int, true>, taxonomies: array<string, true>, menus: array<int, true>, post_types: array<string, true>} */
 	private array $refs = array(
 		'posts'      => array(),
 		'taxonomies' => array(),
 		'menus'      => array(),
+		'post_types' => array(),
 	);
 
 	/**
 	 * Objetos de los que depende el menú (para recompilar solo cuando cambian).
 	 *
-	 * @return array{posts: list<int>, taxonomies: list<string>, menus: list<int>}
+	 * @return array{posts: list<int>, taxonomies: list<string>, menus: list<int>, post_types: list<string>}
 	 */
 	public function refs(): array {
 		return array(
 			'posts'      => array_keys( $this->refs['posts'] ),
 			'taxonomies' => array_map( 'strval', array_keys( $this->refs['taxonomies'] ) ),
 			'menus'      => array_keys( $this->refs['menus'] ),
+			'post_types' => array_map( 'strval', array_keys( $this->refs['post_types'] ) ),
 		);
 	}
 
@@ -119,8 +121,93 @@ final class SourceResolver {
 			'woo_categories' => taxonomy_exists( 'product_cat' ) ? $this->terms( 'product_cat', $source, $this->parent( (int) $source['parent'], 'product_cat' ), 1 ) : array(),
 			// Solo taxonomías públicas: nunca nav_menu, product_visibility ni las internas de otros plugins.
 			'taxonomy'       => taxonomy_exists( (string) $source['taxonomy'] ) && is_taxonomy_viewable( (string) $source['taxonomy'] ) ? $this->terms( (string) $source['taxonomy'], $source, $this->parent( (int) $source['parent'], (string) $source['taxonomy'] ), 1 ) : array(),
+			// Entradas, páginas o un tipo de contenido propio (solo públicos y publicados).
+			'posts'          => self::post_type_ok( (string) $source['post_type'] ) ? $this->posts( $source, (int) $source['parent'] > 0 ? \ImaginaMenu\Integrations\Languages::object_id( (int) $source['parent'], 'post', (string) $source['post_type'], $this->lang ) : 0, 1 ) : array(),
 			default          => array(),
 		};
+	}
+
+	/** Tipo de contenido público que se puede listar en un menú (nunca adjuntos ni los internos). */
+	public static function post_type_ok( string $type ): bool {
+		return '' !== $type && 'attachment' !== $type && post_type_exists( $type ) && is_post_type_viewable( $type );
+	}
+
+	/**
+	 * Entradas de un tipo de contenido. En los jerárquicos (páginas), sus hijas como submenú.
+	 *
+	 * @param array<string, mixed> $source
+	 * @return list<array<string, mixed>>
+	 */
+	private function posts( array $source, int $parent, int $level ): array {
+		if ( $this->term_count >= self::MAX_TERMS ) {
+			return array();
+		}
+		$type = (string) $source['post_type'];
+		$hier = is_post_type_hierarchical( $type );
+		// Publicar o despublicar algo de este tipo cambia la lista: se recompila (Core\Invalidator).
+		$this->refs['post_types'][ $type ] = true;
+		$args = array(
+			'post_type'           => $type,
+			'post_status'         => 'publish',
+			'has_password'        => false,
+			'posts_per_page'      => (int) $source['limit'],
+			'no_found_rows'       => true,
+			'ignore_sticky_posts' => true, // WP_Query deja activos los filtros de idioma (WPML, Polylang)
+		) + \ImaginaMenu\Integrations\Languages::terms_args( $this->lang );
+		if ( $hier ) {
+			$args['post_parent'] = $parent;
+		}
+		switch ( $source['orderby'] ) {
+			case 'name':
+				$args['orderby'] = 'title';
+				$args['order']   = 'ASC';
+				break;
+			case 'date':
+			case 'count':
+				$args['orderby'] = 'date';
+				$args['order']   = 'DESC';
+				break;
+			default:
+				$args['orderby'] = array(
+					'menu_order' => 'ASC',
+					'title'      => 'ASC',
+				);
+		}
+		$args['update_post_term_cache'] = false;
+		$posts   = ( new \WP_Query( $args ) )->posts;
+		$exclude = array_fill_keys( array_map( 'intval', (array) ( $source['exclude'] ?? array() ) ), true );
+		$out     = array();
+		foreach ( $posts as $post ) {
+			if ( ! $post instanceof \WP_Post ) {
+				continue;
+			}
+			$hidden = isset( $exclude[ $post->ID ] );
+			if ( $hidden && ! $this->show_excluded ) {
+				continue;
+			}
+			++$this->term_count;
+			$this->refs['posts'][ $post->ID ] = true;
+			$link = get_permalink( $post );
+			$item = self::base_item( 'p_' . $post->ID, get_the_title( $post ), is_string( $link ) ? $link : '' );
+			if ( $this->show_excluded ) {
+				$item['term_id'] = $post->ID; // Solo para la vista previa del admin (ocultar con el ojo).
+				$item['hidden']  = $hidden;
+			}
+			if ( $source['with_images'] ) {
+				$thumb = (int) get_post_thumbnail_id( $post );
+				if ( $thumb > 0 ) {
+					$item['image'] = array(
+						'id'  => $thumb,
+						'url' => (string) wp_get_attachment_image_url( $thumb, 'thumbnail' ),
+					);
+				}
+			}
+			if ( $hier && $level < (int) $source['depth'] ) {
+				$item['children'] = $this->posts( $source, $post->ID, $level + 1 );
+			}
+			$out[] = $item;
+		}
+		return $out;
 	}
 
 	private function parent( int $id, string $taxonomy ): int {

@@ -174,13 +174,29 @@ final class Routes {
 		$post_types = array();
 		foreach ( get_post_types( array( 'public' => true ), 'objects' ) as $type ) {
 			if ( 'attachment' !== $type->name ) {
-				$post_types[] = array( 'slug' => $type->name, 'label' => $type->labels->name );
+				$post_types[] = array(
+					'slug'         => $type->name,
+					'label'        => $type->labels->name,
+					'hierarchical' => (bool) $type->hierarchical,
+				);
 			}
 		}
 		$taxonomies = array();
 		foreach ( get_taxonomies( array( 'public' => true ), 'objects' ) as $tax ) {
 			if ( 'post_format' !== $tax->name ) {
-				$taxonomies[] = array( 'slug' => $tax->name, 'label' => $tax->labels->name );
+				// A qué contenido pertenece (Entradas, Productos…): distingue «Categorías» de «Categorías del producto».
+				$types = array();
+				foreach ( (array) $tax->object_type as $object ) {
+					$object_type = get_post_type_object( (string) $object );
+					if ( $object_type && $object_type->public ) {
+						$types[] = (string) $object_type->labels->name;
+					}
+				}
+				$taxonomies[] = array(
+					'slug'  => $tax->name,
+					'label' => $tax->labels->name,
+					'types' => $types,
+				);
 			}
 		}
 		$roles = array();

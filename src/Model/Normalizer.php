@@ -72,8 +72,8 @@ final class Normalizer {
 		'item.visibility'         => array( 'any', 'logged_in', 'logged_out' ),
 		'item.badge.style'        => array( 'new', 'sale', 'hot', 'info' ),
 		'item.object.kind'        => array( '', 'post', 'term' ),
-		'item.source.kind'        => array( 'wp_menu', 'woo_categories', 'taxonomy' ),
-		'item.source.orderby'     => array( 'menu_order', 'name', 'count' ),
+		'item.source.kind'        => array( 'wp_menu', 'woo_categories', 'taxonomy', 'posts' ),
+		'item.source.orderby'     => array( 'menu_order', 'name', 'count', 'date' ),
 		'bottom_item.action'      => array( 'link', 'drawer', 'search', 'cart', 'account', 'wishlist', 'whatsapp', 'phone', 'top' ),
 		'bottom_item.badge'       => array( 'none', 'cart', 'wishlist', 'custom' ),
 	);
@@ -258,7 +258,8 @@ final class Normalizer {
 			$item['badge']['text'] = self::text( $item['badge']['text'], 16 );
 			$item['image']['url']  = self::url( (string) $item['image']['url'] );
 			$item['object']['type'] = sanitize_key( (string) $item['object']['type'] );
-			$item['source']['taxonomy'] = sanitize_key( (string) $item['source']['taxonomy'] );
+			$item['source']['taxonomy']  = sanitize_key( (string) $item['source']['taxonomy'] );
+			$item['source']['post_type'] = sanitize_key( (string) $item['source']['post_type'] );
 			$exclude                    = is_array( $item['source']['exclude'] ) ? array_slice( $item['source']['exclude'], 0, 200 ) : array();
 			$item['source']['exclude']  = array_values( array_unique( array_filter( array_map( 'intval', $exclude ), static fn( $id ) => $id > 0 ) ) );
 			$item['schedule']    = self::window( $item['schedule'] );

@@ -24,16 +24,31 @@ final class Invalidator {
 			add_action( $hook, array( self::class, 'term' ), 10, 3 );
 		}
 		add_action( 'post_updated', array( self::class, 'post_updated' ), 10, 3 );
+		add_action( 'transition_post_status', array( self::class, 'post_status' ), 10, 3 );
 	}
 
-	/** @return array{posts: list<int>, taxonomies: list<string>, menus: list<int>} */
+	/** @return array{posts: list<int>, taxonomies: list<string>, menus: list<int>, post_types: list<string>} */
 	private static function refs(): array {
 		$refs = get_option( Compiler::REFS_OPTION, array() );
 		return array(
 			'posts'      => array_map( 'intval', (array) ( $refs['posts'] ?? array() ) ),
 			'taxonomies' => array_map( 'strval', (array) ( $refs['taxonomies'] ?? array() ) ),
 			'menus'      => array_map( 'intval', (array) ( $refs['menus'] ?? array() ) ),
+			'post_types' => array_map( 'strval', (array) ( $refs['post_types'] ?? array() ) ),
 		);
+	}
+
+	/**
+	 * Fuentes de entradas, páginas o contenido propio: publicar, despublicar o borrar algo de ese
+	 * tipo cambia la lista del menú.
+	 */
+	public static function post_status( string $new_status, string $old_status, \WP_Post $post ): void {
+		if ( $new_status === $old_status || ( 'publish' !== $new_status && 'publish' !== $old_status ) ) {
+			return;
+		}
+		if ( in_array( $post->post_type, self::refs()['post_types'], true ) ) {
+			self::dirty();
+		}
 	}
 
 	public static function nav_menu( int $menu_id ): void {
@@ -62,10 +77,13 @@ final class Invalidator {
 		if ( in_array( $after->post_type, array( 'imm_menu', 'imm_profile', 'revision', 'nav_menu_item' ), true ) ) {
 			return;
 		}
-		if ( ! in_array( $id, self::refs()['posts'], true ) ) {
+		$refs = self::refs();
+		if ( in_array( $id, $refs['posts'], true ) && ( $after->post_title !== $before->post_title || $after->post_name !== $before->post_name || $after->post_status !== $before->post_status ) ) {
+			self::dirty();
 			return;
 		}
-		if ( $after->post_title !== $before->post_title || $after->post_name !== $before->post_name || $after->post_status !== $before->post_status ) {
+		// En una fuente de contenido también cuentan el orden y la página padre.
+		if ( in_array( $after->post_type, $refs['post_types'], true ) && 'publish' === $after->post_status && ( $after->menu_order !== $before->menu_order || $after->post_parent !== $before->post_parent ) ) {
 			self::dirty();
 		}
 	}

@@ -59,17 +59,19 @@ export type SubmenuMode = 'slide' | 'accordion' | 'two_pane' | 'tabs' | 'grid';
 
 export type ItemType = 'link' | 'heading' | 'divider' | 'source';
 export type BadgeStyle = 'new' | 'sale' | 'hot' | 'info';
-export type SourceKind = 'wp_menu' | 'woo_categories' | 'taxonomy';
+export type SourceKind = 'wp_menu' | 'woo_categories' | 'taxonomy' | 'posts';
 
 export interface ItemSource {
 	kind: SourceKind;
 	menu_id: number;
 	taxonomy: string;
+	/** Con «posts»: entradas, páginas o un tipo de contenido propio. */
+	post_type: string;
 	parent: number;
 	depth: number;
 	hide_empty: boolean;
 	limit: number;
-	orderby: 'menu_order' | 'name' | 'count';
+	orderby: 'menu_order' | 'name' | 'count' | 'date';
 	with_images: boolean;
 	/** Términos que no se muestran (con sus hijos). */
 	exclude: number[];
@@ -334,8 +336,9 @@ export interface Env {
 	license: { protected: boolean; licensed: boolean | null; client_active: boolean; license_page: string; masked_key: string };
 	multilingual?: 'wpml' | 'polylang' | 'translatepress' | '';
 	languages?: { code: string; name: string; default: boolean }[];
-	post_types?: { slug: string; label: string }[];
-	taxonomies?: { slug: string; label: string }[];
+	post_types?: { slug: string; label: string; hierarchical?: boolean }[];
+	/** types: a qué contenido pertenece (Entradas, Productos…). */
+	taxonomies?: { slug: string; label: string; types?: string[] }[];
 	roles?: { slug: string; label: string }[];
 	core_speculation?: boolean;
 	rule_labels?: Record<string, string>;

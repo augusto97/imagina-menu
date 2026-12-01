@@ -1,1 +1,1 @@
-.imm-level>.imm-it+.imm-it:before{height:1px;background:var(--imm-border);content:"";margin-inline-start:var(--imm-sep,18px);display:block}
+.imm-level>.imm-it+.imm-it:before{height:1px;background:var(--imm-border);content:"";margin-inline-start:var(--imm-sep,18px);display:block}.imm-level>.imm-it+.imm-it:not(:has(>.imm-a>.imm-i:not(.imm-chev),>.imm-a>.imm-img,>details>summary>.imm-i:not(.imm-chev),>details>summary>.imm-img)):before{margin-inline-start:18px}

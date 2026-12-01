@@ -257,14 +257,15 @@ final class Defaults {
 			'visibility'  => 'any', // any | logged_in | logged_out
 			'css_class'   => '',
 			'source'      => array(
-				'kind'        => 'woo_categories', // wp_menu | woo_categories | taxonomy
+				'kind'        => 'woo_categories', // wp_menu | woo_categories | taxonomy | posts
 				'menu_id'     => 0,
 				'taxonomy'    => 'category',
+				'post_type'   => 'post', // con «posts»: entradas, páginas o un tipo de contenido propio
 				'parent'      => 0,
 				'depth'       => 2,
 				'hide_empty'  => true,
 				'limit'       => 30,
-				'orderby'     => 'menu_order', // menu_order | name | count
+				'orderby'     => 'menu_order', // menu_order | name | count | date (entradas: las más recientes)
 				'with_images' => true,
 				'exclude'     => array(), // ids de términos que no se muestran (con sus hijos)
 			),

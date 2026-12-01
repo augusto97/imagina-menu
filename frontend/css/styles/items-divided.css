@@ -6,3 +6,8 @@
 	background: var(--imm-border);
 	content: "";
 }
+
+/* Ítem sin icono ni imagen: la línea empieza donde empieza su texto, no donde iría el icono */
+.imm-level > .imm-it + .imm-it:not(:has(> .imm-a > .imm-i:not(.imm-chev), > .imm-a > .imm-img, > details > summary > .imm-i:not(.imm-chev), > details > summary > .imm-img))::before {
+	margin-inline-start: 18px;
+}

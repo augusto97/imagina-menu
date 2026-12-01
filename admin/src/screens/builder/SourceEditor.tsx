@@ -36,7 +36,13 @@ export function SourceEditor( { item, onChange, onConvert }: { item: MenuItem; o
 	};
 
 	const exclude = source.exclude ?? [];
+	// Con ojo para ocultar: términos (categorías, taxonomías) y entradas.
 	const terms = source.kind !== 'wp_menu';
+	const isTerms = source.kind === 'woo_categories' || source.kind === 'taxonomy';
+	const isPosts = source.kind === 'posts';
+	const postType = env?.post_types?.find( ( t ) => t.slug === source.post_type );
+	const hier = isPosts && ( postType?.hierarchical ?? source.post_type === 'page' );
+	const taxonomies = env?.taxonomies ?? [];
 	const toggle = ( id: number ) => set( 'exclude', exclude.includes( id ) ? exclude.filter( ( x ) => x !== id ) : [ ...exclude, id ] );
 
 	return (
@@ -47,7 +53,8 @@ export function SourceEditor( { item, onChange, onConvert }: { item: MenuItem; o
 						{ __( 'Categorías de WooCommerce' ) }
 					</option>
 					<option value="wp_menu">{ __( 'Menú de WordPress' ) }</option>
-					<option value="taxonomy">{ __( 'Taxonomía (categorías, etiquetas…)' ) }</option>
+					<option value="taxonomy">{ __( 'Categorías o etiquetas' ) }</option>
+					<option value="posts">{ __( 'Entradas, páginas o contenido' ) }</option>
 				</Select>
 			</Field>
 			{ source.kind === 'wp_menu' && (
@@ -63,11 +70,32 @@ export function SourceEditor( { item, onChange, onConvert }: { item: MenuItem; o
 				</Field>
 			) }
 			{ source.kind === 'taxonomy' && (
-				<Field label={ __( 'Taxonomía' ) } hint={ __( 'Nombre interno: category, post_tag, product_brand…' ) }>
-					<Input value={ source.taxonomy } onChange={ ( e ) => set( 'taxonomy', e.target.value ) } />
+				<Field label={ __( 'Taxonomía' ) } hint={ __( 'De entradas, productos o de cualquier tipo de contenido.' ) }>
+					<Select value={ source.taxonomy } onChange={ ( e ) => set( 'taxonomy', e.target.value ) }>
+						{ ! taxonomies.some( ( t ) => t.slug === source.taxonomy ) && <option value={ source.taxonomy }>{ source.taxonomy || __( 'Elige una taxonomía…' ) }</option> }
+						{ taxonomies.map( ( t ) => (
+							<option key={ t.slug } value={ t.slug }>
+								{ t.label }
+								{ t.types?.length ? ` — ${ t.types.join( ', ' ) }` : '' } ({ t.slug })
+							</option>
+						) ) }
+					</Select>
+				</Field>
+			) }
+			{ isPosts && (
+				<Field label={ __( 'Tipo de contenido' ) } hint={ hier ? __( 'Con páginas (o contenido jerárquico), las hijas salen como submenú.' ) : __( 'Entradas del blog o un tipo de contenido propio (servicios, proyectos…).' ) }>
+					<Select value={ source.post_type } onChange={ ( e ) => set( 'post_type', e.target.value ) }>
+						{ ! env?.post_types?.some( ( t ) => t.slug === source.post_type ) && <option value={ source.post_type }>{ source.post_type }</option> }
+						{ ( env?.post_types ?? [] ).map( ( t ) => (
+							<option key={ t.slug } value={ t.slug }>
+								{ t.label } ({ t.slug })
+							</option>
+						) ) }
+					</Select>
 				</Field>
 			) }
 			<div className="imm:grid imm:grid-cols-2 imm:gap-3">
+				{ ( ! isPosts || hier ) && (
 				<Field label={ __( 'Niveles' ) }>
 					<Select value={ source.depth } onChange={ ( e ) => set( 'depth', Number( e.target.value ) ) }>
 						{ [ 1, 2, 3, 4 ].map( ( n ) => (
@@ -77,8 +105,9 @@ export function SourceEditor( { item, onChange, onConvert }: { item: MenuItem; o
 						) ) }
 					</Select>
 				</Field>
+				) }
 				{ source.kind !== 'wp_menu' && (
-					<Field label={ __( 'Máximo por nivel' ) }>
+					<Field label={ isPosts && ! hier ? __( 'Cuántas' ) : __( 'Máximo por nivel' ) }>
 						<Input type="number" min={ 1 } max={ 300 } value={ source.limit } onChange={ ( e ) => set( 'limit', Number( e.target.value ) ) } />
 					</Field>
 				) }
@@ -87,20 +116,25 @@ export function SourceEditor( { item, onChange, onConvert }: { item: MenuItem; o
 				<>
 					<Field label={ __( 'Orden' ) }>
 						<Select value={ source.orderby } onChange={ ( e ) => set( 'orderby', e.target.value as ItemSource[ 'orderby' ] ) }>
-							<option value="menu_order">{ __( 'El orden de WooCommerce / alfabético' ) }</option>
+							<option value="menu_order">{ isPosts ? __( 'Orden manual (atributo «Orden»)' ) : source.kind === 'woo_categories' ? __( 'El orden de WooCommerce' ) : __( 'Alfabético' ) }</option>
 							<option value="name">{ __( 'Alfabético' ) }</option>
-							<option value="count">{ __( 'Más productos primero' ) }</option>
+							{ isTerms && <option value="count">{ __( 'Más contenido primero' ) }</option> }
+							{ isPosts && <option value="date">{ __( 'Más recientes primero' ) }</option> }
 						</Select>
 					</Field>
-					<Field label={ __( 'ID de la categoría padre' ) } hint={ __( '0 = desde la raíz. Úsalo para mostrar solo una rama.' ) }>
-						<Input type="number" min={ 0 } value={ source.parent } onChange={ ( e ) => set( 'parent', Number( e.target.value ) ) } />
-					</Field>
+					{ ( isTerms || hier ) && (
+						<Field label={ isPosts ? __( 'ID de la página padre' ) : __( 'ID del término padre' ) } hint={ __( '0 = desde la raíz. Úsalo para mostrar solo una rama.' ) }>
+							<Input type="number" min={ 0 } value={ source.parent } onChange={ ( e ) => set( 'parent', Number( e.target.value ) ) } />
+						</Field>
+					) }
+					{ isTerms && (
+						<label className="imm:flex imm:items-center imm:justify-between imm:text-[13px] imm:text-zinc-700">
+							{ __( 'Ocultar vacías' ) }
+							<Switch checked={ source.hide_empty } onCheckedChange={ ( v ) => set( 'hide_empty', v ) } />
+						</label>
+					) }
 					<label className="imm:flex imm:items-center imm:justify-between imm:text-[13px] imm:text-zinc-700">
-						{ __( 'Ocultar vacías' ) }
-						<Switch checked={ source.hide_empty } onCheckedChange={ ( v ) => set( 'hide_empty', v ) } />
-					</label>
-					<label className="imm:flex imm:items-center imm:justify-between imm:text-[13px] imm:text-zinc-700">
-						{ __( 'Con imágenes de categoría' ) }
+						{ isPosts ? __( 'Con imagen destacada' ) : __( 'Con imágenes de categoría' ) }
 						<Switch checked={ source.with_images } onCheckedChange={ ( v ) => set( 'with_images', v ) } />
 					</label>
 				</>
@@ -117,7 +151,13 @@ export function SourceEditor( { item, onChange, onConvert }: { item: MenuItem; o
 					{ preview && preview.length ? <PreviewList items={ preview } depth={ 0 } onToggle={ terms ? toggle : undefined } /> : ! loading && <p className="imm:p-2 imm:text-xs imm:text-zinc-500">{ __( 'La fuente no devuelve ítems.' ) }</p> }
 				</div>
 			</div>
-			{ terms && <p className="imm:-mt-2 imm:text-xs imm:text-zinc-500">{ __( 'Con el ojo ocultas una categoría (y sus subcategorías) del menú; las demás se siguen agregando solas. Útil para una categoría «Ofertas» que solo usas en una página.' ) }</p> }
+			{ terms && (
+				<p className="imm:-mt-2 imm:text-xs imm:text-zinc-500">
+					{ isPosts
+						? __( 'Con el ojo ocultas una entrada o página del menú; las nuevas se siguen agregando solas al publicarlas.' )
+						: __( 'Con el ojo ocultas una categoría (y sus subcategorías) del menú; las demás se siguen agregando solas. Útil para una categoría «Ofertas» que solo usas en una página.' ) }
+				</p>
+			) }
 			<Button variant="outline" size="sm" disabled={ ! preview?.length } onClick={ convert }>
 				<Wand2 aria-hidden />
 				{ __( 'Convertir en ítems editables' ) }

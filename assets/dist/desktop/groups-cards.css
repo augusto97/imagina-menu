@@ -1,1 +1,1 @@
-.imm-js.imm-casc .imm-vp>.imm-level:not(.imm-root){gap:14px}.imm-js.imm-casc .imm-vp>.imm-level:not(.imm-root)>li:not(.imm-all){border-radius:var(--imm-r);background:var(--imm-hover-bg);padding:14px 16px 10px}
+.imm-js.imm-casc .imm-vp>.imm-level:not(.imm-root){column-gap:14px}.imm-js.imm-casc .imm-vp>.imm-level:not(.imm-root)>li:not(.imm-all){border-radius:var(--imm-r);background:var(--imm-hover-bg);margin-bottom:14px;padding:14px 16px 10px}
