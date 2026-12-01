@@ -1,0 +1,1 @@
+.imm-js.imm-casc .imm-root>li>.imm-sub[data-on]>summary{background:var(--imm-hover-bg);box-shadow:inset 3px 0 0 var(--imm-accent)}.imm-js.imm-casc:dir(rtl) .imm-root>li>.imm-sub[data-on]>summary{box-shadow:inset -3px 0 0 var(--imm-accent)}

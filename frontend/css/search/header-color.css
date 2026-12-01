@@ -1,0 +1,23 @@
+/* Cabecera del color de la cabecera del panel, con el campo claro (como las apps de compras) */
+.imm-s-form {
+	border-bottom: 0;
+	background: var(--imm-head-bg);
+	color: var(--imm-head-fg);
+}
+
+input.imm-s-input,
+input.imm-s-input:focus {
+	border-color: transparent;
+	background: var(--imm-bg);
+	color: var(--imm-fg);
+}
+
+/* Con Imagina Search: su campo también claro sobre la cabecera de color (gana a su estilo móvil) */
+html dialog.imm-search .imm-s-form.imm-s-wss .wss-search-wrapper .wss-search-input-container {
+	border-radius: 999px !important;
+	background: var(--imm-bg) !important;
+}
+
+html dialog.imm-search .imm-s-form.imm-s-wss .wss-search-input {
+	color: var(--imm-fg) !important;
+}

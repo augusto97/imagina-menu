@@ -1,4 +1,4 @@
-import { CopyCode, PageHeader, Range, Row, Section, ToggleRow } from '@/components/common';
+import { CopyCode, PageHeader, Range, Row, Section, Segmented, ToggleRow } from '@/components/common';
 import { Notice } from '@/components/ui/feedback';
 import { Input } from '@/components/ui/input';
 import { __ } from '@/lib/i18n';
@@ -89,6 +89,8 @@ export function DesktopScreen() {
 								<ToggleRow label={ __( 'Abrir al pasar el mouse' ) } hint={ __( 'Como Falabella. Con clic o con el teclado (flecha derecha) también se abre.' ) } checked={ k.hover } onChange={ ( v ) => set( [ 'hover' ], v ) } />
 							) }
 						</Section>
+
+						{ k.layout === 'cascade' && cascadeOk && <CascadeDesign profile={ profile } /> }
 
 						<Section title={ __( 'Botón para abrirlo' ) } description={ __( 'En escritorio el botón va en la cabecera de tu sitio, junto al logo o al menú, como en Amazon.' ) }>
 							<div className="imm:flex imm:flex-col imm:gap-2 imm:px-5 imm:py-4">
@@ -181,5 +183,121 @@ function Sketch( { kind }: { kind: Layout } ) {
 				</g>
 			) }
 		</svg>
+	);
+}
+
+type CascadeLook = Pick<Profile[ 'desktop' ], 'columns' | 'headings' | 'groups' | 'active' | 'images' | 'view_all'>;
+
+/** Plantillas de la cascada: columnas, títulos de grupo, tarjetas, categoría abierta, imágenes y «Ver todo». */
+const CASCADE_TEMPLATES: { id: string; name: string; hint: string; d: CascadeLook }[] = [
+	{ id: 'classic', name: __( 'Clásico' ), hint: __( 'Títulos en negrita y enlaces debajo.' ), d: { columns: 'auto', headings: 'bold', groups: 'plain', active: 'tint', images: false, view_all: 'top' } },
+	{ id: 'departments', name: __( 'Departamentos' ), hint: __( 'Tres columnas, títulos de color y una barra en la categoría.' ), d: { columns: '3', headings: 'accent', groups: 'plain', active: 'bar', images: false, view_all: 'top' } },
+	{ id: 'cards', name: __( 'Tarjetas' ), hint: __( 'Cada grupo en una tarjeta suave.' ), d: { columns: 'auto', headings: 'bold', groups: 'cards', active: 'tint', images: false, view_all: 'top' } },
+	{ id: 'compact', name: __( 'Compacto' ), hint: __( 'Cuatro columnas, títulos en mayúsculas.' ), d: { columns: '4', headings: 'caps', groups: 'plain', active: 'bar', images: false, view_all: 'top' } },
+	{ id: 'images', name: __( 'Con imágenes' ), hint: __( 'La imagen de cada subcategoría junto a su título.' ), d: { columns: 'auto', headings: 'bold', groups: 'plain', active: 'tint', images: true, view_all: 'top' } },
+	{ id: 'featured', name: __( 'Destacado' ), hint: __( 'Categoría abierta rellena y grupos en tarjetas.' ), d: { columns: 'auto', headings: 'accent', groups: 'cards', active: 'solid', images: false, view_all: 'bottom' } },
+];
+
+const sameLook = ( a: CascadeLook, b: CascadeLook ) => ( Object.keys( b ) as ( keyof CascadeLook )[] ).every( ( key ) => a[ key ] === b[ key ] );
+
+/** Diseño de la cascada: galería de plantillas y ajustes sueltos. */
+function CascadeDesign( { profile }: { profile: Profile } ) {
+	const k = profile.desktop;
+	const set = ( key: keyof CascadeLook, value: unknown ) => setProfile( [ 'desktop', key ], value );
+	const apply = ( d: CascadeLook ) => {
+		for ( const [ key, value ] of Object.entries( d ) ) {
+			setProfile( [ 'desktop', key ], value );
+		}
+	};
+	return (
+		<Section title={ __( 'Diseño de la cascada' ) } description={ __( 'La columna de subcategorías: un mega menú con el nombre de la categoría, «Ver todo» y los grupos con sus enlaces. Se ven con tus colores.' ) }>
+			<div className="imm:grid imm:grid-cols-[repeat(auto-fill,minmax(200px,1fr))] imm:gap-3 imm:px-5 imm:py-4">
+				{ CASCADE_TEMPLATES.map( ( tpl ) => {
+					const on = sameLook( k, tpl.d );
+					return (
+						<button
+							key={ tpl.id }
+							type="button"
+							aria-pressed={ on }
+							onClick={ () => apply( tpl.d ) }
+							className={ cn( 'imm:flex imm:flex-col imm:gap-2 imm:rounded-xl imm:border imm:p-2 imm:text-left imm:transition', on ? 'imm:border-zinc-900 imm:ring-2 imm:ring-zinc-900/10' : 'imm:border-zinc-200 imm:hover:border-zinc-300' ) }
+						>
+							<CascadeMock profile={ profile } look={ tpl.d } />
+							<span className="imm:px-1">
+								<span className="imm:block imm:text-[13px] imm:font-medium imm:text-zinc-800">{ tpl.name }</span>
+								<span className="imm:block imm:text-[11px] imm:leading-snug imm:text-zinc-500">{ tpl.hint }</span>
+							</span>
+						</button>
+					);
+				} ) }
+			</div>
+			<Row label={ __( 'Columnas' ) } hint={ __( 'Automáticas: tantas como quepan en el ancho de la columna.' ) }>
+				<Segmented value={ k.columns } onChange={ ( v ) => set( 'columns', v ) } options={ [ { value: 'auto', label: __( 'Automáticas' ) }, { value: '2', label: '2' }, { value: '3', label: '3' }, { value: '4', label: '4' } ] } />
+			</Row>
+			<Row label={ __( 'Títulos de grupo' ) } hint={ __( 'Las subcategorías que tienen hijas, con sus enlaces debajo.' ) }>
+				<Segmented value={ k.headings } onChange={ ( v ) => set( 'headings', v ) } options={ [ { value: 'bold', label: __( 'Negrita' ) }, { value: 'accent', label: __( 'De color' ) }, { value: 'caps', label: __( 'Mayúsculas' ) } ] } />
+			</Row>
+			<Row label={ __( 'Grupos' ) }>
+				<Segmented value={ k.groups } onChange={ ( v ) => set( 'groups', v ) } options={ [ { value: 'plain', label: __( 'Simples' ) }, { value: 'cards', label: __( 'En tarjetas' ) } ] } />
+			</Row>
+			<Row label={ __( 'Categoría abierta' ) } hint={ __( 'Cómo se marca en la lista de la izquierda la categoría cuya columna se ve.' ) }>
+				<Segmented value={ k.active } onChange={ ( v ) => set( 'active', v ) } options={ [ { value: 'tint', label: __( 'Fondo suave' ) }, { value: 'bar', label: __( 'Barra' ) }, { value: 'solid', label: __( 'Rellena' ) } ] } />
+			</Row>
+			<Row label={ __( '«Ver todo»' ) }>
+				<Segmented value={ k.view_all } onChange={ ( v ) => set( 'view_all', v ) } options={ [ { value: 'top', label: __( 'Debajo del título' ) }, { value: 'bottom', label: __( 'Al final' ) } ] } />
+			</Row>
+			<ToggleRow label={ __( 'Imágenes de las subcategorías' ) } hint={ __( 'La imagen de cada subcategoría junto a su título (si tiene).' ) } checked={ k.images } onChange={ ( v ) => set( 'images', v ) } />
+		</Section>
+	);
+}
+
+/** Miniatura de la cascada: la lista a la izquierda y la columna de subcategorías, con los colores del diseño. */
+function CascadeMock( { profile, look }: { profile: Profile; look: CascadeLook } ) {
+	const tk = profile.design.tokens;
+	const c = ( key: string, f: string ) => String( tk[ key ] ?? f );
+	const fg = c( 'fg', '#18181b' );
+	const muted = `color-mix(in srgb, ${ fg } 30%, ${ c( 'bg', '#ffffff' ) })`;
+	const accent = c( 'accent', '#f97316' );
+	const cols = look.columns === 'auto' ? 3 : Number( look.columns );
+	const headColor = look.headings === 'accent' ? accent : fg;
+	const viewAll = <span className="imm:block imm:h-1 imm:w-10 imm:rounded-full" style={ { background: accent } } />;
+	return (
+		<span className="imm:flex imm:h-28 imm:overflow-hidden imm:rounded-lg imm:border imm:border-zinc-200 imm:bg-white" aria-hidden>
+			<span className="imm:flex imm:w-[32%] imm:flex-col imm:gap-1 imm:border-r imm:border-zinc-200 imm:py-2">
+				{ [ 0, 1, 2, 3, 4, 5 ].map( ( i ) => {
+					const on = i === 1;
+					const bg = on ? ( look.active === 'solid' ? accent : c( 'hover_bg', '#f4f5f7' ) ) : undefined;
+					return (
+						<span key={ i } className="imm:flex imm:h-3 imm:items-center imm:px-2" style={ { background: bg, boxShadow: on && look.active === 'bar' ? `inset 2px 0 0 ${ accent }` : undefined } }>
+							<span className="imm:h-1 imm:rounded-full" style={ { width: `${ 60 - ( i % 3 ) * 12 }%`, background: on ? ( look.active === 'solid' ? c( 'accent_fg', '#ffffff' ) : accent ) : muted } } />
+						</span>
+					);
+				} ) }
+			</span>
+			<span className="imm:flex imm:flex-1 imm:flex-col imm:gap-1.5 imm:p-2">
+				<span className="imm:block imm:h-1.5 imm:w-14 imm:rounded-full" style={ { background: fg } } />
+				{ look.view_all === 'top' && viewAll }
+				<span className="imm:block imm:h-px imm:bg-zinc-200" />
+				<span className="imm:grid imm:gap-1" style={ { gridTemplateColumns: `repeat(${ cols }, minmax(0, 1fr))` } }>
+					{ Array.from( { length: cols } ).map( ( _, g ) => (
+						<span key={ g } className="imm:flex imm:flex-col imm:gap-[3px] imm:rounded" style={ { background: look.groups === 'cards' ? c( 'hover_bg', '#f4f5f7' ) : undefined, padding: look.groups === 'cards' ? 3 : 0 } }>
+							<span className="imm:flex imm:items-center imm:gap-0.5">
+								{ look.images && <span className="imm:size-2 imm:shrink-0 imm:rounded-full" style={ { background: muted } } /> }
+								<span className="imm:block imm:rounded-full" style={ { height: look.headings === 'caps' ? 3 : 4, width: look.headings === 'caps' ? '70%' : '60%', background: headColor } } />
+							</span>
+							{ [ 0, 1, 2 ].map( ( i ) => (
+								<span key={ i } className="imm:block imm:h-[3px] imm:rounded-full" style={ { width: `${ 80 - i * 15 }%`, background: muted } } />
+							) ) }
+						</span>
+					) ) }
+				</span>
+				{ look.view_all === 'bottom' && (
+					<>
+						<span className="imm:mt-auto imm:block imm:h-px imm:bg-zinc-200" />
+						{ viewAll }
+					</>
+				) }
+			</span>
+		</span>
 	);
 }

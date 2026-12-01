@@ -1,0 +1,5 @@
+/* Títulos de grupo del color de acento */
+.imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root) > li:not(.imm-all) > .imm-a,
+.imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root) > li > .imm-sub > summary {
+	color: var(--imm-accent-text);
+}

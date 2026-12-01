@@ -1,0 +1,1 @@
+input.imm-s-input,input.imm-s-input:focus{border:0;border-bottom:2px solid color-mix(in srgb, currentColor 30%, transparent);color:inherit;background:0 0;border-radius:0;padding:0 6px}input.imm-s-input:focus{border-bottom-color:var(--imm-accent)}input.imm-s-input::placeholder{color:currentColor;opacity:.7}

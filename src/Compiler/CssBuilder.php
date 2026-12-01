@@ -114,9 +114,10 @@ final class CssBuilder {
 		if ( $on ) {
 			// Escritorio: panel de ancho fijo (Amazon: ~380 px). !important gana a las variables inline del panel.
 			$wide  = '.imm-drawer{--imm-w:100vw!important;--imm-mw:' . (int) $desk['width'] . 'px!important;--imm-fly:' . (int) $desk['flyout'] . 'px}';
-			$wide .= in_array( $mode, array( 'slide', 'grid' ), true ) && 'cascade' === $desk['layout'] && 'bottom' !== $profile['drawer']['side'] ? self::asset( 'cascade.css' ) : '';
+			$wide .= in_array( $mode, array( 'slide', 'grid' ), true ) && 'cascade' === $desk['layout'] && 'bottom' !== $profile['drawer']['side'] ? self::asset( 'cascade.css' ) . self::cascade_design( $desk ) : '';
 			$full .= '@media (min-width:' . ( $bp + 1 ) . 'px){' . $wide . '}';
 		}
+		$full .= self::search_design( $profile['search'], $bp );
 		$full .= self::style( $design['style'], $design['tokens'] );
 		if ( ! empty( $profile['drawer']['language_switcher'] ) ) {
 			$full .= '.imm-langs{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}.imm-langs a{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border:1px solid var(--imm-border);border-radius:999px;color:inherit;font-size:.85em;text-decoration:none}.imm-langs a[aria-current]{border-color:var(--imm-accent);color:var(--imm-accent-text);font-weight:700}';
@@ -221,6 +222,52 @@ final class CssBuilder {
 		}
 		$vars = ( 52 !== (int) $t['size'] ? '--imm-fab-s:' . (int) $t['size'] . 'px;' : '' ) . ( 16 !== (int) $t['offset'] ? '--imm-fab-o:' . (int) $t['offset'] . 'px;' : '' );
 		return $css . ( '' !== $vars ? '.imm-fab{' . $vars . '}' : '' );
+	}
+
+	/**
+	 * Diseño del buscador: solo las variantes elegidas (search/). La tarjeta centrada, solo en escritorio.
+	 *
+	 * @param array<string, mixed> $s
+	 */
+	private static function search_design( array $s, int $bp ): string {
+		$files = array();
+		if ( 'color' === $s['header'] ) {
+			$files[] = 'header-color';
+		}
+		if ( 'pill' !== $s['field'] ) {
+			$files[] = 'field-' . $s['field'];
+		}
+		if ( 'list' === $s['list'] ) {
+			$files[] = 'list';
+		}
+		$css = implode( '', array_map( static fn( $f ) => self::asset( 'search/' . $f . '.css' ), $files ) );
+		return $css . ( 'sheet' === $s['layout'] ? '@media (min-width:' . ( $bp + 1 ) . 'px){' . self::asset( 'search/sheet.css' ) . '}' : '' );
+	}
+
+	/**
+	 * Diseño de la cascada: solo las variantes elegidas (desktop/) y, con columnas fijas, la plantilla.
+	 *
+	 * @param array<string, mixed> $desk
+	 */
+	private static function cascade_design( array $desk ): string {
+		$css = 'auto' !== $desk['columns'] ? '.imm-drawer{--imm-cols:repeat(' . (int) $desk['columns'] . ',minmax(0,1fr))}' : '';
+		$files = array();
+		if ( 'bold' !== $desk['headings'] ) {
+			$files[] = 'headings-' . $desk['headings'];
+		}
+		if ( 'cards' === $desk['groups'] ) {
+			$files[] = 'groups-cards';
+		}
+		if ( 'tint' !== $desk['active'] ) {
+			$files[] = 'active-' . $desk['active'];
+		}
+		if ( $desk['images'] ) {
+			$files[] = 'images';
+		}
+		if ( 'bottom' === $desk['view_all'] ) {
+			$files[] = 'view-all-bottom';
+		}
+		return $css . implode( '', array_map( static fn( $f ) => self::asset( 'desktop/' . $f . '.css' ), $files ) );
 	}
 
 	/**

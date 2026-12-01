@@ -238,6 +238,11 @@ export interface Profile {
 		recent: boolean;
 		/** auto: Imagina Search si está activo; native: el buscador propio. */
 		provider: 'auto' | 'native';
+		/** Diseño: cabecera, campo, sugerencias y forma en escritorio. */
+		header: 'plain' | 'color';
+		field: 'pill' | 'rounded' | 'underline';
+		list: 'chips' | 'list';
+		layout: 'full' | 'sheet';
 	};
 	app_bar: {
 		enabled: boolean;
@@ -274,6 +279,13 @@ export interface Profile {
 		flyout: number;
 		hover: boolean;
 		bottom_bar: boolean;
+		/** Diseño de la cascada. */
+		columns: 'auto' | '2' | '3' | '4';
+		headings: 'bold' | 'accent' | 'caps';
+		groups: 'plain' | 'cards';
+		active: 'tint' | 'bar' | 'solid';
+		images: boolean;
+		view_all: 'top' | 'bottom';
 	};
 	design: {
 		preset: string;

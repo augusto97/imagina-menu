@@ -1,0 +1,4 @@
+/* Campo con esquinas redondeadas (no píldora) */
+input.imm-s-input {
+	border-radius: 12px;
+}

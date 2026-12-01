@@ -1,0 +1,19 @@
+/* Campo subrayado, sin caja (toma el color de la cabecera) */
+input.imm-s-input,
+input.imm-s-input:focus {
+	padding: 0 6px;
+	border: 0;
+	border-bottom: 2px solid color-mix(in srgb, currentColor 30%, transparent);
+	border-radius: 0;
+	background: transparent;
+	color: inherit;
+}
+
+input.imm-s-input:focus {
+	border-bottom-color: var(--imm-accent);
+}
+
+input.imm-s-input::placeholder {
+	color: currentColor;
+	opacity: .7;
+}

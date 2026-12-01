@@ -1,0 +1,7 @@
+/* Imagen de cada subcategoría junto a su título */
+.imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root) > li:not(.imm-all) > .imm-a .imm-img[src],
+.imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root) > li > .imm-sub > summary .imm-img[src] {
+	display: block;
+	width: 32px;
+	height: 32px;
+}

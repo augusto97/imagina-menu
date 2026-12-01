@@ -41,7 +41,7 @@ for ( const name of [ 'critical', 'fab', 'toggle', 'bbar', 'drawer', 'two-pane',
 }
 // Variantes (estilos del panel, posición del botón flotante, barra inferior, barra superior): una por opción; el compilador PHP
 // incluye solo las elegidas.
-for ( const dir of [ 'styles', 'fab', 'bbar', 'appbar' ] ) {
+for ( const dir of [ 'styles', 'fab', 'bbar', 'appbar', 'desktop', 'search' ] ) {
 	mkdirSync( `assets/dist/${ dir }`, { recursive: true } );
 	for ( const file of readdirSync( `frontend/css/${ dir }` ) ) {
 		if ( ! file.endsWith( '.css' ) ) continue;

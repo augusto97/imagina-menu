@@ -135,6 +135,11 @@ final class Defaults {
 				'popular'     => array(), // [string]
 				'recent'      => true,
 				'provider'    => 'auto', // auto (Imagina Search si está activo) | native
+				// Diseño (plantillas en el admin).
+				'header'      => 'plain', // plain | color (la cabecera del panel)
+				'field'       => 'pill', // pill | rounded | underline
+				'list'        => 'chips', // chips | list: recientes y populares
+				'layout'      => 'full', // full | sheet (tarjeta centrada en escritorio)
 			),
 			// Barra superior móvil (app bar): hamburguesa, logo, cuenta, carrito y, debajo, el buscador
 			// siempre a la vista (Amazon, Mercado Libre). Se imprime al inicio del <body> (wp_body_open).
@@ -189,6 +194,13 @@ final class Defaults {
 				'flyout'     => 640, // ancho de la columna de subcategorías en cascada (px)
 				'hover'      => true, // abrir subcategorías al pasar el mouse (cascada y dos columnas)
 				'bottom_bar' => false, // barra inferior también en escritorio
+				// Diseño de la cascada (plantillas en el admin).
+				'columns'    => 'auto', // auto | 2 | 3 | 4: columnas de grupos en la columna de subcategorías
+				'headings'   => 'bold', // bold | accent | caps: títulos de grupo
+				'groups'     => 'plain', // plain | cards: cada grupo en una tarjeta suave
+				'active'     => 'tint', // tint | bar | solid: la categoría abierta en la lista
+				'images'     => false, // imagen de cada subcategoría junto a su título
+				'view_all'   => 'top', // top (debajo del título) | bottom
 			),
 			'design'              => array(
 				'preset'      => 'marketplace',

@@ -1,0 +1,1 @@
+.imm-search{border:1px solid var(--imm-border);border-radius:calc(var(--imm-r) + 6px);width:min(680px,100% - 32px);height:min(640px,84vh);margin:0 auto;inset:8vh 0 auto;box-shadow:0 24px 64px -16px #00000059}.imm-search:is(:popover-open,[open]){transform:translateY(0)}.imm-search::backdrop{background:#0006}

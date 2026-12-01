@@ -36,26 +36,32 @@
 	visibility: visible;
 }
 
-/* Categoría con la columna abierta: marcada como activa */
+/* Categoría con la columna abierta (variantes en desktop/: barra o sólida) */
 .imm-js.imm-casc .imm-root > li > .imm-sub[data-on] > summary {
 	background: var(--imm-hover-bg);
 	color: var(--imm-accent-text);
 }
 
-/* Columna de subcategorías: fuera de la caja del panel, pegada a su borde */
+/*
+ * Columna de subcategorías: un mega menú fuera de la caja del panel, pegado a su borde. Cabecera con
+ * el nombre de la categoría y «Ver todo»; debajo, los grupos (segundo nivel, en negrita) con sus
+ * enlaces (tercer nivel, más suaves). Sin las líneas, píldoras ni tarjetas del estilo del celular.
+ * Columnas: automáticas (--imm-cols vacío) o fijas («desktop.columns»).
+ */
 .imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root) {
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+	grid-template-columns: var(--imm-cols, repeat(auto-fill, minmax(190px, 1fr)));
 	align-content: start;
 	align-items: start;
-	gap: 2px 20px;
+	gap: 24px 32px;
 	inset: 0 auto 0 100%;
 	width: var(--imm-fly, 640px);
 	max-width: calc(100vw - 100% - 16px);
-	padding: 22px 22px 28px;
+	padding: 26px 32px 32px;
 	border-inline-start: 1px solid var(--imm-border);
 	border-start-end-radius: var(--imm-fly-r, 0);
 	border-end-end-radius: var(--imm-fly-r, 0);
+	background: var(--imm-bg);
 	box-shadow: var(--imm-shadow, 0 18px 48px -12px rgb(0 0 0 / .28));
 	opacity: 0;
 	transform: none;
@@ -66,69 +72,124 @@
 	inset: 0 100% 0 auto;
 }
 
-.imm-js.imm-casc .imm-vp > .imm-level[data-pos="cur"]:not(.imm-root) {
+.imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root)[data-pos="cur"] {
 	opacity: 1;
 	visibility: visible;
 	/* Visible al instante (para poder enfocarla con el teclado); al salir, oculta al terminar. */
 	transition: opacity .16s, visibility 0s;
 }
 
-/* Título de la columna (el nombre de la categoría) */
+/* Cabecera: el nombre de la categoría y, debajo, «Ver todo» con la línea que la separa */
 .imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root)::before {
 	grid-column: 1 / -1;
-	margin: 0 0 10px;
-	padding: 0 12px;
+	order: -2;
 	content: attr(data-title);
-	font-size: 1.25em;
+	font-size: 1.35em;
 	font-weight: 750;
 	letter-spacing: -.02em;
 	line-height: 1.2;
 }
 
-.imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root) > .imm-all,
+.imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root) > .imm-all {
+	grid-column: 1 / -1;
+	order: -1;
+	margin: -16px 0 0;
+	padding: 0 0 16px;
+	border: 0;
+	border-bottom: 1px solid var(--imm-border);
+}
+
+.imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root) > .imm-all > .imm-a {
+	display: inline-flex;
+	color: var(--imm-accent-text);
+	font-weight: 600;
+}
+
+.imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root) > .imm-all > .imm-a::after {
+	content: "→";
+}
+
 .imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root) > .imm-head,
 .imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root) > .imm-div {
 	grid-column: 1 / -1;
 }
 
+/* Sin el estilo de ítems del celular: ni líneas, ni píldoras, ni tarjetas, ni iconos */
+.imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root) li,
+.imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root) .imm-level {
+	display: block;
+	margin: 0;
+	padding: 0;
+	overflow: visible;
+	border: 0;
+	border-radius: 0;
+	background: none;
+	box-shadow: none;
+}
+
+.imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root) li::before,
+.imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root) li::after {
+	content: none;
+}
+
 .imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root) .imm-a {
-	min-height: 36px;
-	padding: 6px 12px;
-	border-radius: var(--imm-r);
+	gap: 10px;
+	min-height: 0;
+	margin: 0;
+	padding: 5px 0;
+	border: 0;
+	border-radius: 0;
+	background: none;
+	box-shadow: none;
+	color: var(--imm-muted);
+	font-size: .92em;
+	font-weight: 450;
+	line-height: 1.35;
+	transform: none;
 }
 
-/* Subcategorías con hijas: título del grupo y sus enlaces debajo (como un mega menú). El título
-   lleva a la página del grupo, así que su «Ver todo» sobra. */
-.imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root) .imm-sub > summary {
-	font-weight: 700;
+.imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root) .imm-a:hover,
+.imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root) .imm-a:focus-visible,
+.imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root) .imm-a:active {
+	background: none;
+	color: var(--imm-accent-text);
+	text-decoration: underline;
+	text-underline-offset: 3px;
+	transform: none;
 }
 
+.imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root) .imm-chev,
+.imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root) .imm-a .imm-i,
+.imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root) .imm-img,
 .imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root) .imm-sub .imm-all {
 	display: none;
 }
 
-.imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root) .imm-sub > summary .imm-chev {
-	display: none;
-}
-
-.imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root) .imm-sub > .imm-level {
-	padding: 0 0 8px;
+/* Grupos (segundo nivel): el título en negrita lleva a su página; sus enlaces, debajo */
+.imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root) > li:not(.imm-all) > .imm-a,
+.imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root) > li > .imm-sub > summary {
+	padding: 0 0 6px;
+	color: var(--imm-fg);
+	font-size: 1em;
+	font-weight: 700;
 }
 
 .imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root) .imm-sub::details-content {
 	transition: none;
 }
 
-.imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root) .imm-sub .imm-sub .imm-a,
-.imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root) .imm-sub > .imm-level > li > .imm-a {
-	min-height: 30px;
-	color: var(--imm-muted);
-	font-size: .9em;
-	font-weight: 450;
+/* Sin grupos (ninguna subcategoría tiene hijas): una lista de enlaces normales en columnas */
+.imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root):not(:has(> li > .imm-sub)) {
+	row-gap: 0;
 }
 
-.imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root) .imm-sub > .imm-level > li > .imm-a:hover {
-	color: var(--imm-fg);
+.imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root):not(:has(> li > .imm-sub)) > li:not(.imm-all) > .imm-a {
+	padding: 7px 0;
+	font-weight: 500;
+}
+
+.imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root):not(:has(> li > .imm-sub)) > .imm-all {
+	margin-bottom: 14px;
 }
 
 /* El botón de cerrar de afuera se corre para no tapar la columna */

@@ -1,0 +1,22 @@
+/*
+ * Tarjeta centrada sobre la página (solo en escritorio: el compilador lo envuelve en la media query).
+ * La transformación hace de contenedor de la lista de resultados de Imagina Search (fija), que así
+ * queda dentro de la tarjeta.
+ */
+.imm-search {
+	inset: 8vh 0 auto;
+	width: min(680px, calc(100% - 32px));
+	height: min(640px, 84vh);
+	margin: 0 auto;
+	border: 1px solid var(--imm-border);
+	border-radius: calc(var(--imm-r) + 6px);
+	box-shadow: 0 24px 64px -16px rgb(0 0 0 / .35);
+}
+
+.imm-search:is(:popover-open, [open]) {
+	transform: translateY(0);
+}
+
+.imm-search::backdrop {
+	background: rgb(0 0 0 / .4);
+}
