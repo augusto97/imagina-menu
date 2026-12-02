@@ -1,0 +1,14 @@
+/* Subcategorías en círculos con foto (AliExpress). */
+.imm-sub-img {
+	width: var(--imm-sub);
+	height: var(--imm-sub);
+	border-radius: 50%;
+}
+
+.imm-sub-t {
+	width: calc(var(--imm-sub) + 22px);
+}
+
+a.imm-sub-i[aria-current] .imm-sub-img {
+	box-shadow: 0 0 0 2px var(--imm-bg), 0 0 0 4px var(--imm-accent);
+}

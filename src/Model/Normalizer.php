@@ -56,6 +56,11 @@ final class Normalizer {
 		'product.second'          => array( 'none', 'buy_now', 'whatsapp' ),
 		'product.shape'           => array( 'bar', 'floating' ),
 		'product.header'          => array( 'normal', 'transparent' ),
+		'listing.placement'       => array( 'auto', 'shortcode' ),
+		'listing.style'           => array( 'circles', 'cards', 'chips', 'chips_img', 'rows', 'tiles' ),
+		'listing.size'            => array( 'md', 'sm', 'lg' ),
+		'listing.bar'             => array( 'pills', 'split', 'floating', 'icons', 'none' ),
+		'listing.filter'          => array( 'site', 'none' ),
 		'desktop.columns'         => array( 'auto', '2', '3', '4' ),
 		'desktop.headings'        => array( 'bold', 'accent', 'caps' ),
 		'desktop.groups'          => array( 'plain', 'cards' ),
@@ -179,6 +184,7 @@ final class Normalizer {
 		$out['bottom_bar']['badge_bg']       = self::color( (string) $out['bottom_bar']['badge_bg'] ) ?? '#e11d48';
 		$out['bottom_bar']['badge_fg']       = self::color( (string) $out['bottom_bar']['badge_fg'] ) ?? '#ffffff';
 		$out['app_bar']['hide_header']       = self::selector( (string) $out['app_bar']['hide_header'] );
+		$out['listing']['filter_selector']   = self::selector( (string) $out['listing']['filter_selector'] );
 
 		// Colores de la barra superior: solo hexadecimales (van al CSS crítico); el degradado es opcional.
 		// Los colores propios guardados antes de la v0.5.7 no tenían el botón con texto: parte de la

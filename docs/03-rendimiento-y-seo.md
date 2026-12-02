@@ -16,6 +16,7 @@
 | CLS aportado | 0 | Lighthouse CI + Playwright (`layout-shift` observer) |
 | INP al abrir el panel | < 100 ms con CPU 4× | Playwright + `PerformanceObserver` de `event` |
 | Ficha de producto (M16, solo en `is_product()`) | `product.js` ≤ 3 KB gzip; `product.css` + `product-head.css` ≤ 1,5 KB gzip (hoy 1,27 KB), impresos inline una vez por página | `npm run size` |
+| Listado de categoría (M17, solo en listados) | `listing.js` ≤ 3 KB gzip; CSS del módulo ≤ 1,5 KB gzip en el peor caso de sus plantillas (hoy 1,46 KB y 1,02 KB de JS), dentro del bloque | `npm run size` |
 | Lighthouse móvil en un tema base (Twenty Twenty-Five) | diferencia ≤ 1 punto contra el mismo sitio sin el plugin | Lighthouse CI, 5 corridas, mediana |
 
 Si algún cambio rompe el presupuesto, se rediseña. Subir un límite requiere acuerdo explícito.
@@ -106,7 +107,8 @@ HTML mínimo por ítem: un `<li>` + `<a>` + (si tiene hijos) `<button>` y el spr
 7. **Datos estructurados**: `SiteNavigationElement` opcional (apagado por defecto: Google no lo usa para resultados enriquecidos; se ofrece solo por quien lo pida). Los breadcrumbs del drill-down no se marcan como `BreadcrumbList` (ya lo hace el plugin SEO en la página).
 8. **Sin impacto en Core Web Vitals** (son señal de ranking): ver presupuesto.
 9. **Ficha de producto**: los botones de la barra de compra son enlaces reales (`?add-to-cart=ID`, `#product-ID`) con `rel="nofollow"`, para que los buscadores no los sigan ni indexen URLs de carrito; el enlace a una tienda externa lleva `nofollow noopener`. El precio se imprime con `get_price_html()` y no duplica los datos estructurados de WooCommerce.
-10. **Profundidad**: en modo híbrido/diferido, los niveles profundos no están en el HTML; el admin lo explica y recomienda que las páginas de categoría enlacen a sus subcategorías.
+10. **Listado de categoría**: subcategorías como enlaces reales (enlazado interno hacia abajo en el árbol). Los enlaces de «Ordenar» llevan `rel="nofollow"` y el orden por defecto va sin parámetro, para no multiplicar URLs indexables.
+11. **Profundidad**: en modo híbrido/diferido, los niveles profundos no están en el HTML; el admin lo explica y recomienda que las páginas de categoría enlacen a sus subcategorías.
 
 ## Accesibilidad (WCAG 2.2 AA)
 
@@ -129,7 +131,7 @@ HTML mínimo por ítem: un `<li>` + `<a>` + (si tiene hijos) `<button>` y el spr
 | Cloudflare (Rocket Loader) | Funciona; recomendado apagar Rocket Loader en general. |
 | Imagina Turbo | Integración nativa (ver `docs/02`, M12). |
 
-Los módulos `track.js` (analítica), `prefetch.js` (precarga), `desktop.js` (cascada y «pasar el mouse» en escritorio, solo en pantallas anchas), `gestures.js` (deslizar para cerrar o volver, con la primera apertura del panel), `hours.js` (horario de WhatsApp, al abrir el panel), `product.js` (barra de compra y cabecera de la ficha, solo en fichas con el módulo activo) y `recent.js` (búsquedas recientes, al abrir el buscador) se cargan bajo demanda junto a `core.js`: si un optimizador combina o mueve `core.js`, debe excluirlos también (o excluir `imagina-menu` completo). `preview.js` solo se carga en la vista previa del admin.
+Los módulos `track.js` (analítica), `prefetch.js` (precarga), `desktop.js` (cascada y «pasar el mouse» en escritorio, solo en pantallas anchas), `gestures.js` (deslizar para cerrar o volver, con la primera apertura del panel), `hours.js` (horario de WhatsApp, al abrir el panel), `product.js` (barra de compra y cabecera de la ficha, solo en fichas con el módulo activo), `listing.js` (barra fija y filtros del listado, solo en listados con el módulo activo) y `recent.js` (búsquedas recientes, al abrir el buscador) se cargan bajo demanda junto a `core.js`: si un optimizador combina o mueve `core.js`, debe excluirlos también (o excluir `imagina-menu` completo). `preview.js` solo se carga en la vista previa del admin.
 
 Desde v0.4 el build hace una segunda pasada con terser sobre la salida de esbuild (~3 % menos gzip): `core.js` queda en 3,99 KB con la integración de Imagina Search, el arranque reutilizable para la vista previa en vivo y el cargador del módulo de escritorio. Con Imagina Search activo, su plantilla añade ~0,14 ms por visita (su código; el del menú sigue en ~0,04 ms).
 

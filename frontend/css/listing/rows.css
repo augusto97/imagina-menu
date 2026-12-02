@@ -1,0 +1,8 @@
+/* Dos filas de círculos que se desplazan juntas (catálogos con muchas subcategorías). */
+nav.imm-sub {
+	display: grid;
+	grid-template-rows: auto auto;
+	grid-auto-flow: column;
+	justify-content: start;
+	row-gap: 12px;
+}

@@ -72,7 +72,11 @@ Auditoría completa el 18-11-2026 (v0.3.1): revisión propia + dos revisores ind
 - El producto externo enlaza a la URL que guardó el dueño en WooCommerce, con `target="_blank" rel="nofollow noopener"`.
 - `product.js` no usa `innerHTML`: los campos ocultos de «Comprar ahora» se crean con `createElement`; «Volver» usa `history.back()` solo si `document.referrer` es del mismo origen; compartir usa la URL actual (`location.href`), no atributos del HTML.
 
-**Vista previa**
+**Listado de categoría (v0.7.0)**
+- Opciones por listas cerradas; el selector de los filtros pasa por el mismo saneador que los demás selectores y solo lo cambia quien tiene `edit_css` (`guard_css`): el JS mueve esas partes del tema.
+- Los datos de las categorías se escapan al compilar (`esc_html`, `esc_url`); en cada visita solo se juntan.
+- La URL pedida se lee solo para los enlaces de «Ordenar» y el contador: `orderby` por `sanitize_key` y contra la lista de WooCommerce; se conservan como mucho 20 parámetros con nombre simple (`[A-Za-z0-9_-]`, valores de texto de hasta 200 caracteres, `sanitize_text_field` y codificados); nunca `paged`, `add-to-cart` ni `imm_off`. Todo sale por `esc_url`. Las etiquetas de orden de otros plugins se imprimen sin HTML.
+- `listing.js` no usa `innerHTML`: mueve nodos existentes (con un comentario como marca para devolverlos) y nunca algo del propio menú ni el `<body>`. Un selector inválido no rompe la página (try/catch).
 - Token HMAC-SHA256 (sales de WordPress), formato y caducidad estrictos (30 min), comparado con `hash_equals`, inválido si el usuario pierde `imm_manage`.
 - Respuestas `no-store`, `DONOTCACHEPAGE`, sin caché de LiteSpeed, `X-Robots-Tag: noindex` y `Referrer-Policy: no-referrer`. Sin analítica.
 - La compilación del borrador se guarda 10 min por revisión: un enlace filtrado no fuerza compilaciones.

@@ -252,6 +252,62 @@ const isOpen = ( page, id ) => page.evaluate( ( i ) => {
 	}
 }
 
+// ── Listado de categoría (si el perfil usa el módulo) ──────────────────────────────────────────
+{
+	const { page } = await mobile();
+	const errors = [];
+	page.on( 'pageerror', ( e ) => errors.push( String( e ) ) );
+	// La primera categoría con subcategorías que enlace el panel (o la tienda).
+	await page.goto( BASE + '/?post_type=product' );
+	if ( await page.$( '[data-imm-listing]' ) ) {
+		const subs = await page.$$eval( '.imm-sub-i:not(.imm-sub-all)', ( a ) => a.map( ( x ) => x.getAttribute( 'href' ) || '' ) );
+		if ( subs.length ) await page.goto( subs[ 0 ] );
+		const sort = await page.$$eval( '.imm-sort a', ( a ) => a.map( ( x ) => x.getAttribute( 'href' ) || '' ) );
+		check( ! ( await page.$( '.imm-sort' ) ) || ( sort.length > 1 && sort.every( ( h ) => /^https?:/.test( h ) ) ), 'Listado: «Ordenar» son enlaces reales', String( sort.length ) );
+		check( await page.$$eval( '.imm-sub-i', ( a ) => a.every( ( x ) => /^https?:/.test( x.getAttribute( 'href' ) || '' ) ) ), 'Listado: las subcategorías son enlaces reales' );
+		const shift = await page.evaluate( () => new Promise( ( done ) => {
+			let cls = 0;
+			new PerformanceObserver( ( l ) => l.getEntries().forEach( ( e ) => ( cls += e.hadRecentInput ? 0 : e.value ) ) ).observe( { type: 'layout-shift', buffered: true } );
+			setTimeout( () => done( cls ), 500 );
+		} ) );
+		check( shift < 0.01, 'Listado: sin saltos de diseño (CLS)', String( shift ) );
+		if ( await page.$( '[popovertarget="imm-sort"]' ) ) {
+			await page.tap( '[popovertarget="imm-sort"]' );
+			await page.waitForTimeout( 500 );
+			check( await page.evaluate( () => document.getElementById( 'imm-sort' )?.matches( ':popover-open' ) ), 'Listado: «Ordenar» abre su panel' );
+			await page.keyboard.press( 'Escape' );
+		}
+		await page.touchscreen.tap( 200, 700 ); // el JS se carga con el primer gesto
+		await page.waitForTimeout( 900 );
+		if ( await page.$( '[data-imm-listing][data-sticky]' ) ) {
+			for ( let i = 0; i < 8; i++ ) {
+				await page.mouse.wheel( 0, 150 );
+				await page.waitForTimeout( 80 );
+			}
+			await page.waitForTimeout( 600 );
+			const bar = await page.evaluate( () => {
+				const b = document.querySelector( '[data-imm-lbar]' );
+				const r = b?.getBoundingClientRect();
+				return { stuck: !! b?.classList.contains( 'imm-stuck' ), top: r ? Math.round( r.top ) : -1 };
+			} );
+			check( ! ( await page.$( '[data-imm-lbar]' ) ) || ( bar.stuck && bar.top >= 0 && bar.top < 140 ), 'Listado: la barra queda fija arriba al bajar', JSON.stringify( bar ) );
+		}
+		const filter = await page.$( '[data-imm-filter]:not([hidden])' );
+		if ( filter ) {
+			await page.evaluate( () => scrollTo( 0, 0 ) );
+			await filter.tap();
+			await page.waitForTimeout( 600 );
+			check( await page.evaluate( () => document.querySelectorAll( '#imm-filters .imm-fsheet-b > *' ).length > 0 ), 'Listado: «Filtrar» lleva los filtros de la tienda a su panel' );
+			await page.keyboard.press( 'Escape' );
+			await page.waitForTimeout( 400 );
+			check( await page.evaluate( () => ! document.querySelector( '#imm-filters .imm-fsheet-b > *' ) ), 'Listado: al cerrar, los filtros vuelven a su sitio' );
+		}
+		check( errors.length === 0, 'Listado: sin errores de JS', errors.join( ' | ' ) );
+	} else {
+		console.log( '· Listado de categoría: módulo no activo en este perfil; se omite' );
+	}
+}
+
 // ── Sin JavaScript ──────────────────────────────────────────────────────────────────────────────
 {
 	const { page } = await mobile( { javaScriptEnabled: false } );

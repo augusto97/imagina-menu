@@ -34,6 +34,9 @@ final class Frontend {
 
 	private static bool $product_css_done = false;
 
+	/** Listado de categoría (o la tienda) con el módulo activo. */
+	private static bool $listing = false;
+
 	private static bool $preview = false;
 
 	/** La barra superior ya se imprimió al inicio del <body>. */
@@ -45,6 +48,7 @@ final class Frontend {
 		}
 		add_action( 'template_redirect', array( self::class, 'select' ), 1 );
 		add_shortcode( 'imagina_menu_toggle', array( Toggle::class, 'shortcode' ) );
+		add_shortcode( 'imagina_menu_subcats', array( self::class, 'listing' ) );
 		add_filter( 'woocommerce_add_to_cart_redirect', array( self::class, 'buy_now' ), 20 );
 	}
 
@@ -129,6 +133,10 @@ final class Frontend {
 		self::$profile   = $profile;
 		self::$show_bbar = '' !== $profile['parts']['bbar'] && ! self::bbar_hidden_here( $profile['bbar_hide_on'] );
 		self::$product   = ( '' !== ( $profile['parts']['buy'] ?? '' ) || '' !== ( $profile['parts']['prodhead'] ?? '' ) ) && function_exists( 'is_product' ) && is_product();
+		self::$listing   = '' !== ( $profile['parts']['listing'] ?? '' ) && ! empty( $profile['listing'] ) && Listing::applies( $profile['listing'] );
+		if ( self::$listing ) {
+			Listing::hooks( $profile['listing'] );
+		}
 
 		add_action( 'wp_head', array( self::class, 'head' ), 2 );
 		add_action( 'wp_footer', array( self::class, 'footer' ), 5 );
@@ -322,6 +330,19 @@ final class Frontend {
 
 	private static function script_url(): string {
 		return plugins_url( 'assets/dist/core.js', IMM_FILE ) . '?ver=' . IMM_VERSION;
+	}
+
+	/**
+	 * Bloque del listado de categoría (subcategorías y barra de Ordenar / Filtrar): lo imprime
+	 * WooCommerce antes de los productos o el shortcode [imagina_menu_subcats]. Una vez por página.
+	 */
+	public static function listing(): string {
+		if ( ! self::$listing || ! self::$profile ) {
+			return '';
+		}
+		$config = self::config();
+		$html   = Listing::render( self::$profile, (array) ( $config['cats'] ?? array() ) );
+		return self::$preview ? Preview::fingerprint( $html ) : $html;
 	}
 
 	/** CSS de la ficha de producto, una vez por página (junto a la cabecera o a la barra de compra). */

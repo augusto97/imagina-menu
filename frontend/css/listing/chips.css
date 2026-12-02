@@ -1,0 +1,29 @@
+/* Chips de texto (Mercado Libre). Con foto: chips-img.css. */
+nav.imm-sub {
+	gap: 8px;
+}
+
+a.imm-sub-i {
+	flex-direction: row;
+	min-height: 36px;
+	padding: 0 14px;
+	border: 1px solid var(--imm-border);
+	border-radius: 999px;
+	background: var(--imm-bg);
+}
+
+.imm-sub-t {
+	display: block;
+	font-size: 13px;
+	white-space: nowrap;
+}
+
+a.imm-sub-i[aria-current] {
+	border-color: var(--imm-accent);
+	background: var(--imm-accent);
+	color: var(--imm-accent-fg);
+}
+
+a.imm-sub-i[aria-current] .imm-sub-t {
+	color: inherit;
+}

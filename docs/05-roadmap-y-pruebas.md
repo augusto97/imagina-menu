@@ -153,6 +153,15 @@ Pendiente: barra superior móvil (M8), bloques Banner/Promo, Moneda y Vistos rec
 - **Vista previa en vivo** sin recargar ni robar el foco; marco de escritorio.
 - Probado en el sitio de pruebas con Imagina Search real (motor local, 33 productos): e2e móvil y de escritorio en verde (28 comprobaciones, incluidas resultados bajo la cabecera, una sola flecha, scroll liberado al cerrar y cascada con mouse), 46 pruebas unitarias, prueba de la vista previa escribiendo en el admin (0 recargas del iframe, foco siempre en el campo).
 
+## Estado de la implementación (v0.7.0) — listado de categoría
+
+- Módulo nuevo **M17 Listado de categoría** (docs/02), opcional y por perfil, a partir de AliExpress, Temu, Mercado Libre, Amazon y Shein (docs/00): subcategorías con 6 diseños y barra de Ordenar / Filtrar con 4, fija al bajar; 6 plantillas de un clic en el admin con vista previa en vivo en una categoría de la tienda.
+- «Ordenar» con los órdenes de WooCommerce como enlaces reales; «Filtrar» lleva al panel los filtros que ya tiene la tienda (widgets o bloques de WooCommerce, o un selector propio) y los devuelve al cerrar. Los filtros de Imagina Search quedan para cuando Imagina Search pueda mostrar una categoría sin texto de búsqueda (decisión del 02-12-2026).
+- Sin consultas por visita: mapa de categorías compilado al publicar (por idioma con Polylang/WPML).
+- Presupuesto: `listing.js` 1,02 KB; CSS del módulo 1,46 KB en el peor caso (solo en listados); `core.js` 3,75 KB.
+- Corregido de paso: los botones con `hidden` (compartir de la ficha) se veían porque el CSS les ponía `display`; ahora se respetan.
+- Pruebas: 101 unitarias (8 nuevas del listado: modelo, plantilla, CSS, hijas, hermanas, tienda, enlaces de orden con filtros y sin productos); e2e con bloque de listado (enlaces reales, CLS 0, Ordenar abre, barra fija al bajar, sin errores). A mano: las 6 plantillas de subcategorías y las 4 de la barra a 360 px, Twenty Twenty-Five (de bloques) y Storefront (clásico) con el filtro de precio en el panel, vista previa en vivo.
+
 ## Estado de la implementación (v0.6.0) — ficha de producto
 
 - Módulo nuevo **M16 Ficha de producto** (docs/02), opcional y por perfil, a partir de lo que hacen Amazon, Mercado Libre, AliExpress y Temu (docs/00): barra de compra con cuatro comportamientos (al bajar reemplaza la barra inferior y la devuelve al subir, cuando el botón del tema no se ve, siempre, nunca), 6 plantillas con miniaturas, segundo botón «Comprar ahora» o WhatsApp, hasta 2 iconos, forma de barra o isla, colores propios con contraste; y cabecera transparente sobre las fotos que se vuelve sólida con el título al bajar.

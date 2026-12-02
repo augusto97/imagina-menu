@@ -17,7 +17,7 @@ type Mode = 'none' | 'drawer' | 'search';
 const doc = document;
 const DRAWER = 'dialog#imm-drawer.imm-drawer';
 const SEARCH = 'dialog#imm-search.imm-search';
-const PARTS = [ 'div.imm-appbar', 'svg.imm-sprite', 'button.imm-fab', DRAWER, SEARCH, 'nav.imm-bbar' ];
+const PARTS = [ 'div.imm-appbar', 'svg.imm-sprite', 'button.imm-fab', DRAWER, SEARCH, 'nav.imm-bbar', 'div.imm-ph', 'div.imm-buy', 'div.imm-lst' ];
 const TOKEN = /^\d+\.\d+\.[a-f0-9]{32}$/;
 
 const qs = <T extends Element>( sel: string, ctx: ParentNode = doc ) => ctx.querySelector<T>( sel );
@@ -110,7 +110,7 @@ function state(): { mode: Mode; level: string; tab: string; top: number } {
 /** Cambia el CSS y las partes del menú que cambiaron. */
 function swap( next: Document ): void {
 	const before = state();
-	for ( const id of [ 'imm-critical', 'imm-css' ] ) {
+	for ( const id of [ 'imm-critical', 'imm-css', 'imm-product-css' ] ) {
 		const a = doc.getElementById( id );
 		const b = next.getElementById( id );
 		if ( b && a?.outerHTML !== b.outerHTML ) {
@@ -132,6 +132,10 @@ function swap( next: Document ): void {
 			quiet( () => hide( a as HTMLDialogElement ) );
 			if ( n ) a.replaceWith( n );
 			else a.remove();
+		} else if ( n && sel === 'div.imm-lst' ) {
+			// El listado va dentro del contenido: si no estaba, no hay dónde ponerlo sin recargar.
+			location.reload();
+			return;
 		} else if ( n ) {
 			doc.body.append( n );
 		}

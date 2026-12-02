@@ -211,6 +211,7 @@ final class Routes {
 			'roles'        => $roles,
 			// Un producto para ver la ficha en la vista previa (el más reciente publicado y visible).
 			'sample_product' => self::sample_product(),
+			'sample_category' => self::sample_category(),
 			// WordPress 6.8+ ya precarga los enlaces al tocarlos: el prefetch propio no se usa.
 			'core_speculation' => function_exists( 'wp_get_speculation_rules_configuration' ),
 			'rule_labels'      => self::rule_labels(),
@@ -249,6 +250,37 @@ final class Routes {
 			}
 		}
 		return $out ? $out : new \stdClass();
+	}
+
+	/** Una categoría con subcategorías (la más grande), para la vista previa del listado. */
+	private static function sample_category(): string {
+		if ( ! taxonomy_exists( 'product_cat' ) ) {
+			return '';
+		}
+		$terms = get_terms(
+			array(
+				'taxonomy'   => 'product_cat',
+				'parent'     => 0,
+				'hide_empty' => true,
+				'orderby'    => 'count',
+				'order'      => 'DESC',
+				'number'     => 10,
+			)
+		);
+		$pick = null;
+		foreach ( is_array( $terms ) ? $terms : array() as $term ) {
+			if ( ! $term instanceof \WP_Term || 'uncategorized' === $term->slug ) {
+				continue;
+			}
+			$pick = $pick ?? $term;
+			$kids = get_term_children( $term->term_id, 'product_cat' );
+			if ( is_array( $kids ) && $kids ) {
+				$pick = $term;
+				break;
+			}
+		}
+		$link = $pick ? get_term_link( $pick ) : '';
+		return is_string( $link ) && '' !== $link ? wp_make_link_relative( $link ) : '';
 	}
 
 	private static function sample_product(): string {
@@ -517,7 +549,7 @@ final class Routes {
 			return $doc;
 		}
 		// JSON malformado ("design":"x") no debe provocar un error 500.
-		foreach ( array( 'design', 'trigger', 'desktop', 'app_bar' ) as $key ) {
+		foreach ( array( 'design', 'trigger', 'desktop', 'app_bar', 'listing' ) as $key ) {
 			$doc[ $key ] = is_array( $doc[ $key ] ?? null ) ? $doc[ $key ] : array();
 		}
 		$doc['design']['custom_css'] = $current['design']['custom_css'] ?? '';
@@ -525,6 +557,8 @@ final class Routes {
 		$doc['trigger']['selector']  = $current['trigger']['selector'] ?? '';
 		$doc['desktop']['selector']  = $current['desktop']['selector'] ?? '';
 		$doc['app_bar']['hide_header'] = $current['app_bar']['hide_header'] ?? '';
+		// Dónde están los filtros de la tienda: el JS los mueve a un panel (cambia partes del tema).
+		$doc['listing']['filter_selector'] = $current['listing']['filter_selector'] ?? '';
 		return $doc;
 	}
 

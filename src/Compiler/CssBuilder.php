@@ -28,7 +28,7 @@ final class CssBuilder {
 	/**
 	 * @param array<string, mixed> $profile
 	 * @param array<string, mixed> $settings
-	 * @return array{critical: string, bbar_space: string, full: string, toggle: string, product: string}
+	 * @return array{critical: string, bbar_space: string, full: string, toggle: string, product: string, listing: string}
 	 */
 	public static function build( array $profile, array $settings ): array {
 		$bp       = (int) $settings['breakpoint'];
@@ -134,6 +134,8 @@ final class CssBuilder {
 			'toggle'     => self::asset( 'toggle.css' ),
 			// Ficha de producto: solo en las fichas, junto a su barra o su cabecera.
 			'product'    => self::product_css( $profile, $bp, $root ),
+			// Listado de categoría: solo en los listados, junto a su bloque.
+			'listing'    => self::listing_css( $profile, $bp, $root ),
 		);
 	}
 
@@ -258,6 +260,41 @@ final class CssBuilder {
 		$css .= 'none' !== $p['bar'] ? ( '' !== $root ? $root : 'html ' ) . 'body.single-product{padding-bottom:calc(' . ( 'floating' === $p['shape'] ? 78 : 66 ) . 'px + env(safe-area-inset-bottom,0px))}' : '';
 		return '@media (max-width:' . $bp . 'px){' . $css . '}@media (min-width:' . ( $bp + 1 ) . 'px){.imm-buy,.imm-ph{display:none!important}}'
 			. ( '' !== $root ? '.imm-framed :is(.imm-buy,.imm-ph){display:none!important}' : '' );
+	}
+
+	/**
+	 * CSS del listado de categoría: la base y solo la plantilla elegida de las subcategorías y de la
+	 * barra (listing/). La barra es del celular; las subcategorías, también en escritorio si se pidió.
+	 *
+	 * @param array<string, mixed> $profile
+	 */
+	private static function listing_css( array $profile, int $bp, string $root ): string {
+		if ( ! Renderer::listing_on( $profile ) ) {
+			return '';
+		}
+		$l   = $profile['listing'];
+		$bar = 'none' !== $l['bar'] && ( $l['sort'] || 'none' !== $l['filter'] );
+		$css = self::asset( 'listing.css' );
+		if ( $l['subcats'] ) {
+			$files = match ( $l['style'] ) {
+				'rows'      => array( 'circles', 'rows' ),
+				'chips_img' => array( 'chips', 'chips-img' ),
+				default     => array( (string) $l['style'] ),
+			};
+			foreach ( $files as $file ) {
+				$css .= self::asset( 'listing/' . $file . '.css' );
+			}
+		}
+		if ( $bar && 'pills' !== $l['bar'] ) {
+			$css .= self::asset( 'listing/bar-' . $l['bar'] . '.css' );
+			if ( 'floating' === $l['bar'] && $profile['bottom_bar']['enabled'] && $profile['bottom_bar']['items'] ) {
+				$css .= '.imm-lbar{--imm-lst-bb:var(--imm-bb-h)}'; // Encima de la barra inferior.
+			}
+		}
+		$mobile = $bar && $l['hide_theme'] ? self::scope( $root, '.woocommerce-ordering,.woocommerce-result-count,.wp-block-woocommerce-catalog-sorting,.wp-block-woocommerce-product-results-count' ) . '{display:none!important}' : '';
+		$wide   = $l['subcats'] && $l['desktop'] ? '.imm-lbar-w{display:none!important}' : '.imm-lst{display:none!important}';
+		return $css . ( '' !== $mobile ? '@media (max-width:' . $bp . 'px){' . $mobile . '}' : '' ) . '@media (min-width:' . ( $bp + 1 ) . 'px){' . $wide . '}'
+			. ( '' !== $root ? '.imm-framed .imm-lst{display:none!important}' : '' );
 	}
 
 	/**

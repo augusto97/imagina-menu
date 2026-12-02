@@ -267,6 +267,26 @@ export interface Profile {
 		share: boolean;
 		hide_crumbs: boolean;
 	};
+	listing: {
+		enabled: boolean;
+		shop: boolean;
+		placement: 'auto' | 'shortcode';
+		subcats: boolean;
+		style: 'circles' | 'cards' | 'chips' | 'chips_img' | 'rows' | 'tiles';
+		size: 'sm' | 'md' | 'lg';
+		all: boolean;
+		siblings: boolean;
+		hide_empty: boolean;
+		count: boolean;
+		desktop: boolean;
+		bar: 'pills' | 'split' | 'floating' | 'icons' | 'none';
+		sort: boolean;
+		filter: 'site' | 'none';
+		filter_selector: string;
+		results: boolean;
+		sticky: boolean;
+		hide_theme: boolean;
+	};
 	app_bar: {
 		enabled: boolean;
 		logo: boolean;
@@ -346,6 +366,7 @@ export interface Env {
 	woo: boolean;
 	/** Ruta de un producto para ver la ficha en la vista previa. */
 	sample_product?: string;
+	sample_category?: string;
 	wp_menus: { id: number; name: string; count: number }[];
 	theme: { name: string; template: string; selectors: string[]; header?: string[] };
 	optimizers: { name: string; advice: string }[];

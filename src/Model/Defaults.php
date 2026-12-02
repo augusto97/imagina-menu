@@ -212,6 +212,28 @@ final class Defaults {
 				'share'         => true, // botón compartir en la cabecera
 				'hide_crumbs'   => true, // con la cabecera transparente, ocultar las migas de pan de WooCommerce en el celular
 			),
+			// Listado de una categoría (y la tienda): subcategorías con foto arriba (AliExpress, Temu) y una
+			// barra de Ordenar / Filtrar que queda fija al bajar (Mercado Libre, Amazon). Todo opcional.
+			'listing'             => array(
+				'enabled'         => false,
+				'shop'            => true, // también en la página de la tienda (con las categorías principales)
+				'placement'       => 'auto', // auto (antes de los productos) | shortcode ([imagina_menu_subcats])
+				'subcats'         => true,
+				'style'           => 'circles', // circles | cards | chips | chips_img | rows | tiles
+				'size'            => 'md', // sm | md | lg
+				'all'             => true, // «Todo» al principio
+				'siblings'        => true, // sin subcategorías: las de su mismo nivel, con la actual marcada
+				'hide_empty'      => true, // sin las categorías vacías
+				'count'           => false, // número de productos de cada subcategoría
+				'desktop'         => false, // subcategorías también en escritorio (la barra es solo del celular)
+				'bar'             => 'pills', // pills | split | floating | icons | none
+				'sort'            => true,
+				'filter'          => 'site', // site (los filtros que ya tiene la tienda) | none
+				'filter_selector' => '', // dónde están esos filtros; vacío = detectarlos
+				'results'         => true, // «128 resultados»
+				'sticky'          => true, // la barra queda fija arriba al bajar
+				'hide_theme'      => true, // ocultar el orden y el contador del tema en el celular
+			),
 			'desktop'             => array(
 				'enabled'    => false,
 				'floating'   => false, // botón flotante también en escritorio (si no: shortcode, bloque o selector)

@@ -77,6 +77,18 @@ Lo que se adopta (módulo **M16 Ficha de producto**, opcional):
 - **Cabecera transparente** sobre las fotos (Mercado Libre, AliExpress, Temu) que se vuelve sólida y muestra el título al pasar la galería.
 - Enlaces reales (`?add-to-cart=ID`), sin JavaScript para comprar; las variaciones llevan al formulario del tema en lugar de inventar un selector propio.
 
+### Listado de una categoría (v0.7.0)
+
+| Tienda | Arriba de los productos | Ordenar y filtrar | Lección |
+|---|---|---|---|
+| **AliExpress** | Subcategorías en círculos con foto que se desplazan de lado. | Pestañas de orden y un botón «Filtros» que abre un panel; la fila queda fija al bajar. | Las fotos de las subcategorías ayudan a bajar de nivel sin abrir el menú. |
+| **Temu** | Tarjetas cuadradas con foto; en la última categoría se ven las de su mismo nivel con la actual marcada. | Botones en píldora a la derecha; panel desde abajo. | Nunca un callejón sin salida: sin hijas, las hermanas. |
+| **Mercado Libre** | Chips de texto (filtros rápidos y subcategorías). | Barra partida en dos («Ordenar» / «Filtrar (2)») con el número de filtros activos, fija arriba al bajar. | El contador de filtros activos evita que el usuario no sepa por qué ve pocos resultados. |
+| **Amazon** | Chips de filtros rápidos. | «Filtros» abre un panel de pantalla completa. | Los filtros del sitio, no unos nuevos. |
+| **Shein** | Círculos pequeños. | Cápsula flotante abajo con «Ordenar | Filtrar». | Lo más cerca del pulgar. |
+
+Lo que se adopta (módulo **M17 Listado de categoría**, opcional): subcategorías con 6 diseños (círculos, tarjetas, chips, chips con foto, dos filas, mosaico), «Todo» al principio, hermanas cuando no hay hijas, y una barra de Ordenar / Filtrar con 4 diseños (píldoras, partida, cápsula flotante, solo iconos) que queda fija al bajar. «Ordenar» usa los órdenes de WooCommerce con enlaces reales; «Filtrar» abre en un panel los filtros que ya tiene la tienda (no se reconstruyen).
+
 ## 2. Principios de UX que se derivan
 
 1. **Zona del pulgar**: en celular el 75 % de las interacciones son con el pulgar. La barra inferior y un drawer que se puede cerrar deslizando son más alcanzables que una "X" arriba a la derecha. Opción de poner el botón de cerrar abajo.

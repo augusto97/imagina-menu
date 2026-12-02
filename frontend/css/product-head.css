@@ -48,6 +48,11 @@ button.imm-ph-btn {
 	transition: background-color .2s, color .2s, box-shadow .2s;
 }
 
+/* Compartir: solo con JS (y si el navegador puede); sin él, oculto. */
+button.imm-ph-btn[hidden] {
+	display: none;
+}
+
 .imm-ph-btn .imm-i {
 	width: 22px;
 	height: 22px;

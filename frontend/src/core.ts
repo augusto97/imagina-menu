@@ -152,7 +152,7 @@ function track( e: 'open' | 'click' | 'search' | 'bbar', id = '', label = '' ): 
 
 /** Módulos bajo demanda, junto a core.js y con su misma versión (?ver=). */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const lazy = ( name: 'track' | 'prefetch' | 'desktop' | 'gestures' | 'recent' | 'hours' | 'product' ): Promise<any> => {
+const lazy = ( name: 'track' | 'prefetch' | 'desktop' | 'gestures' | 'recent' | 'hours' | 'product' | 'listing' ): Promise<any> => {
 	const url = new URL( name + '.js', import.meta.url );
 	url.search = new URL( import.meta.url ).search;
 	return import( /* @vite-ignore */ url.href );
@@ -647,6 +647,7 @@ function boot(): void {
 		initKeyboardWatch,
 		// Ficha de producto: barra de compra o cabecera sobre las fotos.
 		() => qs( '[data-imm-product],[data-imm-ph]' ) && lazy( 'product' ).then( ( m ) => m.start() ).catch( () => {} ),
+		() => qs( '[data-imm-listing]' ) && lazy( 'listing' ).then( ( m ) => m.start() ).catch( () => {} ),
 	] ) {
 		try {
 			fn();

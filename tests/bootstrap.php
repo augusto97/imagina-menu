@@ -34,7 +34,11 @@ function esc_url_raw( $url, $protocols = null ) {
 function esc_url( $url, $protocols = null ) { return esc_attr( esc_url_raw( $url, $protocols ) ); }
 function wp_parse_url( $url, $component = -1 ) { return parse_url( (string) $url, $component ); }
 function home_url( $path = '' ) { return 'https://tienda.test' . ( $path ? '/' . ltrim( $path, '/' ) : '' ); }
-function add_query_arg( $args, $url ) { return $url . '?' . http_build_query( $args ); }
+function add_query_arg( ...$a ) {
+	// Las dos firmas de WordPress: ( array, url ) y ( clave, valor, url ).
+	[ $args, $url ] = is_array( $a[0] ) ? array( $a[0], (string) ( $a[1] ?? '' ) ) : array( array( $a[0] => $a[1] ), (string) ( $a[2] ?? '' ) );
+	return $args ? $url . ( str_contains( $url, '?' ) ? '&' : '?' ) . http_build_query( $args ) : $url;
+}
 function rest_url( $path = '' ) { return 'https://tienda.test/wp-json/' . ltrim( $path, '/' ); }
 function wp_json_encode( $data, $flags = 0 ) { return json_encode( $data, $flags ); }
 function wp_salt( $scheme = 'auth' ) { return 'sal-de-prueba-' . $scheme; }

@@ -29,6 +29,8 @@ const budget = [
 	[ 'assets/dist/preview.js', 3072, 'Vista previa en vivo (solo en el admin)' ],
 	[ 'assets/dist/product.js', 3072, 'Módulo de la ficha de producto (bajo demanda, solo en fichas)' ],
 	[ [ 'assets/dist/product.css', 'assets/dist/product-head.css' ], 1536, 'CSS de la ficha de producto (solo en fichas)' ],
+	[ 'assets/dist/listing.js', 3072, 'Módulo del listado de categoría (bajo demanda, solo en listados)' ],
+	[ [ 'assets/dist/listing.css', 'assets/dist/listing/tiles.css', 'assets/dist/listing/bar-floating.css' ], 1536, 'CSS del listado de categoría (peor caso de sus plantillas; solo en listados)' ],
 	[ [ ...critical, 'assets/dist/drawer.css', 'assets/dist/cascade.css', ...deskWorst, ...searchWorst ], 6144, 'CSS en escritorio con cascada (peor caso de su diseño y del buscador)' ],
 	[ 'assets/dist/critical.css', 1700, 'CSS crítico base (sin botón flotante ni barras)' ],
 	[ [ 'critical.css', ...fabWorst ].map( ( f ) => dist + f ), 1700, 'CSS crítico con el botón flotante (peor caso de sus variantes)' ],

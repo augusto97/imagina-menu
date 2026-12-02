@@ -132,6 +132,7 @@ final class Compiler {
 
 		$profiles = array();
 		$warnings = array();
+		$listing  = false;
 		$sizes    = array(
 			'critical' => 0,
 			'css'      => 0,
@@ -142,6 +143,10 @@ final class Compiler {
 		foreach ( $this->profiles->all( $draft ) as $profile ) {
 			if ( ! $profile['enabled'] ) {
 				continue;
+			}
+			if ( Renderer::listing_on( $profile ) ) {
+				$this->resolver->ref_taxonomy( 'product_cat' ); // Editar una categoría recompila su listado.
+				$listing = true;
 			}
 			$compiled = $this->compile_profile( $profile, $menus, $settings, $draft, $warnings );
 			$sizes['critical'] = max( $sizes['critical'], strlen( $compiled['critical'] ) );
@@ -171,6 +176,10 @@ final class Compiler {
 			'languages' => array_values( array_filter( Languages::compiled() ) ),
 			'bounds'   => array_values( array_unique( $this->bounds ) ),
 		);
+		// Categorías de WooCommerce para el listado: en cada visita se leen de aquí (sin consultas).
+		if ( $listing && function_exists( 'wc_get_page_id' ) ) {
+			$config['cats'] = self::category_map();
+		}
 		// Ids válidos para /hit (solo con la analítica en el servidor): el endpoint rechaza los demás.
 		if ( ! empty( $config['settings']['analytics_server'] ) ) {
 			foreach ( $this->labels as $pid => $map ) {
@@ -181,7 +190,7 @@ final class Compiler {
 		// Primero los perfiles con condiciones (en su orden); los generales al final.
 		usort( $profiles, static fn( $a, $b ) => ( $a['rules']['conditions'] ? 0 : 1 ) <=> ( $b['rules']['conditions'] ? 0 : 1 ) );
 		$config['profiles'] = $profiles;
-		$config['hash']     = substr( md5( (string) wp_json_encode( array( $profiles, $config['settings'], $config['hit_ids'] ?? array(), IMM_VERSION ) ) ), 0, 12 );
+		$config['hash']     = substr( md5( (string) wp_json_encode( array( $profiles, $config['settings'], $config['hit_ids'] ?? array(), $config['cats'] ?? null, IMM_VERSION ) ) ), 0, 12 );
 		return apply_filters( 'imm/compile/config', $config, $draft );
 	}
 
@@ -286,6 +295,9 @@ final class Compiler {
 			'bbar_space'   => $css['bbar_space'],
 			'toggle_css'   => $css['toggle'],
 			'product_css'  => $css['product'],
+			'listing_css'  => $css['listing'],
+			// Lo que el listado decide en cada visita (los textos ya están en parts['listing']).
+			'listing'      => '' !== $css['listing'] ? array_intersect_key( $profile['listing'], array_flip( array( 'shop', 'placement', 'subcats', 'style', 'siblings', 'hide_empty', 'count', 'sort', 'filter', 'results' ) ) ) : null,
 			'css_url'      => $css_url,
 			'css_inline'   => null === $css_url ? $css['full'] : '',
 			'css_size'     => strlen( $css['full'] ),
@@ -335,6 +347,68 @@ final class Compiler {
 			$rules['conditions'][ $i ]['all'] = array_values( array_unique( $all ) );
 		}
 		return $rules;
+	}
+
+	/** Tope de categorías del mapa del listado (catálogos enormes: las demás no muestran subcategorías). */
+	public const MAX_CATS = 1500;
+
+	/**
+	 * Categorías de producto para el listado, ya escapadas: nombre, enlace, fotos (miniatura y la de
+	 * WooCommerce para pantallas densas), número de productos e inicial (sin foto). Hijas por padre y
+	 * principales por idioma (con Polylang o WPML cada idioma tiene las suyas), más la tienda.
+	 *
+	 * @return array{cats: array<int, array<string, mixed>>, kids: array<int, list<int>>, roots: array<string, list<int>>, shop: array<string, string>}
+	 */
+	public static function category_map(): array {
+		$map = array(
+			'cats'  => array(),
+			'kids'  => array(),
+			'roots' => array(),
+			'shop'  => array(),
+		);
+		$skip = (int) get_option( 'default_product_cat' ); // «Sin categorizar».
+		foreach ( Languages::compiled() as $lang ) {
+			$previous = Languages::switch_to( $lang );
+			try {
+				$shop                 = Languages::object_id( (int) wc_get_page_id( 'shop' ), 'post', 'page', $lang );
+				$map['shop'][ $lang ] = $shop > 0 && 'publish' === get_post_status( $shop ) ? esc_url( (string) get_permalink( $shop ) ) : '';
+				$map['roots'][ $lang ] = array();
+				/** @var array<string, mixed> $args 'lang' (Polylang) no está en la firma de get_terms. */
+				$args  = array(
+					'taxonomy'   => 'product_cat',
+					'hide_empty' => false,
+					'orderby'    => 'menu_order',
+					'number'     => self::MAX_CATS,
+				) + Languages::terms_args( $lang );
+				$terms = get_terms( $args );
+				foreach ( is_array( $terms ) ? $terms : array() as $term ) {
+					if ( ! $term instanceof \WP_Term || $term->term_id === $skip || isset( $map['cats'][ $term->term_id ] ) || count( $map['cats'] ) >= self::MAX_CATS ) {
+						continue;
+					}
+					$link  = get_term_link( $term );
+					$thumb = (int) get_term_meta( $term->term_id, 'thumbnail_id', true );
+					$small = $thumb > 0 ? (string) wp_get_attachment_image_url( $thumb, 'thumbnail' ) : '';
+					$big   = $thumb > 0 ? (string) wp_get_attachment_image_url( $thumb, 'woocommerce_thumbnail' ) : '';
+					$name  = html_entity_decode( $term->name, ENT_QUOTES, 'UTF-8' );
+					$map['cats'][ $term->term_id ] = array(
+						'n' => esc_html( $name ),
+						'u' => is_string( $link ) ? esc_url( $link ) : '',
+						'i' => esc_url( $small ),
+						'I' => $big !== $small ? esc_url( $big ) : '',
+						'c' => (int) $term->count,
+						'a' => esc_html( mb_strtoupper( mb_substr( $name, 0, 1 ) ) ),
+					);
+					if ( $term->parent > 0 ) {
+						$map['kids'][ $term->parent ][] = $term->term_id;
+					} else {
+						$map['roots'][ $lang ][] = $term->term_id;
+					}
+				}
+			} finally {
+				Languages::restore( $previous );
+			}
+		}
+		return $map;
 	}
 
 	/**

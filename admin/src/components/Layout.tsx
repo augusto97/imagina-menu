@@ -1,4 +1,4 @@
-import { BarChart3, Layers, LayoutDashboard, ListTree, Menu as MenuIcon, Monitor, Palette, PanelBottom, PanelLeft, PanelTop, Search, Settings2, ShoppingBag } from 'lucide-react';
+import { BarChart3, Layers, LayoutDashboard, LayoutGrid, ListTree, Menu as MenuIcon, Monitor, Palette, PanelBottom, PanelLeft, PanelTop, Search, Settings2, ShoppingBag } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Preview } from './Preview';
 import { TopBar } from './TopBar';
@@ -17,13 +17,14 @@ const items: { route: Route; label: string; icon: typeof MenuIcon; group?: strin
 	{ route: 'barra', label: __( 'Barra inferior' ), icon: PanelBottom },
 	{ route: 'buscador', label: __( 'Buscador' ), icon: Search },
 	{ route: 'producto', label: __( 'Ficha de producto' ), icon: ShoppingBag },
+	{ route: 'categorias', label: __( 'Listado de categorías' ), icon: LayoutGrid },
 	{ route: 'escritorio', label: __( 'Escritorio' ), icon: Monitor },
 	{ route: 'diseno', label: __( 'Diseño' ), icon: Palette },
 	{ route: 'analitica', label: __( 'Analítica' ), icon: BarChart3, group: __( 'Sitio' ) },
 	{ route: 'ajustes', label: __( 'Ajustes' ), icon: Settings2 },
 ];
 
-const WITH_PREVIEW: Route[] = [ 'panel', 'constructor', 'panel-lateral', 'barra', 'barra-superior', 'buscador', 'producto', 'escritorio', 'diseno' ];
+const WITH_PREVIEW: Route[] = [ 'panel', 'constructor', 'panel-lateral', 'barra', 'barra-superior', 'buscador', 'producto', 'categorias', 'escritorio', 'diseno' ];
 
 export function Layout( { children }: { children: ReactNode } ) {
 	const { route, go } = useRouter();

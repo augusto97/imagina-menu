@@ -67,6 +67,10 @@ button.imm-buy-ic {
 	cursor: pointer;
 }
 
+button.imm-buy-ic[hidden] {
+	display: none;
+}
+
 .imm-buy-ic .imm-i {
 	width: 24px;
 	height: 24px;

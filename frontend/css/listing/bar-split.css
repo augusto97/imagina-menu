@@ -1,0 +1,22 @@
+/* Barra partida en dos mitades (Mercado Libre). */
+.imm-lbar {
+	gap: 0;
+	border-block: 1px solid var(--imm-border);
+}
+
+.imm-lbar-n {
+	display: none;
+}
+
+button.imm-lbar-b {
+	flex: 1;
+	justify-content: center;
+	min-height: 46px;
+	border: 0;
+	border-radius: 0;
+	background: none;
+}
+
+button.imm-lbar-b + button.imm-lbar-b {
+	border-left: 1px solid var(--imm-border);
+}

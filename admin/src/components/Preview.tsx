@@ -81,14 +81,16 @@ export function Preview() {
 	const route = useRouter( ( s ) => s.route );
 	const [ device, setDevice ] = useState<Device>( route === 'escritorio' ? 'desktop' : 'iphone' );
 	const [ open, setOpen ] = useState<Open>( modeFor( route ) );
-	const sample = useStore( ( s ) => s.env?.sample_product ?? '' );
-	const [ path, setPath ] = useState( route === 'producto' && sample ? sample : '/' );
-	// La ficha de producto solo se ve en una ficha: al entrar a su pantalla, un producto del sitio.
+	const product = useStore( ( s ) => s.env?.sample_product ?? '' );
+	const category = useStore( ( s ) => s.env?.sample_category ?? '' );
+	const sample = route === 'producto' ? product : route === 'categorias' ? category : '';
+	const [ path, setPath ] = useState( sample || '/' );
+	// La ficha de producto y el listado solo se ven en su página: al entrar a su pantalla, una del sitio.
 	useEffect( () => {
-		if ( route === 'producto' && sample ) {
+		if ( sample ) {
 			setPath( sample );
 		}
-	}, [ route, sample ] );
+	}, [ sample ] );
 	const [ src, setSrc ] = useState( '' );
 	const [ error, setError ] = useState( '' );
 	const [ loading, setLoading ] = useState( true );

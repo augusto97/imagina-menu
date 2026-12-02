@@ -380,3 +380,42 @@ Criterios de aceptación:
 - La barra no tapa el contenido: el CSS reserva su alto en `body.single-product` (sin CLS).
 - En escritorio (más ancho que el `breakpoint`) no se ve nada de este módulo; tampoco dentro de un iframe de otro sitio (Ajustes → Dónde no se muestra), donde además no reserva espacio.
 - `product.js` ≤ 3 KB gzip; el CSS del módulo ≤ 1,5 KB gzip y solo se imprime en fichas.
+
+## M17. Listado de categoría — implementado en v0.7.0
+
+Lo que hacen AliExpress, Temu, Mercado Libre, Amazon y Shein en la página de una categoría (análisis en `docs/00-investigacion.md`). Opcional y por perfil (`listing`, pantalla **Listado de categorías** del admin). Solo con WooCommerce, en `is_product_category()` y, si se pide, en `is_shop()`.
+
+| Opción | Valores | Por defecto |
+|---|---|---|
+| Activar | sí / no (apagado no genera HTML, CSS ni JS) | no |
+| También en la tienda | sí / no (con las categorías principales del idioma) | sí |
+| Dónde se muestra | **Automático** (acción `woocommerce_before_shop_loop`, prioridad 15: después de los avisos y antes de los productos; WooCommerce la dispara también en los temas de bloques) · **Con shortcode** `[imagina_menu_subcats]` (plantillas de Elementor u otros constructores) | automático |
+| Plantillas | Círculos · Tarjetas · Chips · Cápsula flotante · Mosaico · Dos filas | círculos |
+| Subcategorías | sí / no; diseño (círculos, tarjetas, chips, chips con foto, dos filas, mosaico); tamaño (pequeño, mediano, grande) | sí, círculos, mediano |
+| «Todo» al principio | la categoría que se ve (marcada) o, con hermanas, la de arriba | sí |
+| Sin subcategorías, las de su mismo nivel | la actual marcada (Temu) | sí |
+| Ocultar las vacías · Número de productos | | sí · no |
+| También en escritorio | solo las subcategorías (la barra es del celular) | no |
+| Barra | píldoras · partida · flotante · solo iconos · no usar | píldoras |
+| Ordenar | los órdenes de WooCommerce (con su filtro `woocommerce_catalog_orderby` y sus textos) como enlaces reales `?orderby=`; el orden por defecto sin parámetro; conservan los filtros de la URL y vuelven a la página 1 | sí |
+| Filtrar | **Los de la tienda** (widgets o bloques de filtros de WooCommerce, o un selector propio, p. ej. la barra lateral; solo con `edit_css`) · no usar | los de la tienda |
+| Número de resultados · Fija arriba al bajar · Ocultar el orden y el contador del tema en el celular | | sí · sí · sí |
+
+Comportamiento:
+
+- Las categorías salen de un mapa compilado al publicar (nombre, enlace, miniatura de 150 px y la de WooCommerce de 300 px para `srcset`, número de productos e inicial para las que no tienen foto), con las principales por idioma (Polylang/WPML). Cero consultas por visita. Editar, crear o borrar una categoría recompila (Invalidator). Tope: 1.500 categorías.
+- Las fotos tienen ancho y alto fijos por CSS (sin saltos); las 5 primeras se cargan enseguida y las demás con `loading="lazy"`.
+- Sin productos (categoría vacía o con solo subcategorías) no hay barra; las subcategorías sí (acción `woocommerce_no_products_found`).
+- «Ordenar» abre un panel desde abajo con la Popover API (sin JS). «Filtrar» necesita JS (`listing.js`, 1 KB, bajo demanda): busca los filtros, muestra el botón solo si los encuentra y los **mueve** al panel mientras está abierto (siguen funcionando: deslizador de precio, enlaces de atributos, plugins de filtros); al cerrar vuelven a su sitio. El botón muestra cuántos filtros hay activos en la URL (`filter_*`, `rating_filter`, precio).
+- Fija arriba al bajar: el envoltorio guarda el alto y la barra pasa a `fixed` debajo de la barra superior mientras se ve (no usa `position: sticky`, que muchos temas anulan con `overflow: hidden`).
+- Cápsula flotante: sobre la barra inferior; baja cuando la barra inferior se oculta al hacer scroll.
+- Dentro de un iframe de otro sitio no se ve (y el orden del tema vuelve).
+
+Fuera de esta versión: los filtros de Imagina Search. Su página de resultados solo busca con texto (con el motor local o sin Meilisearch directo, una búsqueda vacía devuelve 0 productos), así que todavía no puede mostrar «todos los productos de esta categoría» con sus filtros. Queda para cuando Imagina Search tenga ese modo.
+
+Criterios de aceptación:
+
+- Con el módulo apagado no se emite ni un byte en el listado.
+- Subcategorías y «Ordenar» son enlaces reales y funcionan sin JS.
+- CLS = 0 al cargar y al quedar fija la barra.
+- `listing.js` ≤ 3 KB gzip; CSS del módulo ≤ 1,5 KB gzip (peor caso de sus plantillas) y solo en listados.

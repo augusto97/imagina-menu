@@ -6,7 +6,7 @@ import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 
 mkdirSync( 'assets/dist', { recursive: true } );
 
-const entries = [ 'core', 'track', 'prefetch', 'desktop', 'preview', 'gestures', 'recent', 'hours', 'product' ];
+const entries = [ 'core', 'track', 'prefetch', 'desktop', 'preview', 'gestures', 'recent', 'hours', 'product', 'listing' ];
 await build( {
 	entryPoints: entries.map( ( name ) => `frontend/src/${ name }.ts` ),
 	outdir: 'assets/dist',
@@ -30,7 +30,7 @@ for ( const name of entries ) {
 	writeFileSync( file, code );
 }
 
-for ( const name of [ 'critical', 'fab', 'toggle', 'bbar', 'product', 'product-head', 'drawer', 'two-pane', 'tabs', 'grid', 'cascade', 'appbar' ] ) {
+for ( const name of [ 'critical', 'fab', 'toggle', 'bbar', 'product', 'product-head', 'listing', 'drawer', 'two-pane', 'tabs', 'grid', 'cascade', 'appbar' ] ) {
 	const { code } = transform( {
 		filename: `${ name }.css`,
 		code: readFileSync( `frontend/css/${ name }.css` ),
@@ -41,7 +41,7 @@ for ( const name of [ 'critical', 'fab', 'toggle', 'bbar', 'product', 'product-h
 }
 // Variantes (estilos del panel, posición del botón flotante, barra inferior, barra superior): una por opción; el compilador PHP
 // incluye solo las elegidas.
-for ( const dir of [ 'styles', 'fab', 'bbar', 'appbar', 'desktop', 'search' ] ) {
+for ( const dir of [ 'styles', 'fab', 'bbar', 'appbar', 'desktop', 'search', 'listing' ] ) {
 	mkdirSync( `assets/dist/${ dir }`, { recursive: true } );
 	for ( const file of readdirSync( `frontend/css/${ dir }` ) ) {
 		if ( ! file.endsWith( '.css' ) ) continue;

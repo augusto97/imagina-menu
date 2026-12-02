@@ -47,6 +47,28 @@ final class Renderer {
 	public const P_OOS_ON  = '<!--imm:oos-->';
 	public const P_OOS_OFF = '<!--/imm:oos-->';
 
+	/**
+	 * Listado de categoría: las subcategorías, el orden, los filtros activos y el número de
+	 * resultados dependen de la página y se ponen en cada visita (Frontend\Listing).
+	 */
+	public const L_SUBS      = '<!--imm:subs-->';
+	public const L_NAV_ON    = '<!--imm:nav-->';
+	public const L_NAV_OFF   = '<!--/imm:nav-->';
+	public const L_ALL_ON    = '<!--imm:all-->';
+	public const L_ALL_OFF   = '<!--/imm:all-->';
+	public const L_ALL_URL   = '%%IMM_AURL%%';
+	public const L_ALL_CUR   = '%%IMM_ACUR%%';
+	public const L_BAR_ON    = '<!--imm:bar-->';
+	public const L_BAR_OFF   = '<!--/imm:bar-->';
+	public const L_ONE_ON    = '<!--imm:n1-->';
+	public const L_ONE_OFF   = '<!--/imm:n1-->';
+	public const L_MANY_ON   = '<!--imm:nn-->';
+	public const L_MANY_OFF  = '<!--/imm:nn-->';
+	public const L_SORT      = '<!--imm:sort-->';
+	public const L_CHECK_ON  = '<!--imm:ck-->';
+	public const L_CHECK_OFF = '<!--/imm:ck-->';
+	public const L_FCOUNT    = '%%IMM_FCOUNT%%';
+
 	private Icons $icons;
 
 	/** @var array<string, mixed> */
@@ -107,6 +129,17 @@ final class Renderer {
 			'Inicio'                 => __( 'Inicio', 'imagina-menu' ),
 			'Producto'               => __( 'Producto', 'imagina-menu' ),
 			'Barra superior'         => __( 'Barra superior', 'imagina-menu' ),
+			'Todo'                   => __( 'Todo', 'imagina-menu' ),
+			'Subcategorías'          => __( 'Subcategorías', 'imagina-menu' ),
+			'Ordenar'                => __( 'Ordenar', 'imagina-menu' ),
+			'Ordenar por'            => __( 'Ordenar por', 'imagina-menu' ),
+			'Filtrar'                => __( 'Filtrar', 'imagina-menu' ),
+			'Ordenar y filtrar'      => __( 'Ordenar y filtrar', 'imagina-menu' ),
+			'Ver resultados'         => __( 'Ver resultados', 'imagina-menu' ),
+			'Cerrar'                 => __( 'Cerrar', 'imagina-menu' ),
+			'1 resultado'            => __( '1 resultado', 'imagina-menu' ),
+			/* translators: %s: número de productos del listado */
+			'%s resultados'          => __( '%s resultados', 'imagina-menu' ),
 		);
 	}
 
@@ -176,6 +209,8 @@ final class Renderer {
 		$product          = $this->profile['product'];
 		$parts['buy']     = $product['enabled'] && 'none' !== $product['bar'] && '' !== ( $this->site['cart_url'] ?? '' ) ? $this->buy_bar() : '';
 		$parts['prodhead'] = self::product_head_on( $this->profile ) && '' !== ( $this->site['cart_url'] ?? '' ) ? $this->product_head() : '';
+		// Listado de categoría (WooCommerce): subcategorías y barra de Ordenar / Filtrar.
+		$parts['listing'] = self::listing_on( $this->profile ) && '' !== ( $this->site['cart_url'] ?? '' ) ? $this->listing() : '';
 		return $parts;
 	}
 
@@ -902,6 +937,56 @@ final class Renderer {
 		$html .= $btn( 'a', ' href="' . esc_url( (string) $this->site['cart_url'] ) . '" aria-label="' . esc_attr( $this->s( 'Carrito' ) ) . '"', $this->icons->inline( 'shopping-cart' ) . '<span class="imm-badge imm-bb-badge" data-imm-count="cart" hidden></span>' );
 		if ( $this->profile['drawer']['enabled'] ) {
 			$html .= $btn( 'button', ' type="button" popovertarget="imm-drawer" aria-controls="imm-drawer" aria-expanded="false" aria-label="' . esc_attr( $this->s( 'Abrir menú' ) ) . '" data-imm-open', $this->icons->inline( $this->profile['trigger']['icon'] ) );
+		}
+		return $html . '</div>';
+	}
+
+	/** ¿El listado de categoría muestra algo? (subcategorías o la barra) */
+	public static function listing_on( array $profile ): bool {
+		$l = $profile['listing'];
+		return $l['enabled'] && ( $l['subcats'] || ( 'none' !== $l['bar'] && ( $l['sort'] || 'none' !== $l['filter'] ) ) );
+	}
+
+	/**
+	 * Listado de una categoría: subcategorías con foto (AliExpress, Temu) y una barra de Ordenar /
+	 * Filtrar (Mercado Libre, Shein). Aquí solo lo que no depende de la página: los textos, los
+	 * iconos y los paneles. Las subcategorías, el orden actual y los números van en cada visita.
+	 */
+	private function listing(): string {
+		$l     = $this->profile['listing'];
+		$x     = $this->icons->inline( 'x' );
+		$class = 'imm-lst imm-lst--' . str_replace( '_', '-', $l['style'] ) . ( 'md' !== $l['size'] ? ' imm-lst--' . $l['size'] : '' );
+		$bar   = 'none' !== $l['bar'] && ( $l['sort'] || 'none' !== $l['filter'] );
+		$html  = '<div class="' . esc_attr( $class ) . '" data-imm-listing' . ( $bar && $l['sticky'] && 'floating' !== $l['bar'] ? ' data-sticky' : '' ) . '>';
+		if ( $l['subcats'] ) {
+			$html .= self::L_NAV_ON . '<nav class="imm-sub" aria-label="' . esc_attr( $this->s( 'Subcategorías' ) ) . '">';
+			if ( $l['all'] ) {
+				// «Todo»: la categoría que se ve (marcada) o, si se muestran las de su nivel, la de arriba.
+				$img   = 'chips' === $l['style'] ? '' : '<span class="imm-sub-img" aria-hidden="true">' . $this->icons->inline( 'layout-grid' ) . '</span>';
+				$html .= self::L_ALL_ON . '<a class="imm-sub-i imm-sub-all" href="' . self::L_ALL_URL . '"' . self::L_ALL_CUR . '>' . $img . '<span class="imm-sub-t">' . esc_html( $this->s( 'Todo' ) ) . '</span></a>' . self::L_ALL_OFF;
+			}
+			$html .= self::L_SUBS . '</nav>' . self::L_NAV_OFF;
+		}
+		if ( $bar ) {
+			$html .= self::L_BAR_ON . '<div class="imm-lbar-w"><div class="imm-lbar imm-lbar--' . esc_attr( $l['bar'] ) . '" data-imm-lbar role="region" aria-label="' . esc_attr( $this->s( 'Ordenar y filtrar' ) ) . '">';
+			$html .= '<span class="imm-lbar-n">' . ( $l['results'] ? self::L_ONE_ON . esc_html( $this->s( '1 resultado' ) ) . self::L_ONE_OFF . self::L_MANY_ON . esc_html( $this->s( '%s resultados' ) ) . self::L_MANY_OFF : '' ) . '</span>';
+			if ( $l['sort'] ) {
+				$html .= '<button type="button" class="imm-lbar-b" popovertarget="imm-sort" aria-haspopup="dialog">' . $this->icons->inline( 'arrow-up-down' ) . '<span class="imm-lbar-l">' . esc_html( $this->s( 'Ordenar' ) ) . '</span></button>';
+			}
+			if ( 'site' === $l['filter'] ) {
+				// Solo con JS (mueve los filtros de la tienda a su panel): aparece cuando los encuentra.
+				$html .= '<button type="button" class="imm-lbar-b" popovertarget="imm-filters" aria-haspopup="dialog" data-imm-filter hidden>' . $this->icons->inline( 'sliders-horizontal' ) . '<span class="imm-lbar-l">' . esc_html( $this->s( 'Filtrar' ) ) . '</span>' . self::L_FCOUNT . '</button>';
+			}
+			$html .= '</div></div>';
+			$close = static fn( string $id, string $label ) => '<button type="button" class="imm-sheet-x" popovertarget="' . $id . '" popovertargetaction="hide" aria-label="' . esc_attr( $label ) . '">' . $x . '</button>';
+			if ( $l['sort'] ) {
+				$html .= '<div popover id="imm-sort" class="imm-sheet" role="dialog" aria-label="' . esc_attr( $this->s( 'Ordenar por' ) ) . '"><div class="imm-sheet-h">' . esc_html( $this->s( 'Ordenar por' ) ) . $close( 'imm-sort', $this->s( 'Cerrar' ) ) . '</div><nav class="imm-sort">' . self::L_SORT . '</nav>' . self::L_CHECK_ON . $this->icons->inline( 'check' ) . self::L_CHECK_OFF . '</div>';
+			}
+			if ( 'site' === $l['filter'] ) {
+				$sel   = (string) $l['filter_selector'];
+				$html .= '<div popover id="imm-filters" class="imm-sheet imm-fsheet" role="dialog" aria-label="' . esc_attr( $this->s( 'Filtrar' ) ) . '" data-imm-fsheet' . ( '' !== $sel ? ' data-sel="' . esc_attr( $sel ) . '"' : '' ) . '><div class="imm-sheet-h">' . esc_html( $this->s( 'Filtrar' ) ) . $close( 'imm-filters', $this->s( 'Cerrar' ) ) . '</div><div class="imm-fsheet-b"></div><div class="imm-fsheet-f"><button type="button" class="imm-fsheet-ok" popovertarget="imm-filters" popovertargetaction="hide">' . esc_html( $this->s( 'Ver resultados' ) ) . '</button></div></div>';
+			}
+			$html .= self::L_BAR_OFF;
 		}
 		return $html . '</div>';
 	}
