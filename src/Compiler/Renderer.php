@@ -941,7 +941,11 @@ final class Renderer {
 		return $html . '</div>';
 	}
 
-	/** ¿El listado de categoría muestra algo? (subcategorías o la barra) */
+	/**
+	 * ¿El listado de categoría muestra algo? (subcategorías o la barra)
+	 *
+	 * @param array<string, mixed> $profile
+	 */
 	public static function listing_on( array $profile ): bool {
 		$l = $profile['listing'];
 		return $l['enabled'] && ( $l['subcats'] || ( 'none' !== $l['bar'] && ( $l['sort'] || 'none' !== $l['filter'] ) ) );
