@@ -64,7 +64,8 @@ final class ProductModuleTest extends TestCase {
 		$this->assertSame( '', self::parts( self::profile(), array( 'cart_url' => '' ) )['buy'], 'Sin WooCommerce: nada' );
 
 		$bar = self::parts( self::profile( array( 'second' => 'buy_now', 'icons' => array( 'cart' ) ) ) )['buy'];
-		$this->assertStringContainsString( 'class="imm-buy imm-buy--bar imm-buy--scroll' . Renderer::P_STATE . '"', $bar );
+		$this->assertStringContainsString( 'class="imm-buy imm-buy--bar imm-buy--scroll imm-buy--full' . Renderer::P_STATE . '"', $bar, 'Precio y dos botones: versión compacta' );
+		$this->assertStringContainsString( 'class="imm-buy imm-buy--bar imm-buy--scroll' . Renderer::P_STATE . '"', self::parts( self::profile() )['buy'] );
 		$this->assertStringContainsString( 'data-mode="scroll"', $bar );
 		$this->assertStringContainsString( Renderer::P_PRICE, $bar );
 		$this->assertStringContainsString( 'href="' . Renderer::P_ADD . '" rel="nofollow" data-imm-add>Agregar al carrito</a>', $bar, 'Sin JS: un enlace real' );
@@ -105,5 +106,32 @@ final class ProductModuleTest extends TestCase {
 		$head = CssBuilder::build( self::profile( array( 'header' => 'transparent', 'custom_colors' => true, 'colors' => array( 'add_bg' => '#16a34a' ) ), array( 'app_bar' => array( 'enabled' => true ) ) ), $settings )['product'];
 		$this->assertStringContainsString( self::dist( 'product-head.css' ), $head );
 		$this->assertStringContainsString( '--imm-buy-ab:#16a34a', $head );
+	}
+
+	public function test_breadcrumbs_hidden_only_with_the_transparent_head(): void {
+		$settings = Normalizer::settings( array() );
+		$crumbs   = 'body.single-product :is(.woocommerce-breadcrumb,.wp-block-woocommerce-breadcrumbs){display:none!important}';
+		$app_bar  = array( 'app_bar' => array( 'enabled' => true ) );
+
+		$this->assertTrue( Normalizer::profile( array() )['product']['hide_crumbs'], 'Por defecto se ocultan' );
+		$this->assertStringNotContainsString( $crumbs, CssBuilder::build( self::profile(), $settings )['product'], 'Con la cabecera normal se ven' );
+
+		$head = CssBuilder::build( self::profile( array( 'header' => 'transparent' ), $app_bar ), $settings )['product'];
+		$this->assertStringContainsString( 'html:not(.imm-framed) ' . $crumbs, $head );
+		$this->assertStringStartsWith( '@media (max-width:1024px){', $head, 'Solo en el celular' );
+
+		$kept = CssBuilder::build( self::profile( array( 'header' => 'transparent', 'hide_crumbs' => false ), $app_bar ), $settings )['product'];
+		$this->assertStringNotContainsString( 'woocommerce-breadcrumb', $kept, 'El dueño puede dejarlas' );
+	}
+
+	public function test_nothing_inside_a_foreign_iframe(): void {
+		$profile = self::profile( array( 'header' => 'transparent' ), array( 'app_bar' => array( 'enabled' => true ) ) );
+		$on      = CssBuilder::build( $profile, Normalizer::settings( array() ) )['product'];
+		$this->assertStringContainsString( '.imm-framed :is(.imm-buy,.imm-ph){display:none!important}', $on );
+		$this->assertStringContainsString( 'html:not(.imm-framed) body.single-product{padding-bottom:', $on, 'Sin espacio reservado en el iframe' );
+
+		$off = CssBuilder::build( $profile, Normalizer::settings( array( 'exclude' => array( 'iframes' => false ) ) ) )['product'];
+		$this->assertStringNotContainsString( '.imm-framed :is(', $off );
+		$this->assertStringContainsString( 'html body.single-product{padding-bottom:', $off );
 	}
 }

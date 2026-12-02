@@ -133,7 +133,7 @@ final class CssBuilder {
 			// Botón del shortcode, bloque o Elementor: se imprime junto al primero de la página.
 			'toggle'     => self::asset( 'toggle.css' ),
 			// Ficha de producto: solo en las fichas, junto a su barra o su cabecera.
-			'product'    => self::product_css( $profile, $bp ),
+			'product'    => self::product_css( $profile, $bp, $root ),
 		);
 	}
 
@@ -230,9 +230,11 @@ final class CssBuilder {
 	 * CSS de la ficha de producto (barra de compra y, si se usa, la cabecera sobre las fotos), solo
 	 * en celulares. Colores propios del botón como variables.
 	 *
+	 * Dentro de un iframe de otro sitio (`$root`) no se ve ni reserva espacio, como el resto del menú.
+	 *
 	 * @param array<string, mixed> $profile
 	 */
-	private static function product_css( array $profile, int $bp ): string {
+	private static function product_css( array $profile, int $bp, string $root ): string {
 		$p = $profile['product'];
 		if ( ! $p['enabled'] ) {
 			return '';
@@ -241,6 +243,9 @@ final class CssBuilder {
 		if ( Renderer::product_head_on( $profile ) ) {
 			// Sólida, con los colores propios de la barra superior (si los tiene).
 			$css .= self::asset( 'product-head.css' ) . str_replace( '.imm-appbar{', '.imm-ph{', self::app_bar_colors( $profile['app_bar'] ) );
+			// Las migas de pan de WooCommerce (clásicas y de bloques) quedarían debajo de los botones;
+			// «volver» ya lleva a la categoría. Solo en el celular y solo si el dueño no las quiere ver.
+			$css .= $p['hide_crumbs'] ? $root . 'body.single-product :is(.woocommerce-breadcrumb,.wp-block-woocommerce-breadcrumbs){display:none!important}' : '';
 		}
 		if ( '' === $css ) {
 			return '';
@@ -250,8 +255,9 @@ final class CssBuilder {
 			$css .= '.imm-buy{--imm-buy-ab:' . $c['add_bg'] . ';--imm-buy-af:' . $c['add_fg'] . ';--imm-buy-bb:' . $c['buy_bg'] . ';--imm-buy-bf:' . $c['buy_fg'] . '}';
 		}
 		// La barra de compra reserva su alto abajo (aunque la barra inferior no se muestre en la ficha).
-		$css .= 'none' !== $p['bar'] ? 'html body.single-product{padding-bottom:calc(' . ( 'floating' === $p['shape'] ? 78 : 66 ) . 'px + env(safe-area-inset-bottom,0px))}' : '';
-		return '@media (max-width:' . $bp . 'px){' . $css . '}@media (min-width:' . ( $bp + 1 ) . 'px){.imm-buy,.imm-ph{display:none!important}}';
+		$css .= 'none' !== $p['bar'] ? ( '' !== $root ? $root : 'html ' ) . 'body.single-product{padding-bottom:calc(' . ( 'floating' === $p['shape'] ? 78 : 66 ) . 'px + env(safe-area-inset-bottom,0px))}' : '';
+		return '@media (max-width:' . $bp . 'px){' . $css . '}@media (min-width:' . ( $bp + 1 ) . 'px){.imm-buy,.imm-ph{display:none!important}}'
+			. ( '' !== $root ? '.imm-framed :is(.imm-buy,.imm-ph){display:none!important}' : '' );
 	}
 
 	/**

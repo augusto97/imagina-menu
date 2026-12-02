@@ -210,6 +210,7 @@ final class Defaults {
 				'header'        => 'normal', // normal | transparent (sobre las fotos; con la barra superior activa)
 				'title'         => true, // nombre del producto en la cabecera al bajar
 				'share'         => true, // botón compartir en la cabecera
+				'hide_crumbs'   => true, // con la cabecera transparente, ocultar las migas de pan de WooCommerce en el celular
 			),
 			'desktop'             => array(
 				'enabled'    => false,

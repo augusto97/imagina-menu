@@ -203,8 +203,14 @@ export function ProductScreen() {
 									<>
 										<ToggleRow label={ __( 'Nombre del producto al bajar' ) } checked={ p.title } onChange={ ( v ) => set( 'title', v ) } />
 										<ToggleRow label={ __( 'Botón compartir' ) } hint={ __( 'Abre el menú de compartir del celular (o copia el enlace).' ) } checked={ p.share } onChange={ ( v ) => set( 'share', v ) } />
+										<ToggleRow
+											label={ __( 'Ocultar las migas de pan en el celular' ) }
+											hint={ __( 'Las de WooCommerce («Inicio / Categoría / Producto») quedarían debajo de los botones; la flecha de volver ya lleva a la categoría. En escritorio se siguen viendo.' ) }
+											checked={ p.hide_crumbs }
+											onChange={ ( v ) => set( 'hide_crumbs', v ) }
+										/>
 										<div className="imm:px-5 imm:pb-4">
-											<Notice level="info">{ __( 'Se ve mejor si la galería es lo primero de la ficha. Si tu tema muestra arriba las migas de pan o el título, quedan debajo de los botones.' ) }</Notice>
+											<Notice level="info">{ __( 'Se ve mejor si la galería es lo primero de la ficha. Si tu tema pone otra cosa arriba (sus propias migas de pan o el título), queda debajo de los botones: se puede ocultar en la ficha con CSS propio en Diseño, por ejemplo «.single-product .mis-migas{display:none}».' ) }</Notice>
 										</div>
 									</>
 								)

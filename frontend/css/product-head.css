@@ -7,6 +7,11 @@ html:not(.imm-framed) body.single-product {
 	padding-top: 0 !important;
 }
 
+/* La etiqueta «¡Oferta!» y la lupa de la galería de WooCommerce bajan para no quedar bajo los botones */
+html:not(.imm-framed) body.single-product :is(div.product > span.onsale, .wp-block-woocommerce-product-image-gallery span.onsale, .woocommerce-product-gallery__trigger) {
+	margin-top: calc(48px + env(safe-area-inset-top, 0px));
+}
+
 .imm-ph {
 	position: fixed;
 	top: var(--wp-admin--admin-bar--height, 0px);

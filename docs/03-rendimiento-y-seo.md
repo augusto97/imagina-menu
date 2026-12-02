@@ -15,7 +15,7 @@
 | Peticiones HTTP propias en la carga | 2 (CSS + `core.js`); 1 con «JS al interactuar» | Lighthouse CI |
 | CLS aportado | 0 | Lighthouse CI + Playwright (`layout-shift` observer) |
 | INP al abrir el panel | < 100 ms con CPU 4× | Playwright + `PerformanceObserver` de `event` |
-| Ficha de producto (M16, solo en `is_product()`) | `product.js` ≤ 3 KB gzip; `product.css` + `product-head.css` ≤ 1,5 KB gzip, impresos inline una vez por página | `npm run size` |
+| Ficha de producto (M16, solo en `is_product()`) | `product.js` ≤ 3 KB gzip; `product.css` + `product-head.css` ≤ 1,5 KB gzip (hoy 1,27 KB), impresos inline una vez por página | `npm run size` |
 | Lighthouse móvil en un tema base (Twenty Twenty-Five) | diferencia ≤ 1 punto contra el mismo sitio sin el plugin | Lighthouse CI, 5 corridas, mediana |
 
 Si algún cambio rompe el presupuesto, se rediseña. Subir un límite requiere acuerdo explícito.

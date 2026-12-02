@@ -845,7 +845,7 @@ final class Renderer {
 	private function buy_bar(): string {
 		$p     = $this->profile['product'];
 		$wa    = $this->product_whatsapp();
-		$html  = '<div class="imm-buy imm-buy--' . esc_attr( $p['shape'] ) . ' imm-buy--' . esc_attr( $p['bar'] ) . self::P_STATE . '" data-imm-product data-mode="' . esc_attr( $p['bar'] ) . '" role="region" aria-label="' . esc_attr( $this->s( 'Comprar' ) ) . '"><div class="imm-buy-row">';
+		$html  = '<div class="imm-buy imm-buy--' . esc_attr( $p['shape'] ) . ' imm-buy--' . esc_attr( $p['bar'] ) . ( $p['price'] && 'none' !== $p['second'] ? ' imm-buy--full' : '' ) . self::P_STATE . '" data-imm-product data-mode="' . esc_attr( $p['bar'] ) . '" role="region" aria-label="' . esc_attr( $this->s( 'Comprar' ) ) . '"><div class="imm-buy-row">';
 		foreach ( $p['icons'] as $icon ) {
 			$html .= $this->buy_icon( (string) $icon, $wa );
 		}

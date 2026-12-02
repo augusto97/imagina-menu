@@ -160,6 +160,8 @@ Pendiente: barra superior móvil (M8), bloques Banner/Promo, Moneda y Vistos rec
 - Presupuesto: `product.js` 1,02 KB; CSS del módulo 1,17 KB (solo en fichas); `core.js` 3,74 KB.
 - Pruebas: 91 unitarias (4 nuevas del módulo); e2e con bloque de ficha (enlaces reales, barra al bajar en lugar de la inferior, la inferior vuelve al subir, cabecera sólida, sin errores JS). La prueba de «sin peticiones de carrito» ahora descuenta las del tema (su mini carrito de bloques consulta la Store API por su cuenta). Probado a mano: simple, variable (añade al elegir talla), agotado, externo, modo «cuando el botón no se ve» y vista previa en el admin.
 
+**v0.6.1**: con la cabecera transparente, las migas de pan de WooCommerce se ocultan en el celular (opción, activada por defecto; en escritorio se ven) y la etiqueta «¡Oferta!» y la lupa de la galería bajan para no quedar bajo los botones. La plantilla «Completa» se compacta (precio y dos botones cabían a 360 px partiendo «Agregar al carrito» en tres líneas; ahora en dos). Corregido: dentro de un iframe de otro sitio se veían la barra de compra y la cabecera de la ficha (la exclusión de la 0.5.6 no las cubría). Probado: iframe de otro origen (ni barra ni cabecera ni espacio reservado; migas visibles), migas en celular y escritorio, las 6 plantillas a 360 px; 93 pruebas unitarias.
+
 Pendiente: probar en iPhone real la cabecera transparente con la barra de Safari; temas con galería propia de un constructor (Elementor Pro) pueden necesitar ocultar sus migas de pan.
 
 ## Estado de la implementación (v0.5.0) — conversión, campañas y herramientas

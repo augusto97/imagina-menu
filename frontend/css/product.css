@@ -123,6 +123,25 @@ span.imm-buy-b {
 	text-decoration: none;
 }
 
+/* Precio y dos botones (plantilla «Completa»): más compacta para que quepa en 360 px */
+.imm-buy--full .imm-buy-row,
+.imm-buy--full .imm-buy-btns {
+	gap: 6px;
+}
+
+.imm-buy--full .imm-buy-price {
+	font-size: .9em;
+}
+
+.imm-buy--full a.imm-buy-ic {
+	width: 38px;
+}
+
+.imm-buy--full a.imm-buy-b {
+	padding: 4px 6px;
+	font-size: 14px;
+}
+
 a.imm-buy-1 {
 	background: var(--imm-buy-ab, var(--imm-accent));
 	color: var(--imm-buy-af, var(--imm-accent-fg));

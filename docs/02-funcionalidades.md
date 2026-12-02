@@ -350,6 +350,7 @@ Lo que hacen Amazon, Mercado Libre, AliExpress y Temu en la ficha (análisis en 
 | Iconos a la izquierda | hasta 2: WhatsApp, carrito, favoritos, compartir, inicio | — |
 | Número de WhatsApp | solo dígitos; vacío usa el del panel | — |
 | Forma | barra de borde a borde · isla flotante | barra |
+| (automático) | con precio y dos botones, versión compacta (letra de 14 px, menos relleno) para que quepa en 360 px | — |
 | Colores propios | fondo y texto de cada botón, con aviso de contraste | no (acento del perfil) |
 
 Comportamiento por tipo de producto (se decide en cada visita, con el producto ya cargado por WooCommerce: cero consultas propias):
@@ -366,15 +367,16 @@ Comportamiento por tipo de producto (se decide en cada visita, con el producto y
 | Cabecera | **Normal** (la barra superior de siempre) · **Transparente sobre las fotos** | normal |
 | Título al bajar | sí / no | sí |
 | Botón compartir | sí / no (Web Share API; sin ella copia el enlace; oculto si el navegador no tiene ninguna) | sí |
+| Ocultar las migas de pan en el celular | sí / no: las de WooCommerce (clásicas y de bloques) quedarían debajo de los botones; «volver» ya lleva a la categoría. En escritorio se ven | sí |
 
 - Requiere la **barra superior** del perfil (usa sus colores al volverse sólida). Sin ella el admin avisa y lleva a la pantalla.
 - Reemplaza la barra superior solo en la ficha y en celular: volver (a la categoría principal del producto; con JS, `history.back()` si se llegó desde el mismo sitio), buscar, compartir, carrito y menú. Al pasar la galería se vuelve sólida y muestra el título.
-- Quita el espacio reservado arriba (`padding-top: 0`) para que la foto quede debajo de los botones. Si el tema pone migas de pan o su propia cabecera encima de la galería, quedan debajo de los botones: conviene ocultarlas con «Ocultar la cabecera del tema».
+- Quita el espacio reservado arriba (`padding-top: 0`) para que la foto quede debajo de los botones. La etiqueta «¡Oferta!» y la lupa de la galería de WooCommerce bajan 48 px para no quedar tapadas. Si el tema pone otra cosa encima de la galería (sus propias migas de pan o el título), queda debajo de los botones: se oculta en la ficha con CSS propio (`.single-product …`).
 
 Criterios de aceptación:
 
 - Con el módulo apagado no se emite ni un byte en la ficha.
 - Todos los botones son `<a href>` reales; la compra de un producto simple funciona sin JS.
 - La barra no tapa el contenido: el CSS reserva su alto en `body.single-product` (sin CLS).
-- En escritorio (más ancho que el `breakpoint`) no se ve nada de este módulo.
+- En escritorio (más ancho que el `breakpoint`) no se ve nada de este módulo; tampoco dentro de un iframe de otro sitio (Ajustes → Dónde no se muestra), donde además no reserva espacio.
 - `product.js` ≤ 3 KB gzip; el CSS del módulo ≤ 1,5 KB gzip y solo se imprime en fichas.

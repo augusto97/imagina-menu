@@ -265,6 +265,7 @@ export interface Profile {
 		header: 'normal' | 'transparent';
 		title: boolean;
 		share: boolean;
+		hide_crumbs: boolean;
 	};
 	app_bar: {
 		enabled: boolean;
