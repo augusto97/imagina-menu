@@ -83,7 +83,8 @@ export function Preview() {
 	const [ open, setOpen ] = useState<Open>( modeFor( route ) );
 	const product = useStore( ( s ) => s.env?.sample_product ?? '' );
 	const category = useStore( ( s ) => s.env?.sample_category ?? '' );
-	const sample = route === 'producto' ? product : route === 'categorias' ? category : '';
+	const catalog = useStore( ( s ) => s.env?.catalog_page?.path ?? '' );
+	const sample = route === 'producto' ? product : route === 'categorias' ? category : route === 'pagina-categorias' ? catalog : '';
 	const [ path, setPath ] = useState( sample || '/' );
 	// La ficha de producto y el listado solo se ven en su página: al entrar a su pantalla, una del sitio.
 	useEffect( () => {

@@ -10,6 +10,11 @@
 	font-family: var(--imm-ff, inherit);
 }
 
+/* Medidas con el relleno incluido, aunque el tema no lo ponga en todo (Twenty Twenty-Five). */
+.imm-lst * {
+	box-sizing: border-box;
+}
+
 .imm-lst--sm {
 	--imm-sub: 52px;
 }

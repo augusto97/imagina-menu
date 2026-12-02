@@ -89,6 +89,10 @@ Lo que se adopta (módulo **M16 Ficha de producto**, opcional):
 
 Lo que se adopta (módulo **M17 Listado de categoría**, opcional): subcategorías con 6 diseños (círculos, tarjetas, chips, chips con foto, dos filas, mosaico), «Todo» al principio, hermanas cuando no hay hijas, y una barra de Ordenar / Filtrar con 4 diseños (píldoras, partida, cápsula flotante, solo iconos) que queda fija al bajar. «Ordenar» usa los órdenes de WooCommerce con enlaces reales; «Filtrar» abre en un panel los filtros que ya tiene la tienda (no se reconstruyen).
 
+### Página «Categorías» (v0.8.0)
+
+AliExpress y Temu tienen en su barra inferior una pestaña «Categorías» que abre una pantalla propia: las categorías principales en una columna a la izquierda (la activa resaltada) y, a la derecha, sus subcategorías con foto agrupadas por título. Shein pone las principales en chips arriba. Es lo mismo que el modo «Dos columnas» del panel, pero como una página: se puede enlazar, compartir y la indexan los buscadores. Se adopta como **M18 Página de categorías** (opcional), con 5 diseños (columna y rejilla, chips arriba, círculos, lista desplegable y mosaico) y el botón «Categorías» de la barra inferior apuntando a ella.
+
 ## 2. Principios de UX que se derivan
 
 1. **Zona del pulgar**: en celular el 75 % de las interacciones son con el pulgar. La barra inferior y un drawer que se puede cerrar deslizando son más alcanzables que una "X" arriba a la derecha. Opción de poner el botón de cerrar abajo.

@@ -1,0 +1,114 @@
+/*
+ * Página «Todas las categorías» ([imagina_menu_categories]): solo en esa página, dentro de su bloque,
+ * con solo el diseño elegido (catalog/). Sin JS: cada categoría principal es un radio con su
+ * etiqueta y su panel; se ve el panel del radio marcado.
+ */
+.imm-cat {
+	--imm-cat-img: 60px;
+	color: inherit;
+	font-family: var(--imm-ff, inherit);
+}
+
+.imm-cat * {
+	box-sizing: border-box;
+}
+
+.imm-cat-g {
+	display: contents;
+}
+
+.imm-cat-r {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	opacity: 0;
+}
+
+.imm-cat-r:focus-visible + label {
+	outline: 2px solid var(--imm-accent);
+	outline-offset: -2px;
+}
+
+.imm-cat label {
+	cursor: pointer;
+}
+
+.imm-cat-p {
+	display: none;
+	min-width: 0;
+}
+
+.imm-cat-r:checked + label + .imm-cat-p {
+	display: block;
+}
+
+ul.imm-cat-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+	gap: 14px 8px;
+	margin: 0 0 18px;
+	padding: 0;
+	list-style: none;
+}
+
+a.imm-cat-i {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 6px;
+	color: inherit;
+	font-size: 12px;
+	line-height: 1.25;
+	text-align: center;
+	text-decoration: none;
+}
+
+.imm-cat-img {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: var(--imm-cat-img);
+	height: var(--imm-cat-img);
+	overflow: hidden;
+	border-radius: 50%;
+	background: color-mix(in srgb, var(--imm-fg) 6%, var(--imm-bg));
+	color: var(--imm-muted);
+	font-weight: 700;
+}
+
+.imm-cat-img img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	object-fit: cover;
+}
+
+.imm-cat-t {
+	overflow-wrap: anywhere;
+	hyphens: auto;
+}
+
+.imm-cat-h a,
+a.imm-cat-all {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	margin: 0 0 12px;
+	color: inherit;
+	font-size: 14px;
+	font-weight: 700;
+	text-decoration: none;
+}
+
+a.imm-cat-all {
+	color: var(--imm-accent-text);
+	font-size: 13px;
+}
+
+.imm-cat-h .imm-i,
+a.imm-cat-all .imm-i {
+	width: 1em;
+	height: 1em;
+}

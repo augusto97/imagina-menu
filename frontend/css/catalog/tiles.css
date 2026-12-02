@@ -1,0 +1,32 @@
+/* Mosaico: la foto de fondo con el nombre encima, dos o más por fila. */
+.imm-cat--tiles ul.imm-cat-grid {
+	grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+	gap: 10px;
+}
+
+.imm-cat--tiles a.imm-cat-i {
+	position: relative;
+	overflow: hidden;
+	border-radius: var(--imm-r);
+	aspect-ratio: 4 / 3;
+}
+
+.imm-cat--tiles .imm-cat-img {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	border-radius: 0;
+	font-size: 2em;
+}
+
+.imm-cat--tiles .imm-cat-t {
+	position: absolute;
+	inset: auto 0 0;
+	padding: 26px 10px 9px;
+	background: linear-gradient(transparent, rgb(0 0 0 / .62));
+	color: #fff;
+	font-size: 14px;
+	font-weight: 700;
+	text-align: left;
+}

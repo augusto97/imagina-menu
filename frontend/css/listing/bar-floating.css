@@ -17,7 +17,6 @@
 	color: var(--imm-bg);
 	box-shadow: 0 8px 24px rgb(0 0 0 / .22);
 	transform: translateX(-50%);
-	transition: bottom .25s var(--imm-ease);
 }
 
 .imm-lbar.imm-low {

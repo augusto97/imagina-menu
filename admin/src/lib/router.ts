@@ -1,8 +1,8 @@
 import { create } from 'zustand';
 
-export type Route = 'panel' | 'menus' | 'constructor' | 'perfiles' | 'panel-lateral' | 'barra' | 'buscador' | 'barra-superior' | 'producto' | 'categorias' | 'escritorio' | 'diseno' | 'analitica' | 'ajustes';
+export type Route = 'panel' | 'menus' | 'constructor' | 'perfiles' | 'panel-lateral' | 'barra' | 'buscador' | 'barra-superior' | 'producto' | 'categorias' | 'pagina-categorias' | 'escritorio' | 'diseno' | 'analitica' | 'ajustes';
 
-const ROUTES: Route[] = [ 'panel', 'menus', 'constructor', 'perfiles', 'panel-lateral', 'barra', 'buscador', 'barra-superior', 'producto', 'categorias', 'escritorio', 'diseno', 'analitica', 'ajustes' ];
+const ROUTES: Route[] = [ 'panel', 'menus', 'constructor', 'perfiles', 'panel-lateral', 'barra', 'buscador', 'barra-superior', 'producto', 'categorias', 'pagina-categorias', 'escritorio', 'diseno', 'analitica', 'ajustes' ];
 
 function fromHash(): { route: Route; param: string } {
 	const [ value = '', param = '' ] = window.location.hash.replace( /^#\/?/, '' ).split( '/' );

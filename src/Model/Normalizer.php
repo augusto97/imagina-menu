@@ -61,6 +61,7 @@ final class Normalizer {
 		'listing.size'            => array( 'md', 'sm', 'lg' ),
 		'listing.bar'             => array( 'pills', 'split', 'floating', 'icons', 'none' ),
 		'listing.filter'          => array( 'site', 'none' ),
+		'catalog.layout'          => array( 'rail', 'chips', 'circles', 'list', 'tiles' ),
 		'desktop.columns'         => array( 'auto', '2', '3', '4' ),
 		'desktop.headings'        => array( 'bold', 'accent', 'caps' ),
 		'desktop.groups'          => array( 'plain', 'cards' ),
@@ -83,7 +84,7 @@ final class Normalizer {
 		'item.object.kind'        => array( '', 'post', 'term' ),
 		'item.source.kind'        => array( 'wp_menu', 'woo_categories', 'taxonomy', 'posts' ),
 		'item.source.orderby'     => array( 'menu_order', 'name', 'count', 'date' ),
-		'bottom_item.action'      => array( 'link', 'drawer', 'search', 'cart', 'account', 'wishlist', 'whatsapp', 'phone', 'top' ),
+		'bottom_item.action'      => array( 'link', 'drawer', 'search', 'cart', 'account', 'wishlist', 'whatsapp', 'phone', 'top', 'categories' ),
 		'bottom_item.badge'       => array( 'none', 'cart', 'wishlist', 'custom' ),
 	);
 

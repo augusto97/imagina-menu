@@ -1,0 +1,41 @@
+/* Columna de categorías a la izquierda y su contenido a la derecha (AliExpress, Temu). */
+.imm-cat--rail {
+	display: grid;
+	grid-template-columns: minmax(88px, 28%) 1fr;
+	align-items: start;
+	border-top: 1px solid var(--imm-border);
+}
+
+.imm-cat--rail label {
+	display: flex;
+	grid-column: 1;
+	align-items: center;
+	min-height: 52px;
+	padding: 8px 10px;
+	border-left: 3px solid transparent;
+	background: color-mix(in srgb, var(--imm-fg) 4%, var(--imm-bg));
+	font-size: 13px;
+	line-height: 1.2;
+	overflow-wrap: anywhere;
+}
+
+.imm-cat--rail .imm-cat-r:checked + label {
+	border-left-color: var(--imm-accent);
+	background: var(--imm-bg);
+	color: var(--imm-accent-text);
+	font-weight: 700;
+}
+
+.imm-cat--rail .imm-cat-p {
+	grid-column: 2;
+	grid-row: 1 / -1;
+	padding: 14px 0 0 12px;
+}
+
+.imm-cat--rail {
+	--imm-cat-img: 54px;
+}
+
+.imm-cat--rail ul.imm-cat-grid {
+	grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
+}

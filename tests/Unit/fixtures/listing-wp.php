@@ -31,3 +31,6 @@ if ( ! function_exists( 'is_product_category' ) ) {
 	function wc_review_ratings_enabled() { return true; }
 	function wp_unslash( $v ) { return $v; }
 }
+if ( ! function_exists( 'absint' ) ) {
+	function absint( $v ) { return abs( (int) $v ); }
+}

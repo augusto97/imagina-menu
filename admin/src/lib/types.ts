@@ -106,7 +106,16 @@ export interface Menu {
 	items: MenuItem[];
 }
 
-export type BottomAction = 'link' | 'drawer' | 'search' | 'cart' | 'account' | 'wishlist' | 'whatsapp' | 'phone' | 'top';
+export type BottomAction = 'link' | 'drawer' | 'search' | 'cart' | 'account' | 'wishlist' | 'whatsapp' | 'phone' | 'top' | 'categories';
+
+export interface CatalogPage {
+	id: number;
+	url: string;
+	path: string;
+	title: string;
+	edit_url: string;
+	created: boolean;
+}
 
 export type ProductIcon = 'whatsapp' | 'cart' | 'wishlist' | 'share' | 'home';
 
@@ -287,6 +296,14 @@ export interface Profile {
 		sticky: boolean;
 		hide_theme: boolean;
 	};
+	catalog: {
+		enabled: boolean;
+		layout: 'rail' | 'chips' | 'circles' | 'list' | 'tiles';
+		groups: boolean;
+		images: boolean;
+		hide_empty: boolean;
+		view_all: boolean;
+	};
 	app_bar: {
 		enabled: boolean;
 		logo: boolean;
@@ -367,6 +384,7 @@ export interface Env {
 	/** Ruta de un producto para ver la ficha en la vista previa. */
 	sample_product?: string;
 	sample_category?: string;
+	catalog_page?: CatalogPage | null;
 	wp_menus: { id: number; name: string; count: number }[];
 	theme: { name: string; template: string; selectors: string[]; header?: string[] };
 	optimizers: { name: string; advice: string }[];

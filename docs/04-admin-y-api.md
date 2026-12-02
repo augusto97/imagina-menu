@@ -44,6 +44,7 @@ El mismo de Imagina Turbo, para reutilizar componentes y estética:
 | **Barra superior** (v0.5) | Activar la barra tipo app, qué muestra (buscador, logo, cuenta, carrito) y qué se oculta al bajar. |
 | **Ficha de producto** (v0.6) | Barra de compra (cuándo se ve, 6 plantillas, botones, iconos, colores) y cabecera sobre las fotos. La vista previa abre un producto de la tienda (`sample_product`). |
 | **Listado de categorías** (v0.7) | Activar, tienda, automático o shortcode `[imagina_menu_subcats]`, 6 plantillas, subcategorías (diseño, tamaño, «Todo», hermanas, vacías, número, escritorio) y barra de Ordenar / Filtrar (diseño, filtros de la tienda con selector opcional, resultados, fija, ocultar los del tema). La vista previa abre una categoría con subcategorías (`sample_category`) y se actualiza en vivo. |
+| **Página de categorías** (v0.8) | Activar, crear la página «Categorías» (o usar el shortcode), «Usar en la barra inferior», 5 diseños con miniaturas, agrupar, «Ver todo», fotos y vacías. La vista previa abre la página creada. |
 | **Escritorio** (v0.4) | Usar el menú en escritorio, estilo Panel (Amazon) o Cascada (Falabella) con bocetos, anchos, abrir al pasar el mouse, cómo poner el botón (bloque, shortcode con `only`/`style`, selector del tema, flotante) y barra inferior en escritorio. La vista previa cambia sola al marco de escritorio. |
 | **Barra inferior** | Editor visual: la barra se dibuja grande arriba; los ítems se arrastran; cada ítem tiene acción, icono, etiqueta, insignia; opciones de estilo/indicador/comportamiento con vista previa en vivo (incluido el ocultar-al-scroll simulado). |
 | **Diseño** | Presets en tarjetas; editor de tokens agrupado (Colores, Tipografía, Espaciado, Forma, Movimiento, Insignias) con controles visuales (selector de color con contraste AA calculado, deslizadores de radio/duración, curvas de animación con previsualización). Claro/oscuro. CSS personalizado (editor con resaltado ligero). Exportar/importar diseño. |
@@ -84,6 +85,8 @@ El mismo de Imagina Turbo, para reutilizar componentes y estética:
 - Botón «Ver en mi celular»: muestra un QR con la URL de vista previa firmada (válida 1 h).
 
 ## Página de ofertas (v0.5.4)
+
+`POST /imagina-menu/v1/catalog-page` (`imm_manage` + `publish_pages`): crea o reutiliza la página «Categorías» con `[imagina_menu_categories]` (opción `imm_catalog_page`) y devuelve `{id, url, path, title, edit_url, created}`. `GET /env` la incluye como `catalog_page` (o `null`).
 
 `POST /imagina-menu/v1/offers-page` (`imm_manage` + `publish_pages`): crea o reutiliza la página «Ofertas» (`[products on_sale="true" limit="24" columns="4" paginate="true"]`, guardada en la opción `imm_offers_page`) y devuelve `{id, url, title, edit_url, created}`. La usa el botón «Crear página de ofertas» del editor de ítems.
 

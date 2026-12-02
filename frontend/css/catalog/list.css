@@ -1,0 +1,40 @@
+/* Lista con foto; cada categoría se despliega con sus subcategorías (<details>, sin JS). */
+.imm-cat--list details {
+	border-bottom: 1px solid var(--imm-border);
+}
+
+.imm-cat--list summary {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-height: 60px;
+	font-weight: 600;
+	list-style: none;
+	cursor: pointer;
+}
+
+.imm-cat--list summary::-webkit-details-marker {
+	display: none;
+}
+
+.imm-cat--list summary .imm-cat-img {
+	--imm-cat-img: 44px;
+	border-radius: var(--imm-r);
+}
+
+.imm-cat--list summary > .imm-i {
+	margin-left: auto;
+	transition: transform .2s;
+}
+
+.imm-cat--list details[open] summary > .imm-i {
+	transform: rotate(90deg);
+}
+
+.imm-cat-in {
+	padding: 4px 0 6px;
+}
+
+.imm-cat--list summary:focus:not(:focus-visible) {
+	outline: 0;
+}

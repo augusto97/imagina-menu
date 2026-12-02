@@ -1,0 +1,29 @@
+/* Categorías principales en chips arriba y su contenido debajo (Shein). */
+.imm-cat--chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.imm-cat--chips label {
+	display: inline-flex;
+	align-items: center;
+	min-height: 36px;
+	padding: 0 14px;
+	border: 1px solid var(--imm-border);
+	border-radius: 999px;
+	font-size: 13px;
+}
+
+.imm-cat--chips .imm-cat-r:checked + label {
+	border-color: var(--imm-accent);
+	background: var(--imm-accent);
+	color: var(--imm-accent-fg);
+	font-weight: 600;
+}
+
+.imm-cat--chips .imm-cat-p {
+	flex-basis: 100%;
+	order: 1;
+	padding-top: 12px;
+}

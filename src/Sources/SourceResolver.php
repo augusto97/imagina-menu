@@ -22,6 +22,13 @@ final class SourceResolver {
 	private string $lang = '';
 
 	/** Taxonomías usadas por reglas de perfil: si cambian sus términos, se recompila. */
+	/** Una página que el menú enlaza (cambiar su estado o su enlace recompila). */
+	public function ref_post( int $id ): void {
+		if ( $id > 0 ) {
+			$this->refs['posts'][ $id ] = true;
+		}
+	}
+
 	public function ref_taxonomy( string $taxonomy ): void {
 		$this->refs['taxonomies'][ $taxonomy ] = true;
 	}

@@ -153,6 +153,13 @@ Pendiente: barra superior móvil (M8), bloques Banner/Promo, Moneda y Vistos rec
 - **Vista previa en vivo** sin recargar ni robar el foco; marco de escritorio.
 - Probado en el sitio de pruebas con Imagina Search real (motor local, 33 productos): e2e móvil y de escritorio en verde (28 comprobaciones, incluidas resultados bajo la cabecera, una sola flecha, scroll liberado al cerrar y cascada con mouse), 46 pruebas unitarias, prueba de la vista previa escribiendo en el admin (0 recargas del iframe, foco siempre en el campo).
 
+## Estado de la implementación (v0.8.0) — página de categorías
+
+- Módulo nuevo **M18 Página de categorías** (docs/02): la pestaña «Categorías» de AliExpress y Temu como página, con 5 diseños (columna y rejilla, chips arriba, círculos, lista desplegable, mosaico), sin JS (radios y CSS, `<details>`), desde el mapa de categorías compilado.
+- Admin: pantalla «Página de categorías» con botón para crear la página y para usarla en la barra inferior (acción nueva «Página de categorías» del editor de la barra), vista previa en la página.
+- Corregido en el listado (0.7.0): en temas sin `box-sizing: border-box` global (Twenty Twenty-Five) el relleno se sumaba a los tamaños (tarjetas 12 px más anchas); ahora el bloque lo fija. Para entrar en el presupuesto se quitó la transición de la cápsula flotante.
+- Pruebas: 105 unitarias (4 nuevas: modelo, plantilla y CSS; columna sin JS con grupos, «Ver todo» y vacías; `?cat=`, lista y círculos; botón de la barra inferior con y sin página); e2e con bloque de página de categorías sin JS. A mano: los 5 diseños a 390 px, cambio de categoría sin JS, «Usar en la barra inferior» y vista previa en el admin.
+
 ## Estado de la implementación (v0.7.0) — listado de categoría
 
 - Módulo nuevo **M17 Listado de categoría** (docs/02), opcional y por perfil, a partir de AliExpress, Temu, Mercado Libre, Amazon y Shein (docs/00): subcategorías con 6 diseños y barra de Ordenar / Filtrar con 4, fija al bajar; 6 plantillas de un clic en el admin con vista previa en vivo en una categoría de la tienda.

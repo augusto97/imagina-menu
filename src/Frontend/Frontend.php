@@ -49,6 +49,7 @@ final class Frontend {
 		add_action( 'template_redirect', array( self::class, 'select' ), 1 );
 		add_shortcode( 'imagina_menu_toggle', array( Toggle::class, 'shortcode' ) );
 		add_shortcode( 'imagina_menu_subcats', array( self::class, 'listing' ) );
+		add_shortcode( 'imagina_menu_categories', array( self::class, 'catalog' ) );
 		add_filter( 'woocommerce_add_to_cart_redirect', array( self::class, 'buy_now' ), 20 );
 	}
 
@@ -342,6 +343,16 @@ final class Frontend {
 		}
 		$config = self::config();
 		$html   = Listing::render( self::$profile, (array) ( $config['cats'] ?? array() ) );
+		return self::$preview ? Preview::fingerprint( $html ) : $html;
+	}
+
+	/** Página «Todas las categorías» ([imagina_menu_categories]), si el perfil la usa. */
+	public static function catalog(): string {
+		if ( ! self::$profile || empty( self::$profile['catalog'] ) ) {
+			return '';
+		}
+		$config = self::config();
+		$html   = Catalog::render( self::$profile, (array) ( $config['cats'] ?? array() ) );
 		return self::$preview ? Preview::fingerprint( $html ) : $html;
 	}
 

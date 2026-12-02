@@ -77,6 +77,13 @@ Auditoría completa el 18-11-2026 (v0.3.1): revisión propia + dos revisores ind
 - Los datos de las categorías se escapan al compilar (`esc_html`, `esc_url`); en cada visita solo se juntan.
 - La URL pedida se lee solo para los enlaces de «Ordenar» y el contador: `orderby` por `sanitize_key` y contra la lista de WooCommerce; se conservan como mucho 20 parámetros con nombre simple (`[A-Za-z0-9_-]`, valores de texto de hasta 200 caracteres, `sanitize_text_field` y codificados); nunca `paged`, `add-to-cart` ni `imm_off`. Todo sale por `esc_url`. Las etiquetas de orden de otros plugins se imprimen sin HTML.
 - `listing.js` no usa `innerHTML`: mueve nodos existentes (con un comentario como marca para devolverlos) y nunca algo del propio menú ni el `<body>`. Un selector inválido no rompe la página (try/catch).
+
+**Página de categorías (v0.8.0)**
+- Crear la página pide `imm_manage` y `publish_pages` (como la de ofertas); el contenido es solo el shortcode.
+- `?cat=` se lee con `absint` y solo elige qué categoría se ve, entre las del mapa.
+- Sin JS propio; los datos vienen del mapa compilado (ya escapados).
+
+**Vista previa**
 - Token HMAC-SHA256 (sales de WordPress), formato y caducidad estrictos (30 min), comparado con `hash_equals`, inválido si el usuario pierde `imm_manage`.
 - Respuestas `no-store`, `DONOTCACHEPAGE`, sin caché de LiteSpeed, `X-Robots-Tag: noindex` y `Referrer-Policy: no-referrer`. Sin analítica.
 - La compilación del borrador se guarda 10 min por revisión: un enlace filtrado no fuerza compilaciones.

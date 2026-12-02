@@ -144,9 +144,12 @@ final class Compiler {
 			if ( ! $profile['enabled'] ) {
 				continue;
 			}
-			if ( Renderer::listing_on( $profile ) ) {
+			if ( Renderer::listing_on( $profile ) || $profile['catalog']['enabled'] ) {
 				$this->resolver->ref_taxonomy( 'product_cat' ); // Editar una categoría recompila su listado.
 				$listing = true;
+			}
+			if ( $profile['catalog']['enabled'] ) {
+				$this->resolver->ref_post( \ImaginaMenu\Integrations\CatalogPage::id() ); // Su enlace en la barra inferior.
 			}
 			$compiled = $this->compile_profile( $profile, $menus, $settings, $draft, $warnings );
 			$sizes['critical'] = max( $sizes['critical'], strlen( $compiled['critical'] ) );
@@ -298,6 +301,8 @@ final class Compiler {
 			'listing_css'  => $css['listing'],
 			// Lo que el listado decide en cada visita (los textos ya están en parts['listing']).
 			'listing'      => '' !== $css['listing'] ? array_intersect_key( $profile['listing'], array_flip( array( 'shop', 'placement', 'subcats', 'style', 'siblings', 'hide_empty', 'count', 'sort', 'filter', 'results' ) ) ) : null,
+			'catalog_css'  => $css['catalog'],
+			'catalog'      => $profile['catalog']['enabled'] ? $profile['catalog'] : null,
 			'css_url'      => $css_url,
 			'css_inline'   => null === $css_url ? $css['full'] : '',
 			'css_size'     => strlen( $css['full'] ),
@@ -481,6 +486,13 @@ final class Compiler {
 		return $count;
 	}
 
+	/** La página de categorías (traducida si hay plugin de idiomas), o vacío. */
+	private static function catalog_url( string $lang ): string {
+		$id = \ImaginaMenu\Integrations\CatalogPage::id();
+		$id = $id > 0 ? Languages::object_id( $id, 'post', 'page', $lang ) : 0;
+		return $id > 0 && 'publish' === get_post_status( $id ) ? (string) get_permalink( $id ) : '';
+	}
+
 	/**
 	 * Datos del sitio que usan las plantillas.
 	 *
@@ -513,6 +525,7 @@ final class Compiler {
 			'account_url'      => $account,
 			'cart_url'         => $woo ? $page( 'woocommerce_cart_page_id' ) : '',
 			'wishlist_url'     => \ImaginaMenu\Integrations\Wishlist::url(),
+			'catalog_url'      => $woo ? self::catalog_url( $lang ) : '',
 			'search_post_type' => $post_type,
 		);
 	}

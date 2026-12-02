@@ -308,6 +308,25 @@ const isOpen = ( page, id ) => page.evaluate( ( i ) => {
 	}
 }
 
+// ── Página de categorías (si existe y el perfil la usa) ────────────────────────────────────────
+{
+	const { page } = await mobile( { javaScriptEnabled: false } );
+	await page.goto( BASE + '/categorias/' ).catch( () => {} );
+	if ( await page.$( '[data-imm-catalog]' ) ) {
+		const bad = await page.$$eval( '.imm-cat a[href]', ( a ) => a.filter( ( x ) => ! /^https?:/.test( x.getAttribute( 'href' ) || '' ) ).length );
+		check( bad === 0, 'Página de categorías: enlaces reales' );
+		const labels = await page.$$( '.imm-cat label[for]' );
+		if ( labels.length > 1 ) {
+			await labels[ 1 ].tap();
+			const shown = await page.$$eval( '.imm-cat-p', ( p ) => p.filter( ( x ) => getComputedStyle( x ).display !== 'none' ).length );
+			const which = await page.$eval( '.imm-cat-r:checked', ( r ) => r.id );
+			check( shown === 1 && which === ( await labels[ 1 ].getAttribute( 'for' ) ), 'Página de categorías: cambia de categoría sin JS', `${ shown } ${ which }` );
+		}
+	} else {
+		console.log( '· Página de categorías: no existe /categorias/ o el perfil no la usa; se omite' );
+	}
+}
+
 // ── Sin JavaScript ──────────────────────────────────────────────────────────────────────────────
 {
 	const { page } = await mobile( { javaScriptEnabled: false } );

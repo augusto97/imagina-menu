@@ -72,6 +72,7 @@ final class Routes {
 		self::route( '/profiles/order', 'PUT', 'order_profiles', $auth );
 		self::route( '/stats', 'GET', 'stats', $auth );
 		self::route( '/offers-page', 'POST', 'offers_page', $auth );
+		self::route( '/catalog-page', 'POST', 'catalog_page', $auth );
 		// Público: recibe los clics de la analítica (sin cookies). Solo existe si la analítica en el
 		// servidor está activa; validación estricta y cola en archivo.
 		$config = \ImaginaMenu\Frontend\Frontend::config();
@@ -212,6 +213,7 @@ final class Routes {
 			// Un producto para ver la ficha en la vista previa (el más reciente publicado y visible).
 			'sample_product' => self::sample_product(),
 			'sample_category' => self::sample_category(),
+			'catalog_page'    => \ImaginaMenu\Integrations\CatalogPage::current(),
 			// WordPress 6.8+ ya precarga los enlaces al tocarlos: el prefetch propio no se usa.
 			'core_speculation' => function_exists( 'wp_get_speculation_rules_configuration' ),
 			'rule_labels'      => self::rule_labels(),
@@ -704,6 +706,15 @@ final class Routes {
 			return new WP_Error( 'imm_forbidden', __( 'Tu usuario no puede publicar páginas.', 'imagina-menu' ), array( 'status' => 403 ) );
 		}
 		$page = \ImaginaMenu\Integrations\OffersPage::ensure();
+		return is_wp_error( $page ) ? $page : new WP_REST_Response( $page, $page['created'] ? 201 : 200 );
+	}
+
+	/** Crea (o devuelve) la página «Categorías» con [imagina_menu_categories]. Mismo permiso que la de ofertas. */
+	public static function catalog_page(): WP_REST_Response|WP_Error {
+		if ( ! current_user_can( 'publish_pages' ) ) {
+			return new WP_Error( 'imm_forbidden', __( 'Tu usuario no puede publicar páginas.', 'imagina-menu' ), array( 'status' => 403 ) );
+		}
+		$page = \ImaginaMenu\Integrations\CatalogPage::ensure();
 		return is_wp_error( $page ) ? $page : new WP_REST_Response( $page, $page['created'] ? 201 : 200 );
 	}
 

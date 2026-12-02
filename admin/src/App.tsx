@@ -17,6 +17,7 @@ import { Menus } from './screens/Menus';
 import { Panel } from './screens/Panel';
 import { ProfilesScreen } from './screens/Profiles';
 import { SearchScreen } from './screens/Search';
+import { CatalogScreen } from './screens/Catalog';
 import { ListingScreen } from './screens/Listing';
 import { ProductScreen } from './screens/Product';
 import { SettingsScreen } from './screens/Settings';
@@ -54,6 +55,7 @@ export function App() {
 				{ route === 'barra' && <BottomBarScreen /> }
 				{ route === 'producto' && <ProductScreen /> }
 				{ route === 'categorias' && <ListingScreen /> }
+				{ route === 'pagina-categorias' && <CatalogScreen /> }
 				{ route === 'buscador' && <SearchScreen /> }
 				{ route === 'barra-superior' && <AppBarScreen /> }
 				{ route === 'escritorio' && <DesktopScreen /> }

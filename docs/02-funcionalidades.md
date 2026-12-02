@@ -419,3 +419,25 @@ Criterios de aceptación:
 - Subcategorías y «Ordenar» son enlaces reales y funcionan sin JS.
 - CLS = 0 al cargar y al quedar fija la barra.
 - `listing.js` ≤ 3 KB gzip; CSS del módulo ≤ 1,5 KB gzip (peor caso de sus plantillas) y solo en listados.
+
+## M18. Página de categorías — implementado en v0.8.0
+
+La pestaña «Categorías» de AliExpress y Temu como una página de WordPress (análisis en `docs/00-investigacion.md`). Opcional y por perfil (`catalog`, pantalla **Página de categorías** del admin). Solo con WooCommerce.
+
+| Opción | Valores | Por defecto |
+|---|---|---|
+| Activar | sí / no | no |
+| La página | botón «Crear la página «Categorías»» (`/categorias/`, con `[imagina_menu_categories]`; si ya existe, se reutiliza) o el shortcode en cualquier página | — |
+| Usar en la barra inferior | el botón «Categorías» (o el que abre el panel con el icono de rejilla) pasa a la acción nueva **Página de categorías**; si no hay, se agrega | — |
+| Diseño | **Columna y rejilla** (AliExpress, Temu) · **Chips arriba** (Shein) · **Círculos** · **Lista desplegable** · **Mosaico** | columna y rejilla |
+| Agrupar por subcategoría | las de tercer nivel bajo el título de la suya (Temu) | sí |
+| «Ver todo» arriba · Fotos · Ocultar las vacías | | sí · sí · sí |
+
+Comportamiento:
+
+- Sale del mismo mapa de categorías compilado que el listado (M17): cero consultas por visita, principales por idioma.
+- **Sin JS**: en «columna y rejilla» y «chips» cada categoría principal es un radio con su etiqueta y su panel; el CSS muestra el del radio marcado (se cambia con el dedo o con las flechas del teclado). En «lista desplegable», `<details>`. `?cat=ID` abre esa categoría.
+- Las fotos de los paneles que no se ven llevan `loading="lazy"`: no se descargan hasta abrirlos (con JS desactivado los navegadores no aplican la carga diferida).
+- Una categoría principal sin subcategorías muestra su propia tarjeta (el panel no queda vacío).
+- El botón de la barra inferior con la acción «Página de categorías» no se muestra si la página no existe o se despublica (recompila al cambiar su estado).
+- CSS del módulo ≤ 1,5 KB gzip (hoy 0,76 KB en el peor caso), dentro del bloque y solo en esa página. Sin JS propio.

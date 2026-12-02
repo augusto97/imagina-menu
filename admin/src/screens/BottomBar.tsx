@@ -27,6 +27,7 @@ const ACTIONS: { value: BottomAction; label: string; hint: string; icon: string 
 	{ value: 'whatsapp', label: 'WhatsApp', hint: __( 'Abre un chat con tu número.' ), icon: 'si-whatsapp' },
 	{ value: 'phone', label: __( 'Llamar' ), hint: __( 'Marca un teléfono.' ), icon: 'phone' },
 	{ value: 'top', label: __( 'Volver arriba' ), hint: __( 'Sube al inicio de la página.' ), icon: 'arrow-up' },
+	{ value: 'categories', label: __( 'Página de categorías' ), hint: __( 'Lleva a la página con todas las categorías (se crea en «Página de categorías»). Sin esa página, el botón no se muestra.' ), icon: 'layout-grid' },
 ];
 
 const HIDE_ON = [

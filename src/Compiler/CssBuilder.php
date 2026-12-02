@@ -28,7 +28,7 @@ final class CssBuilder {
 	/**
 	 * @param array<string, mixed> $profile
 	 * @param array<string, mixed> $settings
-	 * @return array{critical: string, bbar_space: string, full: string, toggle: string, product: string, listing: string}
+	 * @return array{critical: string, bbar_space: string, full: string, toggle: string, product: string, listing: string, catalog: string}
 	 */
 	public static function build( array $profile, array $settings ): array {
 		$bp       = (int) $settings['breakpoint'];
@@ -136,6 +136,8 @@ final class CssBuilder {
 			'product'    => self::product_css( $profile, $bp, $root ),
 			// Listado de categoría: solo en los listados, junto a su bloque.
 			'listing'    => self::listing_css( $profile, $bp, $root ),
+			// Página de categorías: solo en esa página, dentro de su bloque.
+			'catalog'    => $profile['catalog']['enabled'] ? self::asset( 'catalog.css' ) . self::asset( 'catalog/' . $profile['catalog']['layout'] . '.css' ) : '',
 		);
 	}
 

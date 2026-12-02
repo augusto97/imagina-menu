@@ -69,6 +69,13 @@ final class Renderer {
 	public const L_CHECK_OFF = '<!--/imm:ck-->';
 	public const L_FCOUNT    = '%%IMM_FCOUNT%%';
 
+	/** Página de categorías: el contenido se arma en cada visita (Frontend\Catalog) con estos textos. */
+	public const C_BODY     = '%%IMM_CAT%%';
+	public const C_ALL_ON   = '<!--imm:va-->';
+	public const C_ALL_OFF  = '<!--/imm:va-->';
+	public const C_CHEV_ON  = '<!--imm:chev-->';
+	public const C_CHEV_OFF = '<!--/imm:chev-->';
+
 	private Icons $icons;
 
 	/** @var array<string, mixed> */
@@ -130,6 +137,8 @@ final class Renderer {
 			'Producto'               => __( 'Producto', 'imagina-menu' ),
 			'Barra superior'         => __( 'Barra superior', 'imagina-menu' ),
 			'Todo'                   => __( 'Todo', 'imagina-menu' ),
+			'Ver todo'               => __( 'Ver todo', 'imagina-menu' ),
+			'Categorías'             => __( 'Categorías', 'imagina-menu' ),
 			'Subcategorías'          => __( 'Subcategorías', 'imagina-menu' ),
 			'Ordenar'                => __( 'Ordenar', 'imagina-menu' ),
 			'Ordenar por'            => __( 'Ordenar por', 'imagina-menu' ),
@@ -211,6 +220,8 @@ final class Renderer {
 		$parts['prodhead'] = self::product_head_on( $this->profile ) && '' !== ( $this->site['cart_url'] ?? '' ) ? $this->product_head() : '';
 		// Listado de categoría (WooCommerce): subcategorías y barra de Ordenar / Filtrar.
 		$parts['listing'] = self::listing_on( $this->profile ) && '' !== ( $this->site['cart_url'] ?? '' ) ? $this->listing() : '';
+		// Página de categorías ([imagina_menu_categories]).
+		$parts['catalog'] = $this->profile['catalog']['enabled'] && '' !== ( $this->site['cart_url'] ?? '' ) ? $this->catalog() : '';
 		return $parts;
 	}
 
@@ -995,6 +1006,16 @@ final class Renderer {
 		return $html . '</div>';
 	}
 
+	/**
+	 * Página «Todas las categorías» (AliExpress, Temu): el envoltorio y los textos; las categorías
+	 * salen en cada visita del mapa compilado. Sin JS: radios y CSS cambian de categoría.
+	 */
+	private function catalog(): string {
+		$c = $this->profile['catalog'];
+		return '<div class="imm-cat imm-cat--' . esc_attr( $c['layout'] ) . '" data-imm-catalog role="group" aria-label="' . esc_attr( $this->s( 'Categorías' ) ) . '">' . self::C_BODY . '</div>'
+			. self::C_ALL_ON . esc_html( $this->s( 'Ver todo' ) ) . self::C_ALL_OFF . self::C_CHEV_ON . $this->icons->inline( 'chevron-right' ) . self::C_CHEV_OFF;
+	}
+
 	// ── Barra inferior ──────────────────────────────────────────────────────────────────────────
 
 	private function bottom_bar(): string {
@@ -1026,6 +1047,13 @@ final class Renderer {
 				return '<button type="button"' . $attrs . ' popovertarget="imm-search" data-imm-search>' . $inner . '</button>';
 			case 'top':
 				return '<a' . $attrs . ' href="#" data-imm-top>' . $inner . '</a>';
+			case 'categories':
+				// La página de categorías (Página de categorías → Crear la página); sin ella, no se muestra.
+				$url = (string) ( $this->site['catalog_url'] ?? '' );
+				if ( '' === $url ) {
+					return '';
+				}
+				break;
 			case 'cart':
 				$url = (string) ( $this->site['cart_url'] ?? '' );
 				break;

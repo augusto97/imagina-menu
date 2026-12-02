@@ -1,0 +1,13 @@
+/* Todas las categorías principales en círculos con foto. */
+.imm-cat--circles {
+	--imm-cat-img: 76px;
+}
+
+.imm-cat--circles ul.imm-cat-grid {
+	grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+	gap: 18px 10px;
+}
+
+.imm-cat--circles a.imm-cat-i {
+	font-size: 13px;
+}

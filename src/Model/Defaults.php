@@ -234,6 +234,16 @@ final class Defaults {
 				'sticky'          => true, // la barra queda fija arriba al bajar
 				'hide_theme'      => true, // ocultar el orden y el contador del tema en el celular
 			),
+			// Página «Todas las categorías» (la pestaña «Categorías» de AliExpress o Temu): la página que
+			// crea el admin con [imagina_menu_categories]. Funciona sin JS (radios y CSS).
+			'catalog'             => array(
+				'enabled'    => false,
+				'layout'     => 'rail', // rail (columna + rejilla) | chips (arriba) | circles | list (desplegable) | tiles (mosaico)
+				'groups'     => true, // las nietas agrupadas bajo el título de cada subcategoría (Temu)
+				'images'     => true,
+				'hide_empty' => true,
+				'view_all'   => true, // «Ver todo» arriba de cada categoría
+			),
 			'desktop'             => array(
 				'enabled'    => false,
 				'floating'   => false, // botón flotante también en escritorio (si no: shortcode, bloque o selector)
@@ -342,7 +352,7 @@ final class Defaults {
 	public static function bottom_item(): array {
 		return array(
 			'id'         => '',
-			'action'     => 'link', // link | drawer | search | cart | account | whatsapp | phone | top
+			'action'     => 'link', // link | drawer | search | cart | account | whatsapp | phone | top | categories
 			'label'      => '',
 			'icon'       => 'house',
 			'url'        => '',

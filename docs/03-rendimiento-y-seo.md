@@ -17,6 +17,7 @@
 | INP al abrir el panel | < 100 ms con CPU 4× | Playwright + `PerformanceObserver` de `event` |
 | Ficha de producto (M16, solo en `is_product()`) | `product.js` ≤ 3 KB gzip; `product.css` + `product-head.css` ≤ 1,5 KB gzip (hoy 1,27 KB), impresos inline una vez por página | `npm run size` |
 | Listado de categoría (M17, solo en listados) | `listing.js` ≤ 3 KB gzip; CSS del módulo ≤ 1,5 KB gzip en el peor caso de sus plantillas (hoy 1,46 KB y 1,02 KB de JS), dentro del bloque | `npm run size` |
+| Página de categorías (M18, solo en esa página) | CSS ≤ 1,5 KB gzip en el peor caso de sus diseños (hoy 0,76 KB), dentro del bloque; 0 JS propio | `npm run size` |
 | Lighthouse móvil en un tema base (Twenty Twenty-Five) | diferencia ≤ 1 punto contra el mismo sitio sin el plugin | Lighthouse CI, 5 corridas, mediana |
 
 Si algún cambio rompe el presupuesto, se rediseña. Subir un límite requiere acuerdo explícito.
@@ -108,7 +109,8 @@ HTML mínimo por ítem: un `<li>` + `<a>` + (si tiene hijos) `<button>` y el spr
 8. **Sin impacto en Core Web Vitals** (son señal de ranking): ver presupuesto.
 9. **Ficha de producto**: los botones de la barra de compra son enlaces reales (`?add-to-cart=ID`, `#product-ID`) con `rel="nofollow"`, para que los buscadores no los sigan ni indexen URLs de carrito; el enlace a una tienda externa lleva `nofollow noopener`. El precio se imprime con `get_price_html()` y no duplica los datos estructurados de WooCommerce.
 10. **Listado de categoría**: subcategorías como enlaces reales (enlazado interno hacia abajo en el árbol). Los enlaces de «Ordenar» llevan `rel="nofollow"` y el orden por defecto va sin parámetro, para no multiplicar URLs indexables.
-11. **Profundidad**: en modo híbrido/diferido, los niveles profundos no están en el HTML; el admin lo explica y recomienda que las páginas de categoría enlacen a sus subcategorías.
+11. **Página de categorías**: todas las categorías y subcategorías como enlaces reales en el HTML del servidor (también las de los paneles que no se ven), así que los buscadores llegan a todo el árbol desde una sola página.
+12. **Profundidad**: en modo híbrido/diferido, los niveles profundos no están en el HTML; el admin lo explica y recomienda que las páginas de categoría enlacen a sus subcategorías.
 
 ## Accesibilidad (WCAG 2.2 AA)
 
