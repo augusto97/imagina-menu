@@ -17,6 +17,7 @@ import { Menus } from './screens/Menus';
 import { Panel } from './screens/Panel';
 import { ProfilesScreen } from './screens/Profiles';
 import { SearchScreen } from './screens/Search';
+import { ProductScreen } from './screens/Product';
 import { SettingsScreen } from './screens/Settings';
 
 export function App() {
@@ -50,6 +51,7 @@ export function App() {
 				{ route === 'perfiles' && <ProfilesScreen /> }
 				{ route === 'panel-lateral' && <DrawerScreen /> }
 				{ route === 'barra' && <BottomBarScreen /> }
+				{ route === 'producto' && <ProductScreen /> }
 				{ route === 'buscador' && <SearchScreen /> }
 				{ route === 'barra-superior' && <AppBarScreen /> }
 				{ route === 'escritorio' && <DesktopScreen /> }

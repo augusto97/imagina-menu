@@ -29,6 +29,11 @@ final class Frontend {
 
 	private static bool $show_bbar = false;
 
+	/** Ficha de producto con el módulo activo (barra de compra o cabecera sobre las fotos). */
+	private static bool $product = false;
+
+	private static bool $product_css_done = false;
+
 	private static bool $preview = false;
 
 	/** La barra superior ya se imprimió al inicio del <body>. */
@@ -40,6 +45,19 @@ final class Frontend {
 		}
 		add_action( 'template_redirect', array( self::class, 'select' ), 1 );
 		add_shortcode( 'imagina_menu_toggle', array( Toggle::class, 'shortcode' ) );
+		add_filter( 'woocommerce_add_to_cart_redirect', array( self::class, 'buy_now' ), 20 );
+	}
+
+	/**
+	 * «Comprar ahora» de la barra de compra: después del añadido (que valida WooCommerce: stock,
+	 * talla, cantidades), directo al pago. El destino es siempre el pago de la tienda.
+	 *
+	 * @param mixed $url
+	 * @return mixed
+	 */
+	public static function buy_now( $url ) {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- solo elige el destino; el añadido lo valida WooCommerce.
+		return isset( $_REQUEST['imm_buy_now'] ) && function_exists( 'wc_get_checkout_url' ) ? wc_get_checkout_url() : $url;
 	}
 
 	/**
@@ -110,6 +128,7 @@ final class Frontend {
 		unset( $profile['i18n'] );
 		self::$profile   = $profile;
 		self::$show_bbar = '' !== $profile['parts']['bbar'] && ! self::bbar_hidden_here( $profile['bbar_hide_on'] );
+		self::$product   = ( '' !== ( $profile['parts']['buy'] ?? '' ) || '' !== ( $profile['parts']['prodhead'] ?? '' ) ) && function_exists( 'is_product' ) && is_product();
 
 		add_action( 'wp_head', array( self::class, 'head' ), 2 );
 		add_action( 'wp_footer', array( self::class, 'footer' ), 5 );
@@ -200,6 +219,12 @@ final class Frontend {
 			return;
 		}
 		self::$appbar_done = true;
+		// En la ficha, la cabecera sobre las fotos reemplaza a la barra superior.
+		if ( self::$product && '' !== ( $p['parts']['prodhead'] ?? '' ) ) {
+			$html = self::product_css() . self::product( self::finish( $p['parts']['prodhead'] ) );
+			echo self::$preview ? Preview::fingerprint( $html ) : $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- HTML compilado; los datos del producto se escapan en product().
+			return;
+		}
 		$html              = self::finish( $p['parts']['appbar'] );
 		echo self::$preview ? Preview::fingerprint( $html ) : $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- HTML renderizado y escapado al compilar.
 	}
@@ -221,7 +246,22 @@ final class Frontend {
 		$search = SmartSearch::apply( $parts['search'], (string) ( $p['search'] ?? 'auto' ) );
 		// Temas sin wp_body_open: la barra superior va aquí (fija arriba igual; su alto ya está reservado).
 		$appbar = self::$appbar_done ? '' : (string) ( $parts['appbar'] ?? '' );
-		$list   = array( $appbar, $p['sprite'], $parts['fab'], $drawer, $search, self::$show_bbar ? $parts['bbar'] : '' );
+		$bbar   = self::$show_bbar ? $parts['bbar'] : '';
+		$buy    = '';
+		if ( self::$product && '' !== ( $parts['buy'] ?? '' ) ) {
+			$buy = $parts['buy'];
+			if ( str_contains( $buy, 'imm-buy--scroll' ) ) {
+				// Como Amazon: la de compra aparece cuando la barra inferior se oculta al bajar. Sin
+				// barra inferior en la ficha, la de compra queda fija.
+				if ( '' === $bbar ) {
+					$buy = str_replace( 'imm-buy--scroll', 'imm-buy--always', $buy );
+				} elseif ( ! str_contains( $bbar, 'data-hide-scroll' ) ) {
+					$bbar = str_replace( '<nav class="imm-bbar', '<nav data-hide-scroll class="imm-bbar', $bbar );
+				}
+			}
+			$buy = self::product_css() . self::product( $buy );
+		}
+		$list   = array( $appbar, $p['sprite'], $parts['fab'], $drawer, $search, $bbar, $buy );
 		if ( self::$preview ) {
 			// Vista previa en vivo: cada parte lleva una huella para cambiar solo las que cambiaron.
 			$html = '';
@@ -282,6 +322,72 @@ final class Frontend {
 
 	private static function script_url(): string {
 		return plugins_url( 'assets/dist/core.js', IMM_FILE ) . '?ver=' . IMM_VERSION;
+	}
+
+	/** CSS de la ficha de producto, una vez por página (junto a la cabecera o a la barra de compra). */
+	private static function product_css(): string {
+		$css = (string) ( self::$profile['product_css'] ?? '' );
+		if ( self::$product_css_done || '' === $css ) {
+			return '';
+		}
+		self::$product_css_done = true;
+		return '<style id="imm-product-css">' . $css . '</style>';
+	}
+
+	/**
+	 * Datos del producto que se ve, en la barra de compra y en la cabecera: precio, enlaces de
+	 * compra, nombre y categoría. El producto ya lo cargó WooCommerce (sin consultas propias).
+	 * Sin JS los botones son enlaces reales: simple → ?add-to-cart; con tallas o colores, al
+	 * formulario de la ficha; externo → la tienda externa; agotado → sin botón de compra.
+	 */
+	private static function product( string $html ): string {
+		$product = function_exists( 'wc_get_product' ) ? wc_get_product( (int) get_queried_object_id() ) : null;
+		if ( ! $product instanceof \WC_Product ) {
+			return '';
+		}
+		$id     = $product->get_id();
+		$anchor = '#product-' . $id;
+		$state  = '';
+		$add    = $anchor;
+		$buy    = $anchor;
+		if ( $product instanceof \WC_Product_External ) {
+			// Afiliado: el botón lleva a la tienda externa, con su texto; «Comprar ahora» sobra.
+			$link = '<a class="imm-buy-b imm-buy-1" href="' . esc_url( (string) $product->get_product_url() ) . '" target="_blank" rel="nofollow noopener">' . esc_html( (string) $product->get_button_text() ) . '</a>';
+			$html = self::swap( $html, Renderer::P_ADD_ON, Renderer::P_ADD_OFF, $link );
+			$html = self::swap( $html, Renderer::P_BUY_ON, Renderer::P_BUY_OFF, '' );
+		} elseif ( ! $product->is_in_stock() || ! $product->is_purchasable() ) {
+			$state = ' imm-oos';
+			$html  = self::swap( $html, Renderer::P_ADD_ON, Renderer::P_ADD_OFF, '' );
+			$html  = self::swap( $html, Renderer::P_BUY_ON, Renderer::P_BUY_OFF, '' );
+		} elseif ( $product->is_type( 'simple' ) ) {
+			$add = $product->add_to_cart_url();
+			$buy = add_query_arg(
+				array(
+					'add-to-cart' => $id,
+					'imm_buy_now' => 1,
+				),
+				wc_get_checkout_url()
+			);
+		} else {
+			$state = ' imm-pick-first'; // Hay que elegir talla, color o cantidades en la ficha.
+		}
+		if ( '' === $state || ' imm-pick-first' === $state ) {
+			$html = self::swap( $html, Renderer::P_OOS_ON, Renderer::P_OOS_OFF, '' );
+		}
+		$terms = get_the_terms( $id, 'product_cat' );
+		$back  = is_array( $terms ) && $terms ? get_term_link( $terms[0] ) : '';
+		$back  = is_string( $back ) && '' !== $back ? $back : (string) ( function_exists( 'wc_get_page_permalink' ) ? wc_get_page_permalink( 'shop' ) : home_url( '/' ) );
+		return str_replace(
+			array( Renderer::P_PRICE, Renderer::P_ADD, Renderer::P_BUY, Renderer::P_TITLE, Renderer::P_BACK, Renderer::P_STATE, Renderer::P_ADD_ON, Renderer::P_ADD_OFF, Renderer::P_BUY_ON, Renderer::P_BUY_OFF, Renderer::P_OOS_ON, Renderer::P_OOS_OFF ),
+			array( wp_kses_post( (string) $product->get_price_html() ), esc_url( $add ), esc_url( $buy ), esc_html( wp_strip_all_tags( $product->get_name() ) ), esc_url( $back ), $state, '', '', '', '', '', '' ),
+			$html
+		);
+	}
+
+	private static function swap( string $html, string $start, string $end, string $with ): string {
+		$a = strpos( $html, $start );
+		$b = false === $a ? false : strpos( $html, $end, $a );
+		return false === $a || false === $b ? $html : substr( $html, 0, $a ) . $with . substr( $html, $b + strlen( $end ) );
 	}
 
 	/** Lo que depende de la página: el enlace actual, el selector de idioma y el mensaje de WhatsApp. */

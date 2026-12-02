@@ -28,7 +28,7 @@ final class CssBuilder {
 	/**
 	 * @param array<string, mixed> $profile
 	 * @param array<string, mixed> $settings
-	 * @return array{critical: string, bbar_space: string, full: string, toggle: string}
+	 * @return array{critical: string, bbar_space: string, full: string, toggle: string, product: string}
 	 */
 	public static function build( array $profile, array $settings ): array {
 		$bp       = (int) $settings['breakpoint'];
@@ -132,6 +132,8 @@ final class CssBuilder {
 			'full'       => $full,
 			// Botón del shortcode, bloque o Elementor: se imprime junto al primero de la página.
 			'toggle'     => self::asset( 'toggle.css' ),
+			// Ficha de producto: solo en las fichas, junto a su barra o su cabecera.
+			'product'    => self::product_css( $profile, $bp ),
 		);
 	}
 
@@ -222,6 +224,34 @@ final class CssBuilder {
 		}
 		$vars = ( 52 !== (int) $t['size'] ? '--imm-fab-s:' . (int) $t['size'] . 'px;' : '' ) . ( 16 !== (int) $t['offset'] ? '--imm-fab-o:' . (int) $t['offset'] . 'px;' : '' );
 		return $css . ( '' !== $vars ? '.imm-fab{' . $vars . '}' : '' );
+	}
+
+	/**
+	 * CSS de la ficha de producto (barra de compra y, si se usa, la cabecera sobre las fotos), solo
+	 * en celulares. Colores propios del botón como variables.
+	 *
+	 * @param array<string, mixed> $profile
+	 */
+	private static function product_css( array $profile, int $bp ): string {
+		$p = $profile['product'];
+		if ( ! $p['enabled'] ) {
+			return '';
+		}
+		$css = 'none' !== $p['bar'] ? self::asset( 'product.css' ) : '';
+		if ( Renderer::product_head_on( $profile ) ) {
+			// Sólida, con los colores propios de la barra superior (si los tiene).
+			$css .= self::asset( 'product-head.css' ) . str_replace( '.imm-appbar{', '.imm-ph{', self::app_bar_colors( $profile['app_bar'] ) );
+		}
+		if ( '' === $css ) {
+			return '';
+		}
+		if ( $p['custom_colors'] ) {
+			$c    = $p['colors'];
+			$css .= '.imm-buy{--imm-buy-ab:' . $c['add_bg'] . ';--imm-buy-af:' . $c['add_fg'] . ';--imm-buy-bb:' . $c['buy_bg'] . ';--imm-buy-bf:' . $c['buy_fg'] . '}';
+		}
+		// La barra de compra reserva su alto abajo (aunque la barra inferior no se muestre en la ficha).
+		$css .= 'none' !== $p['bar'] ? 'html body.single-product{padding-bottom:calc(' . ( 'floating' === $p['shape'] ? 78 : 66 ) . 'px + env(safe-area-inset-bottom,0px))}' : '';
+		return '@media (max-width:' . $bp . 'px){' . $css . '}@media (min-width:' . ( $bp + 1 ) . 'px){.imm-buy,.imm-ph{display:none!important}}';
 	}
 
 	/**

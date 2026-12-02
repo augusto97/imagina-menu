@@ -332,3 +332,49 @@ Hot Sale, CyberLunes, Black Friday, Navidad: lo que se enciende y se apaga solo.
 
 Cómo funciona sin romper la caché: las fechas se escriben en la hora del sitio (`datetime-local`). Al publicar, el compilador reúne los inicios y fines futuros y agenda **un** evento de WP-Cron (`imm_schedule_tick`) en el próximo. Ese evento recompila (los ítems y banners entran o salen del HTML) y vacía la caché del sitio (los perfiles por fecha cambian de página sin que cambie el HTML), y agenda el siguiente. Las reglas por fecha comparan marcas de tiempo precalculadas: cero consultas por visita. Con WP-Cron por visitas (sin cron del sistema), el cambio ocurre con la primera visita después de la hora; en ServerAvatar/Plesk conviene el cron del sistema (como ya recomienda WordPress).
 
+
+## M16. Ficha de producto — implementado en v0.6.0
+
+Lo que hacen Amazon, Mercado Libre, AliExpress y Temu en la ficha (análisis en `docs/00-investigacion.md`): una barra de compra abajo y, en las tres últimas, la cabecera transparente sobre las fotos. Opcional y por perfil (`product`, pantalla **Ficha de producto** del admin). Solo funciona con WooCommerce y solo en `is_product()`.
+
+### Barra de compra
+
+| Opción | Valores | Por defecto |
+|---|---|---|
+| Activar el módulo | sí / no (apagado no genera HTML, CSS ni JS) | no |
+| Cuándo se ve | **Al bajar** (Amazon: reemplaza la barra inferior al bajar y la devuelve al subir; sin barra inferior se ve siempre) · **Cuando el botón del tema no se ve** (IntersectionObserver sobre `.single_add_to_cart_button`) · **Siempre** · **Nunca** (solo la cabecera) | al bajar |
+| Plantillas | Precio y botón · Dos botones · Iconos y botón · WhatsApp y carrito · Completa · Isla flotante | precio y botón |
+| Precio | sí / no (el `get_price_html()` del producto, con la oferta tachada) | sí |
+| Texto del botón | hasta 30 caracteres, traducible | «Agregar al carrito» |
+| Segundo botón | ninguno · **Comprar ahora** (añade y lleva al pago) · **WhatsApp** (mensaje con `{titulo}` y `{url}`) | ninguno |
+| Iconos a la izquierda | hasta 2: WhatsApp, carrito, favoritos, compartir, inicio | — |
+| Número de WhatsApp | solo dígitos; vacío usa el del panel | — |
+| Forma | barra de borde a borde · isla flotante | barra |
+| Colores propios | fondo y texto de cada botón, con aviso de contraste | no (acento del perfil) |
+
+Comportamiento por tipo de producto (se decide en cada visita, con el producto ya cargado por WooCommerce: cero consultas propias):
+
+- **Simple con stock**: «Agregar» es `?add-to-cart=ID` (funciona sin JS; con JS pulsa el botón del tema para conservar su AJAX y sus avisos). «Comprar ahora» es `/checkout/?add-to-cart=ID&imm_buy_now=1`; el filtro `woocommerce_add_to_cart_redirect` lleva al pago.
+- **Variable, agrupado o con opciones**: los botones llevan a `#product-ID`. Con JS, si falta elegir la variación, hace scroll al formulario y lo resalta; ya elegida, envía el formulario del tema (con `imm_buy_now` para «Comprar ahora»).
+- **Agotado o no comprable**: la barra muestra «Agotado» en lugar de los botones (el precio y los iconos se mantienen).
+- **Externo/afiliado**: el botón lleva a la tienda externa con el texto que puso el dueño (`target="_blank" rel="nofollow noopener"`); sin «Comprar ahora».
+
+### Cabecera sobre las fotos
+
+| Opción | Valores | Por defecto |
+|---|---|---|
+| Cabecera | **Normal** (la barra superior de siempre) · **Transparente sobre las fotos** | normal |
+| Título al bajar | sí / no | sí |
+| Botón compartir | sí / no (Web Share API; sin ella copia el enlace; oculto si el navegador no tiene ninguna) | sí |
+
+- Requiere la **barra superior** del perfil (usa sus colores al volverse sólida). Sin ella el admin avisa y lleva a la pantalla.
+- Reemplaza la barra superior solo en la ficha y en celular: volver (a la categoría principal del producto; con JS, `history.back()` si se llegó desde el mismo sitio), buscar, compartir, carrito y menú. Al pasar la galería se vuelve sólida y muestra el título.
+- Quita el espacio reservado arriba (`padding-top: 0`) para que la foto quede debajo de los botones. Si el tema pone migas de pan o su propia cabecera encima de la galería, quedan debajo de los botones: conviene ocultarlas con «Ocultar la cabecera del tema».
+
+Criterios de aceptación:
+
+- Con el módulo apagado no se emite ni un byte en la ficha.
+- Todos los botones son `<a href>` reales; la compra de un producto simple funciona sin JS.
+- La barra no tapa el contenido: el CSS reserva su alto en `body.single-product` (sin CLS).
+- En escritorio (más ancho que el `breakpoint`) no se ve nada de este módulo.
+- `product.js` ≤ 3 KB gzip; el CSS del módulo ≤ 1,5 KB gzip y solo se imprime en fichas.

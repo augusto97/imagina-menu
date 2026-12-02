@@ -209,6 +209,8 @@ final class Routes {
 			'post_types'   => $post_types,
 			'taxonomies'   => $taxonomies,
 			'roles'        => $roles,
+			// Un producto para ver la ficha en la vista previa (el más reciente publicado y visible).
+			'sample_product' => self::sample_product(),
 			// WordPress 6.8+ ya precarga los enlaces al tocarlos: el prefetch propio no se usa.
 			'core_speculation' => function_exists( 'wp_get_speculation_rules_configuration' ),
 			'rule_labels'      => self::rule_labels(),
@@ -247,6 +249,22 @@ final class Routes {
 			}
 		}
 		return $out ? $out : new \stdClass();
+	}
+
+	private static function sample_product(): string {
+		if ( ! function_exists( 'wc_get_products' ) ) {
+			return '';
+		}
+		$ids = wc_get_products(
+			array(
+				'limit'      => 1,
+				'status'     => 'publish',
+				'visibility' => 'visible',
+				'return'     => 'ids',
+			)
+		);
+		$link = is_array( $ids ) && $ids ? get_permalink( (int) $ids[0] ) : false;
+		return is_string( $link ) ? wp_make_link_relative( $link ) : '';
 	}
 
 	/**

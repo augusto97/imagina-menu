@@ -52,6 +52,10 @@ final class Normalizer {
 		'search.field'            => array( 'pill', 'rounded', 'underline' ),
 		'search.list'             => array( 'chips', 'list' ),
 		'search.layout'           => array( 'full', 'sheet' ),
+		'product.bar'             => array( 'scroll', 'button', 'always', 'none' ),
+		'product.second'          => array( 'none', 'buy_now', 'whatsapp' ),
+		'product.shape'           => array( 'bar', 'floating' ),
+		'product.header'          => array( 'normal', 'transparent' ),
 		'desktop.columns'         => array( 'auto', '2', '3', '4' ),
 		'desktop.headings'        => array( 'bold', 'accent', 'caps' ),
 		'desktop.groups'          => array( 'plain', 'cards' ),
@@ -202,6 +206,17 @@ final class Normalizer {
 		unset( $drawer );
 
 		$out['rules']['conditions'] = self::conditions( $input['rules']['conditions'] ?? array() );
+
+		$product                       = &$out['product'];
+		$product['add_label']          = self::text( $product['add_label'], 30 ) ?: 'Agregar al carrito';
+		$product['buy_label']          = self::text( $product['buy_label'], 30 ) ?: 'Comprar ahora';
+		$product['message']            = self::text( $product['message'], 300 );
+		$product['whatsapp']           = preg_replace( '/[^0-9]/', '', (string) $product['whatsapp'] ) ?? '';
+		$product['icons']              = array_slice( self::string_list( $input['product']['icons'] ?? array(), array( 'whatsapp', 'cart', 'wishlist', 'share', 'home' ) ), 0, 2 );
+		foreach ( Defaults::profile()['product']['colors'] as $key => $default ) {
+			$product['colors'][ $key ] = self::color( (string) ( $product['colors'][ $key ] ?? '' ) ) ?? $default;
+		}
+		unset( $product );
 
 		$out['app_bar']['actions'] = $self->app_bar_actions( self::app_bar_input( $input['app_bar'] ?? null, $out['app_bar']['actions'] ) );
 

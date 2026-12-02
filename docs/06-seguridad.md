@@ -65,6 +65,13 @@ Auditoría completa el 18-11-2026 (v0.3.1): revisión propia + dos revisores ind
 - Fuentes de contenido (v0.5.13): solo tipos de contenido públicos y visibles (nunca adjuntos), solo publicados y sin contraseña; el tipo y la taxonomía pasan por `sanitize_key` y se comprueban al compilar. Se consultan al compilar, nunca por visita.
 - Exclusiones (v0.5.6): los patrones de URL son texto literal (`preg_quote`; solo `*` es comodín), hasta 50 de 200 caracteres, compilados al publicar: el usuario no escribe expresiones regulares (sin ReDoS ni errores de patrón). Los ids son enteros positivos (hasta 500). El script del iframe es fijo (sin datos), se imprime con `wp_print_inline_script_tag` (respeta el nonce de CSP) y solo lee `top.location`. Añadir `?elementor-preview` u otro parámetro de editor a una URL solo quita el menú de esa respuesta (como `?imm_off`, pero para cualquiera): no expone nada.
 
+**Ficha de producto (v0.6.0)**
+- Opciones por listas cerradas (`bar`, `second`, `shape`, `header` y hasta 2 iconos de una lista); textos recortados (30 caracteres los botones, 300 el mensaje), número de WhatsApp solo dígitos y colores hexadecimales con respaldo a los de fábrica.
+- Los datos del producto se insertan por visita ya escapados: precio con `wp_kses_post( get_price_html() )`, enlaces con `esc_url`, nombre con `esc_html`. El HTML compilado solo lleva marcadores fijos; la barra y la cabecera solo se imprimen en `is_product()` y si WooCommerce entrega el producto (si no, nada: nunca quedan marcadores a la vista).
+- `imm_buy_now` solo cambia el destino de `woocommerce_add_to_cart_redirect` a `wc_get_checkout_url()` (la URL del pago de la propia tienda): no acepta un destino del cliente, así que no es una redirección abierta. Agregar al carrito lo valida WooCommerce como siempre (stock, variación, compra permitida); los enlaces llevan `rel="nofollow"` para que los rastreadores no los sigan.
+- El producto externo enlaza a la URL que guardó el dueño en WooCommerce, con `target="_blank" rel="nofollow noopener"`.
+- `product.js` no usa `innerHTML`: los campos ocultos de «Comprar ahora» se crean con `createElement`; «Volver» usa `history.back()` solo si `document.referrer` es del mismo origen; compartir usa la URL actual (`location.href`), no atributos del HTML.
+
 **Vista previa**
 - Token HMAC-SHA256 (sales de WordPress), formato y caducidad estrictos (30 min), comparado con `hash_equals`, inválido si el usuario pierde `imm_manage`.
 - Respuestas `no-store`, `DONOTCACHEPAGE`, sin caché de LiteSpeed, `X-Robots-Tag: noindex` y `Referrer-Policy: no-referrer`. Sin analítica.

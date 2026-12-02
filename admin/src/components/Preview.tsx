@@ -81,7 +81,14 @@ export function Preview() {
 	const route = useRouter( ( s ) => s.route );
 	const [ device, setDevice ] = useState<Device>( route === 'escritorio' ? 'desktop' : 'iphone' );
 	const [ open, setOpen ] = useState<Open>( modeFor( route ) );
-	const [ path, setPath ] = useState( '/' );
+	const sample = useStore( ( s ) => s.env?.sample_product ?? '' );
+	const [ path, setPath ] = useState( route === 'producto' && sample ? sample : '/' );
+	// La ficha de producto solo se ve en una ficha: al entrar a su pantalla, un producto del sitio.
+	useEffect( () => {
+		if ( route === 'producto' && sample ) {
+			setPath( sample );
+		}
+	}, [ route, sample ] );
 	const [ src, setSrc ] = useState( '' );
 	const [ error, setError ] = useState( '' );
 	const [ loading, setLoading ] = useState( true );
@@ -311,6 +318,7 @@ export function Preview() {
 					] }
 				/>
 				<input
+					key={ path }
 					aria-label={ __( 'Ruta de la página' ) }
 					defaultValue={ path }
 					onKeyDown={ ( e ) => {

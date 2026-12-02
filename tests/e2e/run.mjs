@@ -156,7 +156,17 @@ const isOpen = ( page, id ) => page.evaluate( ( i ) => {
 	if ( await page.$( '[data-imm-count="cart"]' ) ) {
 		const badge = await page.locator( '[data-imm-count="cart"]' ).first().evaluate( ( el ) => [ el.textContent, el.hidden ] );
 		check( badge[ 0 ] === '3' && ! badge[ 1 ], 'Insignia del carrito desde la cookie', badge.join( ' ' ) );
-		check( requests.length === 0, 'Sin peticiones AJAX/REST para el carrito', requests.join( ' ' ) );
+		// Las que hace la página por su cuenta (p. ej. el mini carrito de bloques del tema) no cuentan:
+		// se miden con el JS del menú bloqueado y se descuentan.
+		const base = await mobile();
+		await base.ctx.addCookies( [ { name: 'imm_cc', value: '3', domain: host, path: '/' } ] );
+		await base.page.route( /imagina-menu\/assets\/dist\/.*\.js/, ( r ) => r.abort() );
+		const theirs = new Set();
+		base.page.on( 'request', ( r ) => r.url().includes( '/wp-json/' ) || r.url().includes( 'wc-ajax' ) ? theirs.add( r.url() ) : null );
+		await base.page.goto( BASE + '/', { waitUntil: 'networkidle' } );
+		await base.ctx.close();
+		const ours = requests.filter( ( u ) => ! theirs.has( u ) );
+		check( ours.length === 0, 'Sin peticiones AJAX/REST para el carrito (del menú)', ours.join( ' ' ) );
 		if ( await page.$( '[data-imm-count="wishlist"]' ) ) {
 			const wl = await page.locator( '[data-imm-count="wishlist"]' ).first().evaluate( ( el ) => [ el.textContent, el.hidden ] );
 			check( wl[ 0 ] === '2' && ! wl[ 1 ], 'Insignia de favoritos desde la cookie', wl.join( ' ' ) );
@@ -197,6 +207,49 @@ const isOpen = ( page, id ) => page.evaluate( ( i ) => {
 		console.log( '· Escritorio en cascada no activo en este perfil; se omite' );
 	}
 	await ctx.close();
+}
+
+// ── Ficha de producto (si el perfil usa el módulo) ──────────────────────────────────────────────
+{
+	const { page } = await mobile();
+	const errors = [];
+	page.on( 'pageerror', ( e ) => errors.push( String( e ) ) );
+	// Una ficha cualquiera: el primer producto de la tienda.
+	await page.goto( BASE + '/?post_type=product' );
+	const href = await page.evaluate( () => [ ...document.querySelectorAll( 'a[href]' ) ].map( ( a ) => a.href ).find( ( h ) => /\/(product|producto)\/[^/]+\/?$/.test( h ) ) || '' );
+	if ( href ) await page.goto( href );
+	if ( href && await page.$( '.imm-buy, [data-imm-ph]' ) ) {
+		await page.touchscreen.tap( 200, 600 ); // el JS se carga con el primer gesto
+		await page.waitForTimeout( 900 );
+		const vis = () => page.evaluate( () => {
+			const v = ( s ) => { const e = document.querySelector( s ); return !! e && e.getBoundingClientRect().top < innerHeight - 10; };
+			return { buy: v( '.imm-buy' ), bbar: v( '.imm-bbar' ), solid: !! document.querySelector( '.imm-ph.imm-solid' ) };
+		} );
+		const mode = await page.evaluate( () => document.querySelector( '.imm-buy' )?.dataset.mode || '' );
+		const links = await page.evaluate( () => ( { add: document.querySelector( '[data-imm-add]' )?.getAttribute( 'href' ) || '', oos: !! document.querySelector( '.imm-buy.imm-oos' ) } ) );
+		check( links.oos || /add-to-cart=|#product-|^http/.test( links.add ), 'Ficha: el botón de compra es un enlace real (sin JS)', links.add );
+		for ( let i = 0; i < 10; i++ ) {
+			await page.mouse.wheel( 0, 150 );
+			await page.waitForTimeout( 80 );
+		}
+		await page.waitForTimeout( 700 );
+		const down = await vis();
+		if ( mode && mode !== 'none' ) check( down.buy, 'Ficha: al bajar se ve la barra de compra', JSON.stringify( down ) );
+		if ( mode === 'scroll' && await page.$( '.imm-bbar' ) ) {
+			check( ! down.bbar, 'Ficha: la barra de compra reemplaza a la inferior al bajar' );
+			for ( let i = 0; i < 3; i++ ) {
+				await page.mouse.wheel( 0, -150 );
+				await page.waitForTimeout( 80 );
+			}
+			await page.waitForTimeout( 700 );
+			const up = await vis();
+			check( up.bbar && ! up.buy, 'Ficha: al subir vuelve la barra inferior', JSON.stringify( up ) );
+		}
+		if ( await page.$( '[data-imm-ph]' ) ) check( down.solid, 'Ficha: la cabecera sobre las fotos se vuelve sólida al bajar' );
+		check( errors.length === 0, 'Ficha: sin errores de JS', errors.join( ' | ' ) );
+	} else {
+		console.log( '· Ficha de producto: módulo no activo en este perfil; se omite' );
+	}
 }
 
 // ── Sin JavaScript ──────────────────────────────────────────────────────────────────────────────

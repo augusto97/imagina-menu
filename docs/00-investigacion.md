@@ -59,6 +59,24 @@
 | Búsqueda omnipresente | Todas | Módulo **Buscador** (overlay) integrado con Imagina Search |
 | Ayuda, pedidos, contacto al pie | Amazon, Linio | Bloque **Enlaces de servicio** + **WhatsApp** |
 
+### Ficha de producto (v0.6.0)
+
+En la ficha de producto las grandes tiendas cambian la navegación: lo importante deja de ser moverse por el catálogo y pasa a ser comprar.
+
+| Tienda | Cabecera | Barra inferior | Lección |
+|---|---|---|---|
+| **Amazon** | La normal, con la búsqueda. | Se ve la barra de navegación al llegar; al bajar se reemplaza por «Agregar al carrito» / «Comprar ahora» y al subir vuelve la de navegación. | El usuario conserva la navegación mientras mira y tiene el botón de compra a mano cuando ya bajó a leer. |
+| **Mercado Libre** | Transparente sobre las fotos con botones redondos (volver, buscar, compartir, carrito); se vuelve sólida al pasar la galería. | Fija con «Comprar ahora» (principal) y «Agregar al carrito». | Dos botones: el de compra directa en el color fuerte; la cabecera transparente deja ver el producto completo. |
+| **AliExpress** | Transparente sobre la galería; al bajar se vuelve sólida y muestra el título. | Fija con iconos pequeños (tienda, chat, carrito) a la izquierda y dos botones grandes. | Los iconos secundarios no compiten con los botones; el título reaparece arriba cuando ya no se ve la foto. |
+| **Temu** | Transparente con botones circulares translúcidos. | Fija con un botón grande a todo lo ancho y el precio. | Un solo botón muy visible con el precio al lado convierte mejor en celular. |
+
+Lo que se adopta (módulo **M16 Ficha de producto**, opcional):
+
+- **Barra de compra** con cuatro comportamientos: *Al bajar* (Amazon: reemplaza la barra inferior al bajar y la devuelve al subir), *Cuando el botón del tema no se ve*, *Siempre* (Mercado Libre, Temu) y *Nunca*.
+- **Plantillas**: precio y botón (Temu), dos botones (Mercado Libre), iconos y botón (AliExpress), WhatsApp y carrito (tiendas de LATAM que venden por chat), completa e isla flotante.
+- **Cabecera transparente** sobre las fotos (Mercado Libre, AliExpress, Temu) que se vuelve sólida y muestra el título al pasar la galería.
+- Enlaces reales (`?add-to-cart=ID`), sin JavaScript para comprar; las variaciones llevan al formulario del tema en lugar de inventar un selector propio.
+
 ## 2. Principios de UX que se derivan
 
 1. **Zona del pulgar**: en celular el 75 % de las interacciones son con el pulgar. La barra inferior y un drawer que se puede cerrar deslizando son más alcanzables que una "X" arriba a la derecha. Opción de poner el botón de cerrar abajo.

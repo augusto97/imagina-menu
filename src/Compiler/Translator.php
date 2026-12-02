@@ -66,6 +66,9 @@ final class Translator {
 			$p['bottom_bar']['items'][ $i ]['label'] = $this->t( $b . 'bar_' . $item['id'], (string) $item['label'] );
 		}
 		$p['search']['placeholder'] = $this->t( $b . 'search', (string) $p['search']['placeholder'] );
+		$p['product']['add_label']  = $this->t( $b . 'p_add', (string) $p['product']['add_label'] );
+		$p['product']['buy_label']  = $this->t( $b . 'p_buy', (string) $p['product']['buy_label'] );
+		$p['product']['message']    = $this->t( $b . 'p_msg', (string) $p['product']['message'] );
 		foreach ( $p['search']['popular'] as $i => $term ) {
 			$p['search']['popular'][ $i ] = $this->t( $b . 'popular' . $i, (string) $term );
 		}

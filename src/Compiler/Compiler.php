@@ -285,6 +285,7 @@ final class Compiler {
 			'critical'     => $css['critical'],
 			'bbar_space'   => $css['bbar_space'],
 			'toggle_css'   => $css['toggle'],
+			'product_css'  => $css['product'],
 			'css_url'      => $css_url,
 			'css_inline'   => null === $css_url ? $css['full'] : '',
 			'css_size'     => strlen( $css['full'] ),

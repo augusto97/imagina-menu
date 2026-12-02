@@ -1,0 +1,168 @@
+/*
+ * Ficha de producto: barra de compra (solo en las fichas y solo en celulares; el compilador la
+ * envuelve en la media query y la imprime junto a la barra, no en el CSS de las demás páginas).
+ * Comportamientos: --always (siempre), --scroll (aparece cuando la barra inferior se oculta al bajar,
+ * como Amazon), --button (product.js la muestra cuando el botón de comprar de la ficha sale de la
+ * vista). Colores: los del acento o los propios (--imm-buy-*).
+ */
+.imm-buy {
+	position: fixed;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	z-index: 99981;
+	padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+	border-top: 1px solid var(--imm-border);
+	background: var(--imm-bbar-bg, var(--imm-bg));
+	box-shadow: 0 -6px 20px rgb(0 0 0 / .08);
+	color: var(--imm-fg);
+	font-family: var(--imm-ff, inherit);
+	transform: translateY(130%);
+	transition: transform .3s var(--imm-ease);
+}
+
+.imm-buy--always,
+.imm-buy.imm-on,
+.imm-bbar.imm-hidden ~ .imm-buy--scroll {
+	transform: none;
+}
+
+/* Mientras se ve la de compra, la barra inferior baja (comportamiento «cuando el botón sale») */
+.imm-bbar.imm-off {
+	transform: translateY(130%);
+}
+
+.imm-buy--floating {
+	right: 10px;
+	bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+	left: 10px;
+	padding: 8px;
+	border: 1px solid var(--imm-border);
+	border-radius: calc(var(--imm-r) + 10px);
+}
+
+.imm-buy-row {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	max-width: 640px;
+	margin: 0 auto;
+}
+
+a.imm-buy-ic,
+button.imm-buy-ic {
+	display: inline-flex;
+	position: relative;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: 44px;
+	height: 44px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: none;
+	color: inherit;
+	cursor: pointer;
+}
+
+.imm-buy-ic .imm-i {
+	width: 24px;
+	height: 24px;
+}
+
+.imm-buy-ic .imm-bb-badge {
+	top: 2px;
+	left: auto;
+	right: 0;
+}
+
+.imm-buy-price {
+	flex: none;
+	max-width: 42%;
+	overflow: hidden;
+	font-size: .98em;
+	font-weight: 750;
+	line-height: 1.15;
+}
+
+.imm-buy-price del {
+	display: block;
+	color: var(--imm-muted);
+	font-size: .78em;
+	font-weight: 400;
+}
+
+.imm-buy-price ins {
+	text-decoration: none;
+}
+
+.imm-buy-btns {
+	display: flex;
+	flex: 1 1 0;
+	gap: 8px;
+	min-width: 0;
+}
+
+a.imm-buy-b,
+span.imm-buy-b {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex: 1 1 0;
+	gap: 6px;
+	min-width: 0;
+	min-height: 46px;
+	padding: 4px 10px;
+	border-radius: var(--imm-r);
+	font-size: 15px;
+	font-weight: 700;
+	line-height: 1.1;
+	text-align: center;
+	text-decoration: none;
+}
+
+a.imm-buy-1 {
+	background: var(--imm-buy-ab, var(--imm-accent));
+	color: var(--imm-buy-af, var(--imm-accent-fg));
+}
+
+a.imm-buy-2 {
+	background: var(--imm-buy-bb, var(--imm-fg));
+	color: var(--imm-buy-bf, var(--imm-bg));
+}
+
+a.imm-buy-wa {
+	background: #0e7a55;
+	color: #fff;
+}
+
+.imm-buy-wa .imm-i {
+	width: 20px;
+	height: 20px;
+}
+
+span.imm-buy-b {
+	background: var(--imm-hover-bg);
+	color: var(--imm-muted);
+}
+
+.imm-buy-b:focus-visible,
+.imm-buy-ic:focus-visible {
+	outline: 2px solid var(--imm-accent);
+	outline-offset: 2px;
+}
+
+/* Hay que elegir talla o color: el formulario de la ficha se resalta */
+form.cart.imm-pick .variations {
+	border-radius: 8px;
+	outline: 2px solid var(--imm-accent);
+	outline-offset: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.imm-buy {
+		transition: none;
+	}
+}

@@ -30,6 +30,23 @@ final class Renderer {
 	public const PAGE_TITLE_TOKEN = '%7Btitulo%7D';
 	public const PAGE_URL_TOKEN   = '%7Burl%7D';
 
+	/**
+	 * Ficha de producto: lo que depende del producto se rellena en cada visita (Frontend::product).
+	 * La página en caché ya es por URL, así que el HTML sigue siendo cacheable.
+	 */
+	public const P_PRICE   = '<!--imm:price-->';
+	public const P_ADD     = '%%IMM_ADD%%';
+	public const P_BUY     = '%%IMM_BUY%%';
+	public const P_TITLE   = '%%IMM_PTITLE%%';
+	public const P_BACK    = '%%IMM_BACK%%';
+	public const P_STATE   = '%%IMM_PSTATE%%';
+	public const P_ADD_ON  = '<!--imm:add-->';
+	public const P_ADD_OFF = '<!--/imm:add-->';
+	public const P_BUY_ON  = '<!--imm:buy-->';
+	public const P_BUY_OFF = '<!--/imm:buy-->';
+	public const P_OOS_ON  = '<!--imm:oos-->';
+	public const P_OOS_OFF = '<!--/imm:oos-->';
+
 	private Icons $icons;
 
 	/** @var array<string, mixed> */
@@ -83,6 +100,12 @@ final class Renderer {
 			'Carrito'                => __( 'Carrito', 'imagina-menu' ),
 			'Favoritos'              => __( 'Favoritos', 'imagina-menu' ),
 			'Llamar'                 => __( 'Llamar', 'imagina-menu' ),
+			'Comprar'                => __( 'Comprar', 'imagina-menu' ),
+			'Agotado'                => __( 'Agotado', 'imagina-menu' ),
+			'Compartir'              => __( 'Compartir', 'imagina-menu' ),
+			'Volver'                 => __( 'Volver', 'imagina-menu' ),
+			'Inicio'                 => __( 'Inicio', 'imagina-menu' ),
+			'Producto'               => __( 'Producto', 'imagina-menu' ),
 			'Barra superior'         => __( 'Barra superior', 'imagina-menu' ),
 		);
 	}
@@ -149,6 +172,10 @@ final class Renderer {
 		if ( $this->profile['bottom_bar']['enabled'] && $this->profile['bottom_bar']['items'] ) {
 			$parts['bbar'] = $this->bottom_bar();
 		}
+		// Ficha de producto (WooCommerce): barra de compra y cabecera sobre las fotos.
+		$product          = $this->profile['product'];
+		$parts['buy']     = $product['enabled'] && 'none' !== $product['bar'] && '' !== ( $this->site['cart_url'] ?? '' ) ? $this->buy_bar() : '';
+		$parts['prodhead'] = self::product_head_on( $this->profile ) && '' !== ( $this->site['cart_url'] ?? '' ) ? $this->product_head() : '';
 		return $parts;
 	}
 
@@ -201,6 +228,9 @@ final class Renderer {
 	private function needs_search(): bool {
 		if ( $this->profile['drawer']['enabled'] && $this->profile['drawer']['search'] ) {
 			return true;
+		}
+		if ( self::product_head_on( $this->profile ) ) {
+			return true; // La cabecera de la ficha tiene su botón de buscar.
 		}
 		if ( $this->profile['app_bar']['enabled'] ) {
 			if ( $this->profile['app_bar']['search'] ) {
@@ -785,6 +815,95 @@ final class Renderer {
 				$url = '' !== $url ? \ImaginaMenu\Sources\SourceResolver::absolute( $url ) : '';
 		}
 		return '' !== $url ? '<a' . $attrs . ' href="' . esc_url( $url ) . '"' . $extra . '>' . $inner . '</a>' : '';
+	}
+
+	// ── Ficha de producto ───────────────────────────────────────────────────────────────────────
+
+	/**
+	 * ¿Cabecera transparente sobre las fotos? Reemplaza a la barra superior en la ficha, así que
+	 * solo con ella activa (la cabecera del tema ya está oculta y la galería queda arriba).
+	 *
+	 * @param array<string, mixed> $profile
+	 */
+	public static function product_head_on( array $profile ): bool {
+		return ! empty( $profile['product']['enabled'] ) && 'transparent' === $profile['product']['header'] && ! empty( $profile['app_bar']['enabled'] );
+	}
+
+	/** Enlace de WhatsApp de la ficha: el número propio o el del panel, con el mensaje del producto. */
+	private function product_whatsapp(): string {
+		$p      = $this->profile['product'];
+		$number = '' !== $p['whatsapp'] ? $p['whatsapp'] : (string) $this->profile['drawer']['whatsapp']['number'];
+		// {titulo} y {url} se cambian en cada visita por el producto (Frontend::finish).
+		return '' !== $number ? self::whatsapp_url( $number, (string) $p['message'] ) : '';
+	}
+
+	/**
+	 * Barra de compra (Amazon, Mercado Libre, Temu): iconos, precio y uno o dos botones. Sin JS los
+	 * botones son enlaces reales: añadir al carrito (?add-to-cart) o ir al formulario si hay que
+	 * elegir talla o color; con JS usan el formulario de la ficha (product.js).
+	 */
+	private function buy_bar(): string {
+		$p     = $this->profile['product'];
+		$wa    = $this->product_whatsapp();
+		$html  = '<div class="imm-buy imm-buy--' . esc_attr( $p['shape'] ) . ' imm-buy--' . esc_attr( $p['bar'] ) . self::P_STATE . '" data-imm-product data-mode="' . esc_attr( $p['bar'] ) . '" role="region" aria-label="' . esc_attr( $this->s( 'Comprar' ) ) . '"><div class="imm-buy-row">';
+		foreach ( $p['icons'] as $icon ) {
+			$html .= $this->buy_icon( (string) $icon, $wa );
+		}
+		if ( $p['price'] ) {
+			$html .= '<div class="imm-buy-price">' . self::P_PRICE . '</div>';
+		}
+		$html .= '<div class="imm-buy-btns">';
+		if ( 'whatsapp' === $p['second'] && '' !== $wa ) {
+			$html .= '<a class="imm-buy-b imm-buy-wa" href="' . esc_url( $wa ) . '" target="_blank" rel="noopener">' . $this->icons->use( 'si-whatsapp' ) . '<span>WhatsApp</span></a>';
+		} elseif ( 'buy_now' === $p['second'] ) {
+			$html .= self::P_BUY_ON . '<a class="imm-buy-b imm-buy-2" href="' . self::P_BUY . '" rel="nofollow" data-imm-buy>' . esc_html( $p['buy_label'] ) . '</a>' . self::P_BUY_OFF;
+		}
+		$html .= self::P_ADD_ON . '<a class="imm-buy-b imm-buy-1" href="' . self::P_ADD . '" rel="nofollow" data-imm-add>' . esc_html( $p['add_label'] ) . '</a>' . self::P_ADD_OFF;
+		// Agotado: en lugar del botón (se deja uno de los dos en cada visita).
+		$html .= self::P_OOS_ON . '<span class="imm-buy-b imm-buy-1" aria-disabled="true">' . esc_html( $this->s( 'Agotado' ) ) . '</span>' . self::P_OOS_OFF;
+		return $html . '</div></div></div>';
+	}
+
+	private function buy_icon( string $icon, string $wa ): string {
+		$a = static fn( string $href, string $label, string $svg, string $extra = '' ) => '<a class="imm-buy-ic" href="' . esc_url( $href ) . '" aria-label="' . esc_attr( $label ) . '"' . $extra . '>' . $svg . '</a>';
+		switch ( $icon ) {
+			case 'whatsapp':
+				return '' !== $wa ? $a( $wa, 'WhatsApp', $this->icons->use( 'si-whatsapp' ), ' target="_blank" rel="noopener"' ) : '';
+			case 'cart':
+				return $a( (string) $this->site['cart_url'], $this->s( 'Carrito' ), $this->icons->use( 'shopping-cart' ) . '<span class="imm-badge imm-bb-badge" data-imm-count="cart" hidden></span>' );
+			case 'wishlist':
+				$url = (string) ( $this->site['wishlist_url'] ?? '' );
+				return '' !== $url ? $a( $url, $this->s( 'Favoritos' ), $this->icons->use( 'heart' ) . '<span class="imm-badge imm-bb-badge" data-imm-count="wishlist" hidden></span>' ) : '';
+			case 'share':
+				// Solo con JS (Web Share o copiar el enlace): sin él no hace nada, así que va oculto.
+				return '<button type="button" class="imm-buy-ic" data-imm-share hidden aria-label="' . esc_attr( $this->s( 'Compartir' ) ) . '">' . $this->icons->use( 'share-2' ) . '</button>';
+			case 'home':
+				return $a( (string) $this->site['home_url'], $this->s( 'Inicio' ), $this->icons->use( 'house' ) );
+		}
+		return '';
+	}
+
+	/**
+	 * Cabecera de la ficha sobre las fotos (Mercado Libre, AliExpress, Temu): botones en círculos
+	 * claros; al bajar se vuelve sólida con el nombre del producto (product.js). Va al inicio del
+	 * <body> con los iconos en línea, como la barra superior a la que reemplaza en la ficha.
+	 */
+	private function product_head(): string {
+		$p    = $this->profile['product'];
+		$btn  = static fn( string $tag, string $attrs, string $svg ) => '<' . $tag . ' class="imm-ph-btn"' . $attrs . '>' . $svg . '</' . $tag . '>';
+		$html = '<div class="imm-ph" data-imm-ph role="navigation" aria-label="' . esc_attr( $this->s( 'Producto' ) ) . '">';
+		// Sin JS vuelve a la categoría del producto; con JS, a la página anterior si es del sitio.
+		$html .= $btn( 'a', ' href="' . self::P_BACK . '" data-imm-back aria-label="' . esc_attr( $this->s( 'Volver' ) ) . '"', $this->icons->inline( 'arrow-left' ) );
+		$html .= '<span class="imm-ph-t">' . ( $p['title'] ? self::P_TITLE : '' ) . '</span>';
+		$html .= $btn( 'button', ' type="button" popovertarget="imm-search" data-imm-search aria-label="' . esc_attr( $this->s( 'Buscar' ) ) . '"', $this->icons->inline( 'search' ) );
+		if ( $p['share'] ) {
+			$html .= $btn( 'button', ' type="button" data-imm-share hidden aria-label="' . esc_attr( $this->s( 'Compartir' ) ) . '"', $this->icons->inline( 'share-2' ) );
+		}
+		$html .= $btn( 'a', ' href="' . esc_url( (string) $this->site['cart_url'] ) . '" aria-label="' . esc_attr( $this->s( 'Carrito' ) ) . '"', $this->icons->inline( 'shopping-cart' ) . '<span class="imm-badge imm-bb-badge" data-imm-count="cart" hidden></span>' );
+		if ( $this->profile['drawer']['enabled'] ) {
+			$html .= $btn( 'button', ' type="button" popovertarget="imm-drawer" aria-controls="imm-drawer" aria-expanded="false" aria-label="' . esc_attr( $this->s( 'Abrir menú' ) ) . '" data-imm-open', $this->icons->inline( $this->profile['trigger']['icon'] ) );
+		}
+		return $html . '</div>';
 	}
 
 	// ── Barra inferior ──────────────────────────────────────────────────────────────────────────

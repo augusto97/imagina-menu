@@ -108,6 +108,8 @@ export interface Menu {
 
 export type BottomAction = 'link' | 'drawer' | 'search' | 'cart' | 'account' | 'wishlist' | 'whatsapp' | 'phone' | 'top';
 
+export type ProductIcon = 'whatsapp' | 'cart' | 'wishlist' | 'share' | 'home';
+
 export type AppBarLayout = 'stacked' | 'inline';
 export type AppBarShape = 'flat' | 'curved' | 'floating' | 'line';
 export type AppBarField = 'pill' | 'rounded' | 'soft';
@@ -246,6 +248,24 @@ export interface Profile {
 		list: 'chips' | 'list';
 		layout: 'full' | 'sheet';
 	};
+	/** Ficha de producto (WooCommerce, celulares): barra de compra y cabecera sobre las fotos. */
+	product: {
+		enabled: boolean;
+		bar: 'scroll' | 'button' | 'always' | 'none';
+		price: boolean;
+		add_label: string;
+		second: 'none' | 'buy_now' | 'whatsapp';
+		buy_label: string;
+		icons: ProductIcon[];
+		whatsapp: string;
+		message: string;
+		shape: 'bar' | 'floating';
+		custom_colors: boolean;
+		colors: { add_bg: string; add_fg: string; buy_bg: string; buy_fg: string };
+		header: 'normal' | 'transparent';
+		title: boolean;
+		share: boolean;
+	};
 	app_bar: {
 		enabled: boolean;
 		logo: boolean;
@@ -323,6 +343,8 @@ export interface CompileState {
 
 export interface Env {
 	woo: boolean;
+	/** Ruta de un producto para ver la ficha en la vista previa. */
+	sample_product?: string;
 	wp_menus: { id: number; name: string; count: number }[];
 	theme: { name: string; template: string; selectors: string[]; header?: string[] };
 	optimizers: { name: string; advice: string }[];

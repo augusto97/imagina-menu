@@ -185,6 +185,32 @@ final class Defaults {
 			),
 			// Escritorio: el mismo panel con un botón tipo «☰ Todo» (Amazon) o con submenús en columnas
 			// a la derecha (Falabella, Mercado Libre). Se decide con CSS a partir del breakpoint.
+			// Ficha de producto (WooCommerce, solo en celulares): barra de compra y cabecera sobre las fotos,
+			// como Amazon, Mercado Libre, AliExpress y Temu. Todo opcional.
+			'product'             => array(
+				'enabled'       => false,
+				// scroll (Amazon: la barra inferior al subir, la de compra al bajar) | button (cuando el
+				// botón de comprar de la ficha sale de la vista) | always | none
+				'bar'           => 'scroll',
+				'price'         => true, // precio en la barra
+				'add_label'     => 'Agregar al carrito',
+				'second'        => 'none', // none | buy_now | whatsapp
+				'buy_label'     => 'Comprar ahora',
+				'icons'         => array(), // hasta 2, a la izquierda: whatsapp | cart | wishlist | share | home
+				'whatsapp'      => '', // número; vacío = el de WhatsApp del panel
+				'message'       => 'Hola, me interesa {titulo} {url}',
+				'shape'         => 'bar', // bar | floating
+				'custom_colors' => false,
+				'colors'        => array(
+					'add_bg' => '#f97316', // botón principal
+					'add_fg' => '#ffffff',
+					'buy_bg' => '#111827', // segundo botón
+					'buy_fg' => '#ffffff',
+				),
+				'header'        => 'normal', // normal | transparent (sobre las fotos; con la barra superior activa)
+				'title'         => true, // nombre del producto en la cabecera al bajar
+				'share'         => true, // botón compartir en la cabecera
+			),
 			'desktop'             => array(
 				'enabled'    => false,
 				'floating'   => false, // botón flotante también en escritorio (si no: shortcode, bloque o selector)

@@ -153,6 +153,15 @@ Pendiente: barra superior móvil (M8), bloques Banner/Promo, Moneda y Vistos rec
 - **Vista previa en vivo** sin recargar ni robar el foco; marco de escritorio.
 - Probado en el sitio de pruebas con Imagina Search real (motor local, 33 productos): e2e móvil y de escritorio en verde (28 comprobaciones, incluidas resultados bajo la cabecera, una sola flecha, scroll liberado al cerrar y cascada con mouse), 46 pruebas unitarias, prueba de la vista previa escribiendo en el admin (0 recargas del iframe, foco siempre en el campo).
 
+## Estado de la implementación (v0.6.0) — ficha de producto
+
+- Módulo nuevo **M16 Ficha de producto** (docs/02), opcional y por perfil, a partir de lo que hacen Amazon, Mercado Libre, AliExpress y Temu (docs/00): barra de compra con cuatro comportamientos (al bajar reemplaza la barra inferior y la devuelve al subir, cuando el botón del tema no se ve, siempre, nunca), 6 plantillas con miniaturas, segundo botón «Comprar ahora» o WhatsApp, hasta 2 iconos, forma de barra o isla, colores propios con contraste; y cabecera transparente sobre las fotos que se vuelve sólida con el título al bajar.
+- Enlaces reales: producto simple `?add-to-cart=ID` y «Comprar ahora» al pago sin JS; variables a `#product-ID` (con JS resalta el formulario del tema y lo envía); agotado muestra «Agotado»; externo lleva a su tienda. Se rellena por visita con el producto que WooCommerce ya cargó (cero consultas propias); el HTML compilado no cambia por producto.
+- Presupuesto: `product.js` 1,02 KB; CSS del módulo 1,17 KB (solo en fichas); `core.js` 3,74 KB.
+- Pruebas: 91 unitarias (4 nuevas del módulo); e2e con bloque de ficha (enlaces reales, barra al bajar en lugar de la inferior, la inferior vuelve al subir, cabecera sólida, sin errores JS). La prueba de «sin peticiones de carrito» ahora descuenta las del tema (su mini carrito de bloques consulta la Store API por su cuenta). Probado a mano: simple, variable (añade al elegir talla), agotado, externo, modo «cuando el botón no se ve» y vista previa en el admin.
+
+Pendiente: probar en iPhone real la cabecera transparente con la barra de Safari; temas con galería propia de un constructor (Elementor Pro) pueden necesitar ocultar sus migas de pan.
+
 ## Estado de la implementación (v0.5.0) — conversión, campañas y herramientas
 
 - Barra superior móvil con buscador fijo (M8), campañas programadas (M15), banners en el panel, WhatsApp con contexto y horario, favoritos en la barra inferior (YITH/TI), WP-CLI y widget de Elementor.
