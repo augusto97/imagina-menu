@@ -6,7 +6,7 @@ El mismo de Imagina Turbo, para reutilizar componentes y estética:
 
 - React 18 + TypeScript + Vite con `@kucrut/vite-for-wp`.
 - shadcn/ui (Radix) con **Tailwind v4 y prefijo `imm`** (`imm:flex`). Sin preflight global: reset limitado a `.imm-root`; utilidades con `important` para ganarle al CSS del admin de WordPress (mismo `index.css` que Turbo, cambiando el prefijo).
-- TanStack Query (datos del servidor), Zustand (copias de trabajo enlazadas a los campos, autoguardado de borradores a los 800 ms; deshacer/rehacer pendiente), Lucide (iconos), Inter (`@fontsource-variable/inter`). La validación vive en el servidor (`Model\\Normalizer`).
+- TanStack Query (datos del servidor), Zustand (copias de trabajo enlazadas a los campos, autoguardado de borradores a los 800 ms, con reintentos y deshacer/rehacer), Lucide (iconos), Inter (`@fontsource-variable/inter`). La validación vive en el servidor (`Model\\Normalizer`).
 - Nuevos para este plugin: `@dnd-kit/core` + `@dnd-kit/sortable` (árbol arrastrable con teclado accesible), `react-colorful` (selector de color, ~2 KB).
 - Estética tipo Linear/Vercel: fondo zinc claro, tarjetas con borde fino, tipografía Inter, mucho aire, modo oscuro del admin opcional.
 - Solo se carga en la pantalla del plugin (`admin.php?page=imagina-menu`); cero impacto en el resto del admin.
@@ -31,6 +31,10 @@ El mismo de Imagina Turbo, para reutilizar componentes y estética:
 ```
 
 **Borrador y publicar**: los cambios se guardan como borrador automáticamente (cada 2 s de inactividad) y se ven en la vista previa; solo «Publicar» compila y llega a los visitantes. Así el usuario puede experimentar sin miedo.
+
+**Guardado (v0.9)**: `lib/store.ts` lleva una cola por documento (`pending`). Si falla, reintenta con espera creciente y muestra «Reintentar»; si la sesión venció, pide un nonce nuevo y repite. Cada `PUT` envía la huella (`rev`) con la que se cargó el documento: si otra persona lo cambió, la API responde 409 `imm_conflict` con `data.doc` y `data.rev`, y el usuario elige qué versión queda. Nada se publica con cambios sin guardar o conflictos abiertos.
+
+**Piezas comunes (v0.9)** en `components/common.tsx`: `Section` (plegable, con resumen e `id` para enlazar: `#/barra-superior/cabecera`), `More`, `Gallery` (todas las galerías de plantillas) y `StartWith` (módulo apagado: elegir un diseño lo activa). Las pantallas se cargan con `import()` desde `App.tsx`; `main.tsx` solo arranca `boot.tsx`.
 
 ## Pantallas
 
@@ -68,7 +72,7 @@ El mismo de Imagina Turbo, para reutilizar componentes y estética:
 └──────────────────────────────────────┴ Visibilidad ▸  Avanzado ▸ ─────┴────────────────┘
 ```
 
-- **Árbol arrastrable** con niveles ilimitados (aviso por encima de 4), arrastrar para anidar, atajos de teclado (Tab/Shift+Tab para anidar/desanidar, Supr, Ctrl+D duplicar, Ctrl+Z/Ctrl+Shift+Z).
+- **Árbol arrastrable** con aviso por encima de 4 niveles, arrastrar para anidar, y un menú «⋯» en cada ítem con las mismas acciones (funciona con el dedo). Teclado: Enter edita, Alt + flechas mueve, mete y saca de un submenú, Ctrl+Z / Ctrl+Shift+Z deshace y rehace. Tope de 6 niveles.
 - **Añadir**: enlace personalizado, página/entrada/producto/categoría (buscador con autocompletado vía REST), encabezado, divisor, bloque, **fuente dinámica** (menú de WordPress, categorías de Woo, taxonomía, páginas hijas) con su configuración (profundidad, excluir, orden, límite, con imágenes) y botón «Convertir en ítems manuales» para personalizar.
 - **Edición en lote**: seleccionar varios ítems → aplicar icono/insignia/visibilidad.
 - **Sincronización con la vista previa**: seleccionar un ítem en el árbol navega la vista previa hasta su nivel y lo resalta; tocar un ítem en la vista previa lo selecciona en el árbol.

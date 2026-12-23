@@ -11,6 +11,7 @@
     "size": "node bin/size.mjs",
     "typecheck": "tsc -p frontend --noEmit",
     "test:e2e": "node tests/e2e/run.mjs",
+    "test:admin": "node tests/e2e/admin.mjs",
     "lint": "eslint frontend/src admin/src"
   },
   "devDependencies": {

@@ -153,6 +153,34 @@ Pendiente: barra superior móvil (M8), bloques Banner/Promo, Moneda y Vistos rec
 - **Vista previa en vivo** sin recargar ni robar el foco; marco de escritorio.
 - Probado en el sitio de pruebas con Imagina Search real (motor local, 33 productos): e2e móvil y de escritorio en verde (28 comprobaciones, incluidas resultados bajo la cabecera, una sola flecha, scroll liberado al cerrar y cascada con mouse), 46 pruebas unitarias, prueba de la vista previa escribiendo en el admin (0 recargas del iframe, foco siempre en el campo).
 
+## Estado de la implementación (v0.9.0) — estabilidad y facilidad de uso
+
+Resultado de la auditoría completa de la 0.8.0 (56 observaciones): reúne lo planeado para la 0.8.1 («que nada falle») y la 0.9.0 («más fácil de usar»).
+
+**No se pierde trabajo**
+- El guardado reintenta solo, renueva la sesión vencida, avisa si algo falla y conserva lo escrito. Seguir escribiendo mientras se publica ya no pierde nada.
+- Dos personas (o dos pestañas) a la vez: el segundo recibe un aviso y elige «Cargar la otra» o «Conservar la mía». Cada documento lleva una huella (`rev`); si no coincide, la API responde 409 `imm_conflict` con la versión guardada.
+- Eliminar un ítem se puede deshacer.
+
+**El sitio no se queda sin menú** (`Core\Health`, `Core\Lock`)
+- Archivos compilados que faltan: se rehacen en la siguiente visita. Copias de seguridad, limpiezas del hosting y discos llenos conservan el menú anterior y se reintenta cada 10 minutos.
+- Mudanza de dominio: los enlaces compilados pasan al dominio actual al vuelo hasta volver a publicar.
+- Un solo proceso compila a la vez; lo que cambie mientras tanto queda para la siguiente. El Panel avisa y ofrece «Recompilar el menú».
+
+**Menú del comprador**: abre siempre (aunque el JS tarde o falle), resiste los estilos globales de Elementor y de los temas, mejor foco y teclado, gestos que no chocan con el desplazamiento, y colores por defecto que cumplen AA (texto oscuro sobre el naranja de acento). Los perfiles ya guardados conservan sus colores: en Diseño se ve cuáles cuestan de leer y se corrigen con un clic.
+
+**Admin más fácil**
+- Módulos apagados: una galería para empezar con un diseño; al tocarlo se activa. Lo avanzado va plegado, con un resumen de lo que hay dentro.
+- Constructor: menú de acciones «⋯» en cada ítem (también con el dedo), Alt + flechas, Enter para editar, tope de 6 niveles y anuncios en español para lectores de pantalla.
+- Al activar la barra superior se oculta sola la cabecera de los temas conocidos y de cualquier tema de bloques.
+- Colores: «Se lee bien / Cuesta leerlo / No se lee» y «Corregir».
+- Peso real del menú, comprimido y en palabras sencillas.
+- Vista previa al lado desde 1100 px (y como ventana en pantallas menores), del perfil que se edita y sin la franja de la barra de WordPress.
+- Las 15 pantallas sin desplazamiento lateral a 390, 1024 y 1440 px, y sin hallazgos de axe fuera de las miniaturas decorativas (que usan los colores de la tienda).
+- Las pantallas se descargan por partes: la primera carga del panel pasa de unos 200 a 142 KB comprimidos.
+
+**Pruebas**: 113 unitarias, PHPStan, ESLint, presupuestos, e2e del menú en dos sitios (configuración base y todos los módulos) y la prueba nueva del panel, `npm run test:admin` (guardar con el servidor caído, dos pestañas, teclado, deshacer, todas las pantallas en computador y celular).
+
 ## Estado de la implementación (v0.8.0) — página de categorías
 
 - Módulo nuevo **M18 Página de categorías** (docs/02): la pestaña «Categorías» de AliExpress y Temu como página, con 5 diseños (columna y rejilla, chips arriba, círculos, lista desplegable, mosaico), sin JS (radios y CSS, `<details>`), desde el mapa de categorías compilado.
