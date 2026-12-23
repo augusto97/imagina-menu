@@ -11,7 +11,7 @@ Qué se probó en cada módulo, qué se corrigió, qué le falta y qué se propo
 
 Sin probar: iPhone/Safari y Android reales, lectores de pantalla en celular, WPML, licencia con Imagina Updater, y el vaciado de LiteSpeed Cache, WP Rocket y SiteGround con los plugins reales.
 
-## Corregido en esta revisión (sin publicar todavía)
+## Corregido en esta revisión (publicado en la 0.10.1)
 
 - **Ficha**: sin barra inferior, el botón flotante del menú tapaba el precio y «Comprar ahora». Ahora sube.
 - **Listado**: con la cápsula flotante, el botón flotante podía tapar «Ordenar». Ahora sube.

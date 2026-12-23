@@ -162,6 +162,10 @@ Pendiente: barra superior móvil (M8), bloques Banner/Promo, Moneda y Vistos rec
 - Sitios sin tienda: al instalar no se activan cuenta ni carrito, el menú inicial usa el menú de WordPress o las páginas con sus subpáginas, y los enlaces de contacto solo aparecen si la página existe. «Ingresar o registrarse» dice «Ingresar» si no se permite el registro.
 - Logo: otra imagen solo para la cabecera del panel y, al instalar, cabecera clara si el logo no se lee sobre la oscura.
 
+## Estado de la implementación (v0.10.1) — revisión por módulo
+
+El botón flotante ya no tapa la barra de compra ni la cápsula «Ordenar»; «Botón central» cuenta solo los accesos que se ven; aviso cuando el logo casi no se lee sobre la cabecera. Detalle, carencias y propuestas en `docs/07-revision-de-modulos.md`.
+
 ## Estado de la implementación (v0.10.0) — buscador en vivo y revisión de todos los módulos
 
 - **Buscador propio con resultados mientras se escribe** (M7): enlaces del menú al instante; productos o páginas, después. Activo por defecto; se apaga en Buscador → Campo de búsqueda.
