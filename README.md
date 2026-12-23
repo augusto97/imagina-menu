@@ -2,7 +2,7 @@
 
 Esta rama solo contiene el plugin empaquetado, listo para instalar en WordPress (sin código fuente).
 
-**Última versión: 0.9.2** — [descargar imagina-menu.zip](https://github.com/augusto97/imagina-menu/raw/release/imagina-menu.zip)
+**Última versión: 0.10.0** — [descargar imagina-menu.zip](https://github.com/augusto97/imagina-menu/raw/release/imagina-menu.zip)
 
 ## Instalar
 
@@ -17,6 +17,7 @@ Verifica la descarga con `sha256sum -c SHA256SUMS` (ver [SHA256SUMS](SHA256SUMS)
 
 | Versión | Fecha | Descarga | Tamaño | Código fuente |
 |---|---|---|---|---|
+| 0.10.0 | 2026-12-23 | [imagina-menu-0.10.0.zip](https://github.com/augusto97/imagina-menu/raw/release/imagina-menu-0.10.0.zip) | 968K | [`905e005`](https://github.com/augusto97/imagina-menu/commit/905e005) |
 | 0.9.2 | 2026-12-23 | [imagina-menu-0.9.2.zip](https://github.com/augusto97/imagina-menu/raw/release/imagina-menu-0.9.2.zip) | 952K | [`fc0ad57`](https://github.com/augusto97/imagina-menu/commit/fc0ad57) |
 | 0.9.1 | 2026-12-23 | [imagina-menu-0.9.1.zip](https://github.com/augusto97/imagina-menu/raw/release/imagina-menu-0.9.1.zip) | 948K | [`11dba00`](https://github.com/augusto97/imagina-menu/commit/11dba00) |
 | 0.9.0 | 2026-12-23 | [imagina-menu-0.9.0.zip](https://github.com/augusto97/imagina-menu/raw/release/imagina-menu-0.9.0.zip) | 948K | [`7fe4be4`](https://github.com/augusto97/imagina-menu/commit/7fe4be4) |
