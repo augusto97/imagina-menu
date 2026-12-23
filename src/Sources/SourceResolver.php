@@ -21,7 +21,9 @@ final class SourceResolver {
 	/** Idioma en el que se resuelve (vacío: el del sitio). */
 	private string $lang = '';
 
-	/** Taxonomías usadas por reglas de perfil: si cambian sus términos, se recompila. */
+	/** @var array<string, true> Textos de ítems cuyo destino ya no existe. */
+	private array $missing = array();
+
 	/** Una página que el menú enlaza (cambiar su estado o su enlace recompila). */
 	public function ref_post( int $id ): void {
 		if ( $id > 0 ) {
@@ -29,8 +31,22 @@ final class SourceResolver {
 		}
 	}
 
+	/** Taxonomías usadas por reglas de perfil: si cambian sus términos, se recompila. */
 	public function ref_taxonomy( string $taxonomy ): void {
 		$this->refs['taxonomies'][ $taxonomy ] = true;
+	}
+
+	/** @return list<string> */
+	public function missing(): array {
+		return array_map( 'strval', array_keys( $this->missing ) );
+	}
+
+	/**
+	 * «Sin categorizar» no aporta en un menú. Solo si conserva su nombre de fábrica: quien renombró su
+	 * categoría predeterminada («Varios», «Accesorios») sí la quiere ver.
+	 */
+	public static function is_uncategorized( \WP_Term $term ): bool {
+		return 1 === preg_match( '/^(uncategori[sz]ed|sin-categori[a-z]*|sem-categoria|non-classe|senza-categoria|sense-categoria|unkategorisiert)(-[a-z]{2})?(-\d+)?$/', $term->slug );
 	}
 
 	public function for_language( string $lang ): self {
@@ -100,6 +116,9 @@ final class SourceResolver {
 			if ( is_string( $link ) ) {
 				return $link;
 			}
+		}
+		if ( $id > 0 && '' !== ( $object['kind'] ?? '' ) && '' === (string) $item['url'] ) {
+			$this->missing[ (string) $item['label'] ] = true;
 		}
 		return self::absolute( (string) $item['url'] );
 	}
@@ -237,6 +256,9 @@ final class SourceResolver {
 		}
 		$by_parent = array();
 		foreach ( $items as $menu_item ) {
+			if ( ! empty( $menu_item->_invalid ) ) {
+				continue; // Enlaza a algo borrado (WordPress solo los quita fuera de wp-admin).
+			}
 			$by_parent[ (int) $menu_item->menu_item_parent ][] = $menu_item;
 		}
 		return $this->wp_menu_level( $by_parent, 0, 1, max( 1, $depth ) );
@@ -306,8 +328,8 @@ final class SourceResolver {
 			if ( ! $term instanceof \WP_Term ) {
 				continue;
 			}
-			if ( 'product_cat' === $taxonomy && 'uncategorized' === $term->slug && 0 === $parent ) {
-				continue; // "Sin categorizar" no aporta en un menú.
+			if ( 0 === $parent && in_array( $taxonomy, array( 'product_cat', 'category' ), true ) && self::is_uncategorized( $term ) ) {
+				continue;
 			}
 			// Ocultas a mano (p. ej. una categoría «Ofertas» que solo se usa en una página): con sus hijas.
 			$hidden = isset( $exclude[ (int) $term->term_id ] );

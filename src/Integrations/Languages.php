@@ -22,6 +22,9 @@ final class Languages {
 
 	private static ?string $provider = null;
 
+	/** Idioma por defecto (se pregunta por cada texto al compilar). */
+	private static ?string $default = null;
+
 	public static function provider(): string {
 		if ( null === self::$provider ) {
 			if ( defined( 'ICL_SITEPRESS_VERSION' ) && has_filter( 'wpml_active_languages' ) ) {
@@ -81,12 +84,15 @@ final class Languages {
 	}
 
 	public static function default(): string {
-		foreach ( self::languages() as $lang ) {
-			if ( $lang['default'] ) {
-				return $lang['code'];
+		if ( null === self::$default ) {
+			self::$default = '';
+			foreach ( self::languages() as $lang ) {
+				if ( $lang['default'] ) {
+					self::$default = $lang['code'];
+				}
 			}
 		}
-		return '';
+		return self::$default;
 	}
 
 	/** Portada de un idioma (vacío si no hay plugin de idiomas o es el idioma por defecto sin prefijo). */

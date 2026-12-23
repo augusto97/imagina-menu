@@ -114,8 +114,20 @@ abstract class JsonPostRepository {
 				true
 			)
 		);
+		if ( is_wp_error( $result ) || ! $result ) {
+			return false; // El borrador se conserva: no se pierde lo editado.
+		}
 		delete_post_meta( $id, self::DRAFT_META );
-		return ! is_wp_error( $result );
+		return true;
+	}
+
+	/**
+	 * Huella de lo último guardado (borrador o publicado). El admin la envía al guardar: si ya no
+	 * coincide, alguien más cambió el documento y no se le pisa el trabajo.
+	 */
+	public function rev( int $id ): string {
+		$doc = $this->get( $id, true );
+		return $doc ? substr( md5( $this->encode( array_diff_key( $doc, array( 'id' => 1 ) ) ) ), 0, 12 ) : '';
 	}
 
 	public function has_draft( int $id ): bool {

@@ -62,6 +62,13 @@ final class Transfer {
 			if ( isset( $map[ $old ] ) ) {
 				$profile['drawer']['menu_id'] = $map[ $old ];
 			}
+			$langs = array();
+			foreach ( (array) ( $profile['drawer']['menu_by_lang'] ?? array() ) as $lang => $menu_id ) {
+				if ( isset( $map[ (int) $menu_id ] ) ) {
+					$langs[ $lang ] = $map[ (int) $menu_id ];
+				}
+			}
+			$profile['drawer']['menu_by_lang'] = $langs;
 			$profile['is_default'] = false;
 			$profile['enabled']    = $enable;
 			if ( $guard ) {
@@ -87,12 +94,23 @@ final class Transfer {
 	public static function publish(): array {
 		$menus    = new MenuRepository();
 		$profiles = new ProfileRepository();
+		$failed   = array();
 		foreach ( $menus->all() as $menu ) {
-			$menus->publish( (int) $menu['id'] );
+			if ( ! $menus->publish( (int) $menu['id'] ) ) {
+				$failed[] = $menu['title'];
+			}
 		}
 		foreach ( $profiles->all() as $profile ) {
-			$profiles->publish( (int) $profile['id'] );
+			if ( ! $profiles->publish( (int) $profile['id'] ) ) {
+				$failed[] = $profile['title'];
+			}
 		}
-		return Plugin::compiler()->publish();
+		$state = Plugin::compiler()->publish();
+		if ( $failed ) {
+			$state['ok'] = false;
+			/* translators: %s: nombres de menús o perfiles */
+			$state['error'] = sprintf( __( 'La base de datos no guardó: %s. El borrador se conserva; inténtalo de nuevo.', 'imagina-menu' ), implode( ', ', $failed ) );
+		}
+		return $state;
 	}
 }

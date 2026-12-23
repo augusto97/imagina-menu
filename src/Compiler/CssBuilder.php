@@ -37,9 +37,9 @@ final class CssBuilder {
 		$critical = self::vars( $design['tokens'] );
 
 		if ( 'dark' === $design['color_mode'] ) {
-			$critical .= self::vars( $design['dark_tokens'] );
+			$critical .= self::vars( self::dark( $design ) );
 		} elseif ( 'auto' === $design['color_mode'] ) {
-			$critical .= '@media (prefers-color-scheme:dark){' . self::vars( $design['dark_tokens'] ) . '}';
+			$critical .= '@media (prefers-color-scheme:dark){' . self::vars( self::dark( $design ) ) . '}';
 		}
 		$critical .= self::asset( 'critical.css' );
 		if ( '' !== Renderer::fab_kind( $profile ) ) {
@@ -91,13 +91,14 @@ final class CssBuilder {
 			$height    = 52 + ( $ab['search'] && 'inline' !== $ab['layout'] ? $field : 0 ) + ( 'floating' === $ab['shape'] ? 16 : 0 );
 			// La cabecera del tema se oculta solo en celulares y solo con la barra activa (la reemplaza).
 			$header    = '' !== $ab['hide_header'] ? self::scope( $root, $ab['hide_header'] ) . '{display:none!important}' : '';
-			$critical .= '@media (max-width:' . $bp . 'px){' . self::asset( 'appbar.css' ) . self::app_bar_extras( $ab ) . self::app_bar_vars( $ab ) . self::app_bar_colors( $ab ) . $header . $root . 'body{padding-top:calc(' . $height . 'px + env(safe-area-inset-top,0px))!important}}'
+			$critical .= '@media (max-width:' . $bp . 'px){' . self::asset( 'appbar.css' ) . self::app_bar_extras( $ab ) . self::app_bar_vars( $ab ) . self::app_bar_colors( $ab ) . $header . $root . 'body{padding-top:calc(' . $height . 'px + env(safe-area-inset-top,0px))!important}' . ( trim( $root ) ?: 'html' ) . '{scroll-padding-top:' . $height . 'px}}'
 				. '@media (min-width:' . ( $bp + 1 ) . 'px){.imm-appbar{display:none!important}}';
 		}
 
 		// Reserva el alto de la barra (sin saltos) y sube el botón flotante por encima de ella.
+		// scroll-padding: lo que se enfoca con el teclado o se enlaza con #ancla no queda tapado por las barras.
 		$gap        = 'floating' === $profile['bottom_bar']['shape'] ? 10 : 0;
-		$space      = ':root{--imm-fab-y:calc(var(--imm-bb-h) + ' . ( $gap + 16 ) . 'px)}' . $root . 'body{padding-bottom:calc(var(--imm-bb-h) + ' . $gap . 'px + env(safe-area-inset-bottom,0px))}';
+		$space      = ':root{--imm-fab-y:calc(var(--imm-bb-h) + ' . ( $gap + 16 ) . 'px)}' . $root . 'body{padding-bottom:calc(var(--imm-bb-h) + ' . $gap . 'px + env(safe-area-inset-bottom,0px))!important}' . ( trim( $root ) ?: 'html' ) . '{scroll-padding-bottom:' . ( 62 + $gap ) . 'px}';
 		$bbar_space = $mobile && ! ( $on && $desk['bottom_bar'] ) ? '@media (max-width:' . $bp . 'px){' . $space . '}' : $space;
 
 		$full = self::asset( 'drawer.css' );
@@ -120,10 +121,10 @@ final class CssBuilder {
 		$full .= self::search_design( $profile['search'], $bp );
 		$full .= self::style( $design['style'], $design['tokens'] );
 		if ( ! empty( $profile['drawer']['language_switcher'] ) ) {
-			$full .= '.imm-langs{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}.imm-langs a{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border:1px solid var(--imm-border);border-radius:999px;color:inherit;font-size:.85em;text-decoration:none}.imm-langs a[aria-current]{border-color:var(--imm-accent);color:var(--imm-accent-text);font-weight:700}';
+			$full .= '.imm-langs{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}.imm-langs a:not(#_){display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border:1px solid var(--imm-border);border-radius:999px;color:inherit;font-size:.85em;text-decoration:none}.imm-langs a[aria-current]:not(#_){border-color:var(--imm-accent);color:var(--imm-accent-text);font-weight:700}';
 		}
 		if ( '' !== trim( (string) $design['custom_css'] ) ) {
-			$full .= "\n" . $design['custom_css'];
+			$full .= "\n" . self::raise( $design['custom_css'] );
 		}
 
 		return array(
@@ -138,6 +139,31 @@ final class CssBuilder {
 			'listing'    => self::listing_css( $profile, $bp, $root ),
 			// Página de categorías: solo en esa página, dentro de su bloque.
 			'catalog'    => $profile['catalog']['enabled'] ? self::asset( 'catalog.css' ) . self::asset( 'catalog/' . $profile['catalog']['layout'] . '.css' ) : '',
+		);
+	}
+
+	/**
+	 * El CSS propio del dueño siempre gana. Las reglas de botones y enlaces del menú llevan «:not(#_)»
+	 * (bin/build-frontend.mjs) para no perder contra el estilo general del tema o de Elementor; las del
+	 * dueño se refuerzan igual y, como van al final, mandan. No cambia a qué se aplican.
+	 */
+	private static function raise( string $css ): string {
+		$css = (string) preg_replace( '#/\*.*?\*/#s', '', $css );
+		return (string) preg_replace_callback(
+			'/([^{};]+)\{/',
+			static function ( array $m ): string {
+				if ( ! str_contains( $m[1], 'imm-' ) || str_starts_with( ltrim( $m[1] ), '@' ) ) {
+					return $m[0];
+				}
+				// Por comas fuera de paréntesis: «:is(a, b)» no se parte.
+				$parts = preg_split( '/,(?![^(]*\))/', $m[1] );
+				$parts = array_map(
+					static fn( string $s ): string => str_contains( $s, 'imm-' ) ? (string) preg_replace( '/^(.*?)(::?(?:before|after|marker|placeholder|backdrop|selection|details-content|-webkit-[a-z-]+))?(\s*)$/s', '$1:not(#_)$2$3', rtrim( $s ), 1 ) : $s,
+					is_array( $parts ) ? $parts : array( $m[1] )
+				);
+				return implode( ',', $parts ) . '{';
+			},
+			$css
 		);
 	}
 
@@ -259,7 +285,7 @@ final class CssBuilder {
 			$css .= '.imm-buy{--imm-buy-ab:' . $c['add_bg'] . ';--imm-buy-af:' . $c['add_fg'] . ';--imm-buy-bb:' . $c['buy_bg'] . ';--imm-buy-bf:' . $c['buy_fg'] . '}';
 		}
 		// La barra de compra reserva su alto abajo (aunque la barra inferior no se muestre en la ficha).
-		$css .= 'none' !== $p['bar'] ? ( '' !== $root ? $root : 'html ' ) . 'body.single-product{padding-bottom:calc(' . ( 'floating' === $p['shape'] ? 78 : 66 ) . 'px + env(safe-area-inset-bottom,0px))}' : '';
+		$css .= 'none' !== $p['bar'] ? ( '' !== $root ? $root : 'html ' ) . 'body.single-product{padding-bottom:calc(' . ( 'floating' === $p['shape'] ? 78 : 66 ) . 'px + env(safe-area-inset-bottom,0px))!important}' : '';
 		return '@media (max-width:' . $bp . 'px){' . $css . '}@media (min-width:' . ( $bp + 1 ) . 'px){.imm-buy,.imm-ph{display:none!important}}'
 			. ( '' !== $root ? '.imm-framed :is(.imm-buy,.imm-ph){display:none!important}' : '' );
 	}
@@ -442,6 +468,47 @@ final class CssBuilder {
 			$css .= self::asset( 'styles/stagger.css' );
 		}
 		return $css;
+	}
+
+	/**
+	 * Colores del modo oscuro. El ítem activo de la barra inferior usa el color de la marca, pensado
+	 * para fondo claro: si sobre el oscuro no se lee (menos de 4,5:1) se aclara lo justo.
+	 *
+	 * @param array<string, mixed> $design
+	 * @return array<string, string|int>
+	 */
+	private static function dark( array $design ): array {
+		$tokens = $design['dark_tokens'];
+		$color  = (string) ( $tokens['bbar_active'] ?? $design['tokens']['bbar_active'] ?? '' );
+		$bg     = (string) ( $tokens['bbar_bg'] ?? '' );
+		if ( preg_match( '/^#[0-9a-f]{6}$/i', $color ) && preg_match( '/^#[0-9a-f]{6}$/i', $bg ) ) {
+			$fixed = $color;
+			for ( $white = 10; $white <= 100 && self::contrast( $fixed, $bg ) < 4.5; $white += 10 ) {
+				$fixed = '#';
+				foreach ( array( 1, 3, 5 ) as $i ) {
+					$c      = hexdec( substr( $color, $i, 2 ) );
+					$fixed .= sprintf( '%02x', (int) round( $c + ( 255 - $c ) * $white / 100 ) );
+				}
+			}
+			if ( $fixed !== $color ) {
+				$tokens['bbar_active'] = $fixed;
+			}
+		}
+		return $tokens;
+	}
+
+	/** Contraste WCAG entre dos colores #rrggbb. */
+	private static function contrast( string $a, string $b ): float {
+		$lum = static function ( string $hex ): float {
+			$sum = 0.0;
+			foreach ( array( 1 => 0.2126, 3 => 0.7152, 5 => 0.0722 ) as $i => $weight ) {
+				$x    = hexdec( substr( $hex, $i, 2 ) ) / 255;
+				$sum += $weight * ( $x <= 0.03928 ? $x / 12.92 : ( ( $x + 0.055 ) / 1.055 ) ** 2.4 );
+			}
+			return $sum;
+		};
+		$x = array( $lum( $a ), $lum( $b ) );
+		return ( max( $x ) + 0.05 ) / ( min( $x ) + 0.05 );
 	}
 
 	/** @param array<string, string|int> $tokens */

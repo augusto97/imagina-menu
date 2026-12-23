@@ -33,33 +33,47 @@ final class Installer {
 		if ( ! $profiles->all() ) {
 			self::seed();
 		}
+		self::compile();
+	}
+
+	/**
+	 * Tabla de estadísticas y compilación con esta versión. La versión solo se guarda si salió bien: si
+	 * no (carpeta sin permisos, disco lleno), se reintenta más tarde en lugar de quedar a medias.
+	 */
+	private static function compile(): void {
 		\ImaginaMenu\Analytics\Stats::install();
-		update_option( self::VERSION_OPTION, IMM_VERSION, false );
-		Plugin::compiler()->publish();
+		Health::wait();
+		$state = Plugin::compiler()->publish();
+		if ( ! empty( $state['ok'] ) && empty( $state['queued'] ) ) {
+			update_option( self::VERSION_OPTION, IMM_VERSION, false );
+		}
 	}
 
 	public static function deactivate(): void {
 		wp_clear_scheduled_hook( 'imm_recompile' );
+		wp_clear_scheduled_hook( 'imm_upgrade' );
+		wp_clear_scheduled_hook( Compiler::DAILY );
 		wp_clear_scheduled_hook( \ImaginaMenu\Analytics\Stats::CRON );
 		wp_clear_scheduled_hook( Schedule::HOOK ); // Al reactivar, la compilación vuelve a agendar las campañas.
 		// Sin config compilada, el frontend no imprime nada aunque quede un caché de opcode.
 		\ImaginaMenu\Integrations\CachePurge::purge_all();
 	}
 
-	/** Tras actualizar el plugin: recompilar con el nuevo CSS, JS y plantillas. */
+	/**
+	 * Tras actualizar el plugin: recompilar con el nuevo CSS, JS y plantillas. También repara lo que
+	 * falte (archivos borrados, sitio mudado de dominio). La llaman el admin y WP-Cron.
+	 */
 	public static function maybe_upgrade(): void {
 		if ( get_option( self::VERSION_OPTION ) === IMM_VERSION ) {
-			if ( Compiler::is_dirty() && ! wp_next_scheduled( 'imm_recompile' ) ) {
+			if ( '' !== Health::issue() ) {
+				Health::repair();
+			} elseif ( Compiler::is_dirty() && ! wp_next_scheduled( 'imm_recompile' ) ) {
 				wp_schedule_single_event( time(), 'imm_recompile' );
 			}
 			return;
 		}
-		// Un solo proceso hace la actualización (add_option es atómico: falla si ya existe).
-		if ( ! add_option( 'imm_upgrade_lock', time(), '', false ) ) {
-			if ( (int) get_option( 'imm_upgrade_lock' ) > time() - 120 ) {
-				return;
-			}
-			update_option( 'imm_upgrade_lock', time(), false ); // Cerrojo huérfano (proceso caído).
+		if ( Health::waiting() || ! Lock::acquire( 'imm_upgrade_lock', 2 * MINUTE_IN_SECONDS ) ) {
+			return; // Falló hace poco, o la está haciendo otro proceso.
 		}
 		try {
 			$role = get_role( 'administrator' );
@@ -69,11 +83,9 @@ final class Installer {
 			if ( ! ( new ProfileRepository() )->all() ) {
 				self::seed();
 			}
-			\ImaginaMenu\Analytics\Stats::install();
-			update_option( self::VERSION_OPTION, IMM_VERSION, false );
-			Plugin::compiler()->publish();
+			self::compile();
 		} finally {
-			delete_option( 'imm_upgrade_lock' );
+			Lock::release( 'imm_upgrade_lock' );
 		}
 	}
 
@@ -219,16 +231,17 @@ final class Installer {
 				wp_delete_post( (int) $id, true );
 			}
 		}
-		foreach ( array( SettingsRepository::OPTION, Compiler::STATE_OPTION, Compiler::DIRTY_OPTION, Compiler::REFS_OPTION, self::VERSION_OPTION, 'imm_labels', 'imm_i18n_strings', Storage::POINTER_OPTION, 'imm_draft_rev', 'imm_upgrade_lock', 'imm_compile_lock', \ImaginaMenu\Integrations\OffersPage::OPTION ) as $option ) {
+		foreach ( array( SettingsRepository::OPTION, Compiler::STATE_OPTION, Compiler::DIRTY_OPTION, Compiler::REFS_OPTION, Compiler::PENDING_OPTION, self::VERSION_OPTION, 'imm_labels', 'imm_i18n_strings', Storage::POINTER_OPTION, 'imm_draft_rev', 'imm_upgrade_lock', 'imm_compile_lock', \ImaginaMenu\Integrations\OffersPage::OPTION ) as $option ) {
 			delete_option( $option );
 		}
 		// La página «Ofertas» (si se creó) es contenido del sitio: se conserva.
-		foreach ( array( 'imm_recompile', 'imm_upgrade', Schedule::HOOK ) as $hook ) {
+		foreach ( array( 'imm_recompile', 'imm_upgrade', Compiler::DAILY, Schedule::HOOK ) as $hook ) {
 			wp_clear_scheduled_hook( $hook );
 		}
 		global $wpdb;
 		$wpdb->query( 'DROP TABLE IF EXISTS ' . \ImaginaMenu\Analytics\Stats::table() ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuerySchemaChange
 		wp_clear_scheduled_hook( \ImaginaMenu\Analytics\Stats::CRON );
+		Health::clear();
 		Storage::delete_all();
 		// El permiso puede haberse dado a otros roles (gestor de tienda, editor…).
 		foreach ( wp_roles()->role_objects as $role ) {

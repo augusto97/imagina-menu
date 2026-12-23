@@ -22,8 +22,9 @@ final class Preview {
 		return $payload . '.' . substr( hash_hmac( 'sha256', $payload, wp_salt( 'auth' ) ), 0, 32 );
 	}
 
-	public static function url( int $user_id, string $base = '' ): string {
-		return add_query_arg( 'imm_preview', self::token( $user_id ), '' !== $base ? $base : home_url( '/' ) );
+	public static function url( int $user_id, string $base = '', int $profile = 0 ): string {
+		$args = array( 'imm_preview' => self::token( $user_id ) ) + ( $profile > 0 ? array( 'imm_profile' => $profile ) : array() );
+		return add_query_arg( $args, '' !== $base ? $base : home_url( '/' ) );
 	}
 
 	public static function verify( string $token ): bool {

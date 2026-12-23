@@ -5,6 +5,8 @@ namespace ImaginaMenu\Compiler;
 
 defined( 'ABSPATH' ) || exit;
 
+use ImaginaMenu\Core\Health;
+use ImaginaMenu\Core\Lock;
 use ImaginaMenu\Integrations\CachePurge;
 use ImaginaMenu\Integrations\Languages;
 use ImaginaMenu\Repository\MenuRepository;
@@ -21,6 +23,13 @@ final class Compiler {
 	public const STATE_OPTION = 'imm_compile_state';
 	public const DIRTY_OPTION = 'imm_dirty';
 	public const REFS_OPTION  = 'imm_refs';
+
+	/** Cambios del admin que esperan a «Publicar» y no son borradores (ajustes, orden, borrados). */
+	public const PENDING_OPTION = 'imm_pending';
+
+	/** Recompilación diaria: recoge lo que no avisa (fotos, conteos, cambios directos en la base). */
+	public const DAILY = 'imm_daily';
+
 	private const LOCK        = 'imm_compile_lock';
 
 	private SourceResolver $resolver;
@@ -46,26 +55,30 @@ final class Compiler {
 	/**
 	 * Compila lo publicado, escribe los archivos y purga la caché de página.
 	 *
+	 * Una sola compilación a la vez: si hay otra en curso espera hasta $wait segundos. Si aun así no
+	 * termina, queda pendiente para el cron y el estado lleva 'queued'.
+	 *
 	 * @return array<string, mixed> Estado de la compilación.
 	 */
-	public function publish( bool $purge = true ): array {
-		// Cerrojo atómico (add_option falla si ya existe): una sola compilación a la vez.
-		if ( ! add_option( self::LOCK, time(), '', false ) ) {
-			if ( (int) get_option( self::LOCK ) > time() - MINUTE_IN_SECONDS ) {
-				// Otra compilación en curso: se marca sucio para que la siguiente lo recoja.
-				update_option( self::DIRTY_OPTION, time(), false );
-				return $this->state();
+	public function publish( bool $purge = true, int $wait = 15 ): array {
+		if ( ! Lock::acquire( self::LOCK, 2 * MINUTE_IN_SECONDS, $wait ) ) {
+			self::mark_dirty();
+			if ( ! wp_next_scheduled( 'imm_recompile' ) ) {
+				wp_schedule_single_event( time() + 30, 'imm_recompile' );
 			}
-			update_option( self::LOCK, time(), false ); // Cerrojo huérfano.
+			return array( 'queued' => true, 'ok' => true, 'error' => '' ) + $this->state(); // Se compila en segundo plano.
 		}
 		try {
+			// Si algo cambia mientras se compila, la marca es otra y no se borra al terminar.
+			$mark     = self::dirty_mark();
 			$config   = $this->build( false );
 			$previous = $this->state();
 			$bounds   = $config['bounds'];
 			unset( $config['bounds'] );
+			$live = Storage::load();
 			// Si nada cambió (p. ej. se editó una categoría que no sale en el menú), no se reescribe ni se
 			// vacía la caché de todo el sitio.
-			$same = ( $previous['hash'] ?? '' ) === $config['hash'] && ! empty( $previous['ok'] ) && null !== Storage::load();
+			$same = ( $previous['hash'] ?? '' ) === $config['hash'] && ! empty( $previous['ok'] ) && ( $live['hash'] ?? '' ) === $config['hash'];
 			// Lo que solo usa el admin no va al archivo que se carga en cada visita.
 			$ok = $same || Storage::write_config( array_diff_key( $config, array_flip( array( 'labels', 'strings', 'refs', 'warnings' ) ) ) );
 			$state  = array(
@@ -80,12 +93,18 @@ final class Compiler {
 				'unchanged'   => $same,
 			);
 			if ( $ok ) {
-				delete_option( self::DIRTY_OPTION );
+				self::clear_dirty( $mark );
+				delete_option( self::PENDING_OPTION );
+				Health::clear();
 				update_option( self::REFS_OPTION, $config['refs'], false );
 				update_option( 'imm_labels', $config['labels'], false );
 				update_option( 'imm_i18n_strings', $config['strings'], false );
 				\ImaginaMenu\Analytics\Stats::sync_schedule( ! empty( $config['settings']['analytics_server'] ) );
-				Storage::cleanup( array_values( array_filter( array_column( $config['profiles'], 'css_url' ) ) ) );
+				$urls = static fn( ?array $c ): array => array_values( array_filter( array_column( (array) ( $c['profiles'] ?? array() ), 'css_url' ) ) );
+				Storage::cleanup( $urls( $config ), $urls( $live ) );
+				if ( ! wp_next_scheduled( self::DAILY ) ) {
+					wp_schedule_event( time() + DAY_IN_SECONDS, 'daily', self::DAILY );
+				}
 				$state['next_change'] = \ImaginaMenu\Core\Schedule::sync( $bounds );
 				if ( $purge && ! $same ) {
 					$state['purged'] = CachePurge::purge_all();
@@ -95,7 +114,7 @@ final class Compiler {
 			do_action( 'imm/compiled', $config, $state );
 			return $state;
 		} finally {
-			delete_option( self::LOCK );
+			Lock::release( self::LOCK );
 		}
 	}
 
@@ -105,8 +124,32 @@ final class Compiler {
 		return is_array( $state ) ? $state : array();
 	}
 
+	/** Algo cambió fuera del plugin: se recompila en segundo plano. Cada marca es distinta. */
 	public static function mark_dirty(): void {
-		update_option( self::DIRTY_OPTION, time(), false );
+		update_option( self::DIRTY_OPTION, uniqid( '', true ), false );
+	}
+
+	/** Marca actual, leída de la base (otro proceso pudo ponerla después de arrancar este). */
+	private static function dirty_mark(): string {
+		global $wpdb;
+		return (string) $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", self::DIRTY_OPTION ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	}
+
+	private static function clear_dirty( string $mark ): void {
+		global $wpdb;
+		if ( '' !== $mark ) {
+			$wpdb->delete( $wpdb->options, array( 'option_name' => self::DIRTY_OPTION, 'option_value' => $mark ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			wp_cache_delete( self::DIRTY_OPTION, 'options' );
+		}
+	}
+
+	/** El admin cambió algo sin borrador (ajustes, orden, un borrado): falta publicar. */
+	public static function mark_pending(): void {
+		update_option( self::PENDING_OPTION, 1, false );
+	}
+
+	public static function is_pending(): bool {
+		return (bool) get_option( self::PENDING_OPTION, false );
 	}
 
 	public static function is_dirty(): bool {
@@ -141,8 +184,8 @@ final class Compiler {
 		);
 
 		foreach ( $this->profiles->all( $draft ) as $profile ) {
-			if ( ! $profile['enabled'] ) {
-				continue;
+			if ( ! $profile['enabled'] && ! $draft ) {
+				continue; // En la vista previa sí: se puede ver el que se está editando (imm_profile).
 			}
 			if ( Renderer::listing_on( $profile ) || $profile['catalog']['enabled'] ) {
 				$this->resolver->ref_taxonomy( 'product_cat' ); // Editar una categoría recompila su listado.
@@ -157,11 +200,15 @@ final class Compiler {
 			$sizes['html']     = max( $sizes['html'], strlen( $compiled['sprite'] . implode( '', $compiled['parts'] ) ) );
 			$sizes['items']    = max( $sizes['items'], $compiled['item_count'] );
 			unset( $compiled['css_size'], $compiled['item_count'] );
+			if ( ! $profile['enabled'] ) {
+				$compiled['off'] = true;
+			}
 			$profiles[] = $compiled;
 		}
 
 		$config = array(
 			'version'  => IMM_VERSION,
+			'home'     => Health::origin(),
 			'time'     => time(),
 			'settings' => array(
 				'load_js'     => $settings['load_js'],
@@ -181,7 +228,7 @@ final class Compiler {
 		);
 		// Categorías de WooCommerce para el listado: en cada visita se leen de aquí (sin consultas).
 		if ( $listing && function_exists( 'wc_get_page_id' ) ) {
-			$config['cats'] = self::category_map();
+			$config['cats'] = self::category_map( self::shows_counts( $profiles ) );
 		}
 		// Ids válidos para /hit (solo con la analítica en el servidor): el endpoint rechaza los demás.
 		if ( ! empty( $config['settings']['analytics_server'] ) ) {
@@ -193,7 +240,7 @@ final class Compiler {
 		// Primero los perfiles con condiciones (en su orden); los generales al final.
 		usort( $profiles, static fn( $a, $b ) => ( $a['rules']['conditions'] ? 0 : 1 ) <=> ( $b['rules']['conditions'] ? 0 : 1 ) );
 		$config['profiles'] = $profiles;
-		$config['hash']     = substr( md5( (string) wp_json_encode( array( $profiles, $config['settings'], $config['hit_ids'] ?? array(), $config['cats'] ?? null, IMM_VERSION ) ) ), 0, 12 );
+		$config['hash']     = substr( md5( (string) wp_json_encode( array( $profiles, $config['settings'], $config['hit_ids'] ?? array(), $config['cats'] ?? null, $config['home'], IMM_VERSION ) ) ), 0, 12 );
 		return apply_filters( 'imm/compile/config', $config, $draft );
 	}
 
@@ -208,6 +255,19 @@ final class Compiler {
 		if ( 'theme_selector' === $profile['trigger']['mode'] && '' === $profile['trigger']['selector'] ) {
 			/* translators: %s: nombre del perfil */
 			$warnings[] = sprintf( __( 'El perfil «%s» se abre con el botón del tema, pero falta el selector.', 'imagina-menu' ), $profile['title'] );
+		}
+
+		if ( $profile['bottom_bar']['enabled'] ) {
+			foreach ( $profile['bottom_bar']['items'] as $item ) {
+				if ( '' === $item['url'] && ( 'phone' === $item['action'] || ( 'whatsapp' === $item['action'] && '' === $profile['drawer']['whatsapp']['number'] ) ) ) {
+					/* translators: 1: texto del botón, 2: nombre del perfil */
+					$warnings[] = sprintf( __( 'El botón «%1$s» de la barra inferior no se muestra en «%2$s»: falta el número.', 'imagina-menu' ), $item['label'], $profile['title'] );
+				}
+			}
+		}
+		if ( $profile['app_bar']['enabled'] && '' === $profile['app_bar']['hide_header'] ) {
+			/* translators: %s: nombre del perfil */
+			$warnings[] = sprintf( __( 'En «%s» la barra superior está activa y la cabecera del tema también se ve en el celular. Indica cuál ocultar en Barra superior → Cabecera del tema.', 'imagina-menu' ), $profile['title'] );
 		}
 
 		foreach ( $profile['rules']['conditions'] as $c ) {
@@ -238,7 +298,13 @@ final class Compiler {
 				$menu    = $menus[ $menu_id ] ?? ( $menus ? reset( $menus ) : null );
 				$raw     = $menu ? $tr->items( $menu['items'], (int) $menu['id'] ) : array();
 				$items   = apply_filters( 'imm/menu/items', $this->resolver->for_language( $lang )->resolve( $raw ), $profile, $lang );
+				$seen    = array();
+				$items   = self::unique_ids( $items, $seen );
 				$count   = max( $count, self::count_items( $items ) );
+				foreach ( $this->resolver->missing() as $label ) {
+					/* translators: %s: texto del enlace del menú */
+					$warnings[] = sprintf( __( '«%s» enlaza a una página o categoría que ya no existe o no está publicada: se muestra sin enlace.', 'imagina-menu' ), $label );
+				}
 
 				if ( $profile['drawer']['enabled'] && ! $items ) {
 					/* translators: %s: nombre del perfil */
@@ -339,11 +405,15 @@ final class Compiler {
 				array_push( $this->bounds, ...\ImaginaMenu\Core\Schedule::bounds( $window ) );
 				continue;
 			}
+			if ( 'page' === $c['type'] && $c['ids'] ) {
+				$rules['conditions'][ $i ]['all'] = self::translations( $c['ids'], 'post', '' );
+				continue;
+			}
 			if ( 'term' !== $c['type'] || ! $c['ids'] || ! taxonomy_exists( $c['value'] ) ) {
 				continue;
 			}
-			$all = $c['ids'];
-			foreach ( $c['ids'] as $id ) {
+			$all = self::translations( $c['ids'], 'term', (string) $c['value'] );
+			foreach ( $all as $id ) {
 				$children = get_term_children( (int) $id, $c['value'] );
 				if ( is_array( $children ) ) {
 					$all = array_merge( $all, array_map( 'intval', $children ) );
@@ -354,6 +424,23 @@ final class Compiler {
 		return $rules;
 	}
 
+	/**
+	 * Los ids y los de sus traducciones: una regla vale en todos los idiomas.
+	 *
+	 * @param array<mixed> $ids
+	 * @return list<int>
+	 */
+	private static function translations( array $ids, string $kind, string $type ): array {
+		$all = array();
+		foreach ( array_map( 'intval', $ids ) as $id ) {
+			$all[] = $id;
+			foreach ( Languages::compiled() as $lang ) {
+				$all[] = Languages::object_id( $id, $kind, 'post' === $kind && '' === $type ? (string) get_post_type( $id ) : $type, $lang );
+			}
+		}
+		return array_values( array_unique( array_filter( $all ) ) );
+	}
+
 	/** Tope de categorías del mapa del listado (catálogos enormes: las demás no muestran subcategorías). */
 	public const MAX_CATS = 1500;
 
@@ -362,16 +449,17 @@ final class Compiler {
 	 * WooCommerce para pantallas densas), número de productos e inicial (sin foto). Hijas por padre y
 	 * principales por idioma (con Polylang o WPML cada idioma tiene las suyas), más la tienda.
 	 *
+	 * @param bool $counts Guardar el número exacto de productos (si se muestra) o solo si hay alguno: así
+	 *                     cada venta o alta no cambia la compilación ni vacía la caché.
 	 * @return array{cats: array<int, array<string, mixed>>, kids: array<int, list<int>>, roots: array<string, list<int>>, shop: array<string, string>}
 	 */
-	public static function category_map(): array {
+	public static function category_map( bool $counts = true ): array {
 		$map = array(
 			'cats'  => array(),
 			'kids'  => array(),
 			'roots' => array(),
 			'shop'  => array(),
 		);
-		$skip = (int) get_option( 'default_product_cat' ); // «Sin categorizar».
 		foreach ( Languages::compiled() as $lang ) {
 			$previous = Languages::switch_to( $lang );
 			try {
@@ -386,8 +474,20 @@ final class Compiler {
 					'number'     => self::MAX_CATS,
 				) + Languages::terms_args( $lang );
 				$terms = get_terms( $args );
-				foreach ( is_array( $terms ) ? $terms : array() as $term ) {
-					if ( ! $term instanceof \WP_Term || $term->term_id === $skip || isset( $map['cats'][ $term->term_id ] ) || count( $map['cats'] ) >= self::MAX_CATS ) {
+				$terms = is_array( $terms ) ? $terms : array();
+				self::prime_thumbs( $terms );
+				foreach ( $terms as $term ) {
+					if ( ! $term instanceof \WP_Term || SourceResolver::is_uncategorized( $term ) ) {
+						continue;
+					}
+					if ( isset( $map['cats'][ $term->term_id ] ) ) {
+						// Categorías sin traducir (Polylang gratis): las mismas en todos los idiomas.
+						if ( $term->parent < 1 ) {
+							$map['roots'][ $lang ][] = $term->term_id;
+						}
+						continue;
+					}
+					if ( count( $map['cats'] ) >= self::MAX_CATS ) {
 						continue;
 					}
 					$link  = get_term_link( $term );
@@ -400,7 +500,7 @@ final class Compiler {
 						'u' => is_string( $link ) ? esc_url( $link ) : '',
 						'i' => esc_url( $small ),
 						'I' => $big !== $small ? esc_url( $big ) : '',
-						'c' => (int) $term->count,
+						'c' => $counts ? (int) $term->count : min( 1, (int) $term->count ),
 						'a' => esc_html( mb_strtoupper( mb_substr( $name, 0, 1 ) ) ),
 					);
 					if ( $term->parent > 0 ) {
@@ -414,6 +514,38 @@ final class Compiler {
 			}
 		}
 		return $map;
+	}
+
+	/**
+	 * Carga las fotos de todas las categorías de una vez (si no, son dos consultas por categoría).
+	 *
+	 * @param array<mixed> $terms
+	 */
+	private static function prime_thumbs( array $terms ): void {
+		$ids = array();
+		foreach ( $terms as $term ) {
+			$id = $term instanceof \WP_Term ? (int) get_term_meta( $term->term_id, 'thumbnail_id', true ) : 0;
+			if ( $id > 0 ) {
+				$ids[ $id ] = $id;
+			}
+		}
+		if ( $ids && function_exists( '_prime_post_caches' ) ) {
+			_prime_post_caches( array_values( $ids ), false, true );
+		}
+	}
+
+	/**
+	 * ¿Algún perfil muestra el número de productos de cada categoría?
+	 *
+	 * @param list<array<string, mixed>> $profiles
+	 */
+	private static function shows_counts( array $profiles ): bool {
+		foreach ( $profiles as $profile ) {
+			if ( ! empty( $profile['listing']['count'] ) ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -475,6 +607,26 @@ final class Compiler {
 			);
 		}
 		return (string) wp_json_encode( $cfg, JSON_UNESCAPED_SLASHES );
+	}
+
+	/**
+	 * La misma categoría puede llegar de dos fuentes: cada submenú necesita un id propio en la página.
+	 *
+	 * @param list<array<string, mixed>> $items
+	 * @param array<string, int>         $seen
+	 * @return list<array<string, mixed>>
+	 */
+	private static function unique_ids( array $items, array &$seen ): array {
+		foreach ( $items as &$item ) {
+			$id          = (string) $item['id'];
+			$seen[ $id ] = ( $seen[ $id ] ?? 0 ) + 1;
+			if ( $seen[ $id ] > 1 ) {
+				$item['id'] = $id . '-' . $seen[ $id ];
+			}
+			$item['children'] = self::unique_ids( $item['children'] ?? array(), $seen );
+		}
+		unset( $item );
+		return $items;
 	}
 
 	/** @param list<array<string, mixed>> $items */

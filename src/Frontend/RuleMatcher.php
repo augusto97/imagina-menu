@@ -46,7 +46,8 @@ final class RuleMatcher {
 			case 'blog':
 				return is_home() || is_category() || is_tag() || is_date() || is_author() || is_singular( 'post' );
 			case 'page':
-				return is_singular() && in_array( (int) get_queried_object_id(), $ids, true );
+				// 'all': los ids y los de sus traducciones (precalculado al compilar).
+				return in_array( self::page_id(), array_map( 'intval', (array) ( $c['all'] ?? $ids ) ), true );
 			case 'post_type':
 				return '' !== $value && ( is_singular( $value ) || is_post_type_archive( $value ) || ( 'post' === $value && is_home() ) );
 			case 'term':
@@ -72,6 +73,17 @@ final class RuleMatcher {
 				return ( empty( $span[0] ) || $now >= (int) $span[0] ) && ( empty( $span[1] ) || $now < (int) $span[1] );
 		}
 		return false;
+	}
+
+	/**
+	 * Id de la página que se ve. La Tienda y la página de entradas son archivos para WordPress, pero
+	 * quien las elige en una regla piensa en ellas como páginas.
+	 */
+	public static function page_id(): int {
+		if ( is_singular() || is_home() ) {
+			return (int) get_queried_object_id();
+		}
+		return function_exists( 'is_shop' ) && is_shop() ? (int) wc_get_page_id( 'shop' ) : 0;
 	}
 
 	/**

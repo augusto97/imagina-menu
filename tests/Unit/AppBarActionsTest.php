@@ -131,8 +131,8 @@ final class AppBarActionsTest extends TestCase {
 
 		$profile = self::profile( array( array( 'action' => 'link', 'style' => 'button', 'label' => 'Cotizar', 'url' => '/c/' ) ), array( 'logo_align' => 'center' ) );
 		$css     = CssBuilder::build( $profile, $settings )['critical'];
-		$this->assertStringContainsString( '.imm-ab-row .imm-ab-cta{', $css );
-		$this->assertStringContainsString( '.imm-ab-center a.imm-ab-logo{', $css );
+		$this->assertStringContainsString( '.imm-ab-row .imm-ab-cta', $css );
+		$this->assertStringContainsString( '.imm-ab-center a.imm-ab-logo', $css );
 
 		$custom                              = $profile;
 		$custom['app_bar']['custom_colors']  = true;

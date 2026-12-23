@@ -6,6 +6,7 @@ namespace ImaginaMenu\Rest;
 defined( 'ABSPATH' ) || exit;
 
 use ImaginaMenu\Compiler\Compiler;
+use ImaginaMenu\Core\Health;
 use ImaginaMenu\Core\Plugin;
 use ImaginaMenu\Core\Transfer;
 use ImaginaMenu\Frontend\Preview;
@@ -64,6 +65,7 @@ final class Routes {
 		self::route( '/profiles/(?P<id>\d+)', 'PUT', 'save_profile', $auth, $id );
 		self::route( '/profiles/(?P<id>\d+)', 'DELETE', 'delete_profile', $auth, $id );
 		self::route( '/publish', 'POST', 'publish', $auth );
+		self::route( '/recompile', 'POST', 'recompile', $auth );
 		self::route( '/discard', 'POST', 'discard', $auth );
 		self::route( '/preview', 'POST', 'preview', $auth );
 		self::route( '/search', 'GET', 'search', $auth );
@@ -116,11 +118,14 @@ final class Routes {
 		);
 		$all_p    = array_map( array( self::class, 'out' ), $profiles->all( true ) );
 		$drafts   = 0;
+		$revs     = array(); // Huella de cada documento: al guardar se comprueba que nadie más lo cambió.
 		foreach ( $all_m as $m ) {
-			$drafts += $menus->has_draft( (int) $m['id'] ) ? 1 : 0;
+			$drafts                    += $menus->has_draft( (int) $m['id'] ) ? 1 : 0;
+			$revs[ 'menu:' . $m['id'] ] = $menus->rev( (int) $m['id'] );
 		}
 		foreach ( $all_p as $p ) {
-			$drafts += $profiles->has_draft( (int) $p['id'] ) ? 1 : 0;
+			$drafts                       += $profiles->has_draft( (int) $p['id'] ) ? 1 : 0;
+			$revs[ 'profile:' . $p['id'] ] = $profiles->rev( (int) $p['id'] );
 		}
 		$compiler = Plugin::compiler();
 		return new WP_REST_Response(
@@ -129,6 +134,7 @@ final class Routes {
 				'menus'    => $all_m,
 				'profiles' => $all_p,
 				'drafts'   => $drafts,
+				'revs'     => (object) $revs,
 				'presets'  => Presets::all(),
 				'defaults' => array(
 					'item'        => Defaults::item(),
@@ -137,6 +143,10 @@ final class Routes {
 				),
 				'compile'  => $compiler->state(),
 				'dirty'    => Compiler::is_dirty(),
+				// Cambios sin borrador (ajustes, orden, un borrado) que todavía no están en el sitio.
+				'pending'  => Compiler::is_pending(),
+				// Por qué el sitio no muestra lo último publicado: missing | css | home | version | ''.
+				'health'   => Health::issue(),
 				'env'      => Environment::info() + array( 'license' => ( new ImaginaUpdater() )->status() ) + self::env_lists(),
 			)
 		);
@@ -271,7 +281,7 @@ final class Routes {
 		);
 		$pick = null;
 		foreach ( is_array( $terms ) ? $terms : array() as $term ) {
-			if ( ! $term instanceof \WP_Term || 'uncategorized' === $term->slug ) {
+			if ( ! $term instanceof \WP_Term || SourceResolver::is_uncategorized( $term ) ) {
 				continue;
 			}
 			$pick = $pick ?? $term;
@@ -322,6 +332,7 @@ final class Routes {
 				$repo->set_order( $id, $i );
 			}
 		}
+		Compiler::mark_pending();
 		return new WP_REST_Response( array( 'profiles' => array_map( array( self::class, 'out' ), $repo->all( true ) ) ) );
 	}
 
@@ -374,9 +385,12 @@ final class Routes {
 		return true;
 	}
 
-	public static function save_settings( WP_REST_Request $request ): WP_REST_Response {
+	public static function save_settings( WP_REST_Request $request ): WP_REST_Response|WP_Error {
 		$data     = $request->get_json_params();
-		$incoming = is_array( $data['settings'] ?? null ) ? $data['settings'] : array();
+		$incoming = $data['settings'] ?? null;
+		if ( ! is_array( $incoming ) ) {
+			return self::incomplete();
+		}
 		$repo     = new SettingsRepository();
 		// Borrar todo al desinstalar y guardar el nombre de cada usuario en una cookie legible por JS
 		// son decisiones del dueño del sitio: solo con manage_options.
@@ -385,7 +399,35 @@ final class Routes {
 			$incoming['delete_on_uninstall'] = $current['delete_on_uninstall'];
 			$incoming['name_cookie']         = $current['name_cookie'];
 		}
-		return new WP_REST_Response( array( 'settings' => $repo->save( $incoming ) ) );
+		$before = $repo->get();
+		$saved  = $repo->save( $incoming );
+		if ( $saved !== $before ) {
+			Compiler::mark_pending();
+		}
+		return new WP_REST_Response( array( 'settings' => $saved ) );
+	}
+
+	/** Un guardado sin contenido (petición cortada, otra versión del admin) nunca vacía lo que había. */
+	private static function incomplete(): WP_Error {
+		return new WP_Error( 'imm_incomplete', __( 'La petición llegó incompleta y no se guardó. Recarga la página e inténtalo de nuevo.', 'imagina-menu' ), array( 'status' => 400 ) );
+	}
+
+	/**
+	 * Otra persona (u otra pestaña) guardó después de que esta cargó el documento. Se devuelve el
+	 * actual para que el admin deje elegir: ninguna de las dos versiones se pierde en silencio.
+	 *
+	 * @param array<string, mixed>|null $doc
+	 */
+	private static function conflict( ?array $doc, string $rev ): WP_Error {
+		return new WP_Error(
+			'imm_conflict',
+			__( 'Alguien más cambió esto mientras lo editabas.', 'imagina-menu' ),
+			array(
+				'status' => 409,
+				'doc'    => $doc,
+				'rev'    => $rev,
+			)
+		);
 	}
 
 	// ── Menús ───────────────────────────────────────────────────────────────────────────────────
@@ -413,7 +455,7 @@ final class Routes {
 		if ( ! $id ) {
 			return new WP_Error( 'imm_create_failed', __( 'No se pudo crear el menú.', 'imagina-menu' ), array( 'status' => 500 ) );
 		}
-		return new WP_REST_Response( array( 'menu' => $repo->get( $id, true ) ), 201 );
+		return new WP_REST_Response( array( 'menu' => $repo->get( $id, true ), 'rev' => $repo->rev( $id ) ), 201 );
 	}
 
 	/**
@@ -483,10 +525,34 @@ final class Routes {
 		$id   = (int) $request['id'];
 		$data = $request->get_json_params();
 		$repo = new MenuRepository();
-		if ( ! $repo->save_draft( $id, is_array( $data['menu'] ?? null ) ? $data['menu'] : array() ) ) {
+		if ( ! is_array( $data['menu'] ?? null ) ) {
+			return self::incomplete();
+		}
+		$rev = $repo->rev( $id );
+		if ( '' !== $rev && '' !== (string) ( $data['rev'] ?? '' ) && $rev !== $data['rev'] ) {
+			return self::conflict( $repo->get( $id, true ), $rev );
+		}
+		if ( ! $repo->save_draft( $id, $data['menu'] ) ) {
 			return new WP_Error( 'imm_not_found', __( 'El menú no existe.', 'imagina-menu' ), array( 'status' => 404 ) );
 		}
-		return new WP_REST_Response( array( 'menu' => $repo->get( $id, true ) ) );
+		$menu = $repo->get( $id, true );
+		return new WP_REST_Response(
+			array(
+				'menu'    => $menu,
+				'rev'     => $repo->rev( $id ),
+				// Ítems que no caben (más de 6 niveles o de 1.500 ítems): el admin avisa, no se pierden callados.
+				'dropped' => max( 0, self::count_items( $data['menu']['items'] ?? array() ) - self::count_items( $menu['items'] ?? array() ) ),
+			)
+		);
+	}
+
+	/** @param mixed $items */
+	private static function count_items( $items, int $depth = 0 ): int {
+		$n = 0;
+		foreach ( is_array( $items ) && $depth < 30 ? $items : array() as $item ) {
+			$n += is_array( $item ) ? 1 + self::count_items( $item['children'] ?? array(), $depth + 1 ) : 0;
+		}
+		return $n;
 	}
 
 	public static function duplicate_menu( WP_REST_Request $request ): WP_REST_Response|WP_Error {
@@ -498,43 +564,60 @@ final class Routes {
 		/* translators: %s: nombre del menú */
 		$menu['title'] = sprintf( __( '%s (copia)', 'imagina-menu' ), $menu['title'] );
 		$id            = $repo->create( $menu );
-		return new WP_REST_Response( array( 'menu' => $repo->get( $id, true ) ), 201 );
+		if ( ! $id ) {
+			return new WP_Error( 'imm_create_failed', __( 'No se pudo crear el menú.', 'imagina-menu' ), array( 'status' => 500 ) );
+		}
+		return new WP_REST_Response( array( 'menu' => $repo->get( $id, true ), 'rev' => $repo->rev( $id ) ), 201 );
 	}
 
 	public static function delete_menu( WP_REST_Request $request ): WP_REST_Response|WP_Error {
-		$id = (int) $request['id'];
-		foreach ( ( new ProfileRepository() )->all( true ) as $profile ) {
-			if ( (int) $profile['drawer']['menu_id'] === $id ) {
+		$id   = (int) $request['id'];
+		$repo = new ProfileRepository();
+		// En el borrador y en lo publicado (que es lo que ven los visitantes), y en cualquier idioma.
+		foreach ( array_merge( $repo->all( true ), $repo->all() ) as $profile ) {
+			if ( in_array( $id, array_map( 'intval', array_merge( array( $profile['drawer']['menu_id'] ), array_values( (array) $profile['drawer']['menu_by_lang'] ) ) ), true ) ) {
 				/* translators: %s: perfil */
-				return new WP_Error( 'imm_in_use', sprintf( __( 'El perfil «%s» usa este menú. Cámbialo antes de eliminarlo.', 'imagina-menu' ), $profile['title'] ), array( 'status' => 409 ) );
+				return new WP_Error( 'imm_in_use', sprintf( __( 'El perfil «%s» usa este menú (o lo usa la versión publicada). Cámbialo y publica antes de eliminarlo.', 'imagina-menu' ), $profile['title'] ), array( 'status' => 409 ) );
 			}
 		}
 		( new MenuRepository() )->delete( $id );
+		Compiler::mark_pending();
 		return new WP_REST_Response( array( 'deleted' => true ) );
 	}
 
 	// ── Perfiles ────────────────────────────────────────────────────────────────────────────────
 
-	public static function create_profile( WP_REST_Request $request ): WP_REST_Response {
+	public static function create_profile( WP_REST_Request $request ): WP_REST_Response|WP_Error {
 		$data                  = $request->get_json_params();
 		$profile               = Defaults::profile();
 		$profile['title']      = Normalizer::text( $data['title'] ?? '', 80 ) ?: __( 'Perfil nuevo', 'imagina-menu' );
 		$profile['is_default'] = false;
 		$repo                  = new ProfileRepository();
 		$id                    = $repo->create( $profile + array( 'menu_order' => count( $repo->all() ) ) );
-		return new WP_REST_Response( array( 'profile' => self::out( $repo->get( $id, true ) ) ), 201 );
+		if ( ! $id ) {
+			return new WP_Error( 'imm_create_failed', __( 'No se pudo crear el perfil.', 'imagina-menu' ), array( 'status' => 500 ) );
+		}
+		Compiler::mark_pending();
+		return new WP_REST_Response( array( 'profile' => self::out( $repo->get( $id, true ) ), 'rev' => $repo->rev( $id ) ), 201 );
 	}
 
 	public static function save_profile( WP_REST_Request $request ): WP_REST_Response|WP_Error {
 		$id   = (int) $request['id'];
 		$data = $request->get_json_params();
 		$repo = new ProfileRepository();
-		$doc  = is_array( $data['profile'] ?? null ) ? $data['profile'] : array();
-		$doc  = self::guard_css( $doc, $repo->get( $id, true ) );
+		$doc  = $data['profile'] ?? null;
+		if ( ! is_array( $doc ) ) {
+			return self::incomplete();
+		}
+		$rev = $repo->rev( $id );
+		if ( '' !== $rev && '' !== (string) ( $data['rev'] ?? '' ) && $rev !== $data['rev'] ) {
+			return self::conflict( self::out( $repo->get( $id, true ) ), $rev );
+		}
+		$doc = self::guard_css( $doc, $repo->get( $id, true ) );
 		if ( ! $repo->save_draft( $id, $doc ) ) {
 			return new WP_Error( 'imm_not_found', __( 'El perfil no existe.', 'imagina-menu' ), array( 'status' => 404 ) );
 		}
-		return new WP_REST_Response( array( 'profile' => self::out( $repo->get( $id, true ) ) ) );
+		return new WP_REST_Response( array( 'profile' => self::out( $repo->get( $id, true ) ), 'rev' => $repo->rev( $id ) ) );
 	}
 
 	/**
@@ -571,14 +654,33 @@ final class Routes {
 			return new WP_Error( 'imm_last_profile', __( 'Debe quedar al menos un perfil.', 'imagina-menu' ), array( 'status' => 409 ) );
 		}
 		$repo->delete( (int) $request['id'] );
+		Compiler::mark_pending();
 		return new WP_REST_Response( array( 'deleted' => true ) );
 	}
 
 	// ── Publicar, descartar, vista previa ───────────────────────────────────────────────────────
 
 	public static function publish(): WP_REST_Response {
-		$state = Transfer::publish();
-		return new WP_REST_Response( array( 'compile' => $state ), $state['ok'] ? 200 : 500 );
+		return self::compiled( Transfer::publish() );
+	}
+
+	/** Vuelve a generar los archivos de lo ya publicado (sin tocar los borradores). */
+	public static function recompile(): WP_REST_Response {
+		return self::compiled( Plugin::compiler()->publish() );
+	}
+
+	/** @param array<string, mixed> $state */
+	private static function compiled( array $state ): WP_REST_Response {
+		$ok = ! empty( $state['ok'] );
+		return new WP_REST_Response(
+			array(
+				'compile' => $state,
+				'pending' => Compiler::is_pending(),
+				'health'  => Health::issue(),
+				'message' => $ok ? '' : (string) ( $state['error'] ?? __( 'No se pudo publicar.', 'imagina-menu' ) ),
+			),
+			$ok ? 200 : 500
+		);
 	}
 
 	public static function discard(): WP_REST_Response {
@@ -596,8 +698,13 @@ final class Routes {
 	public static function preview( WP_REST_Request $request ): WP_REST_Response {
 		$data = $request->get_json_params();
 		$path = is_string( $data['path'] ?? null ) ? $data['path'] : '/';
-		$base = SourceResolver::absolute( '/' . ltrim( wp_parse_url( $path, PHP_URL_PATH ) ?: '/', '/' ) );
-		return new WP_REST_Response( array( 'url' => Preview::url( get_current_user_id(), $base ) ) );
+		$path = '/' . ltrim( wp_parse_url( $path, PHP_URL_PATH ) ?: '/', '/' );
+		// WordPress en una subcarpeta (/tienda): la ruta ya la trae y home_url() la vuelve a poner.
+		$sub = rtrim( (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ), '/' );
+		if ( '' !== $sub && str_starts_with( $path . '/', $sub . '/' ) ) {
+			$path = '/' . ltrim( substr( $path, strlen( $sub ) ), '/' );
+		}
+		return new WP_REST_Response( array( 'url' => Preview::url( get_current_user_id(), SourceResolver::absolute( $path ), absint( $data['profile'] ?? 0 ) ) ) );
 	}
 
 	// ── Búsqueda de objetos para enlazar ────────────────────────────────────────────────────────

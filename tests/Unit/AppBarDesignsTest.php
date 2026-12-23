@@ -85,7 +85,7 @@ final class AppBarDesignsTest extends TestCase {
 
 	public function test_search_keeps_a_margin_when_scrolling_down(): void {
 		$css = self::dist( 'appbar.css' );
-		$this->assertStringContainsString( '.imm-ab-keep.imm-hidden{transform:translateY(-44px)}', $css, 'Quedan 8 px de barra sobre el campo' );
+		$this->assertStringContainsString( '.imm-ab-keep.imm-hidden{visibility:visible;transform:translateY(-44px)}', $css, 'Quedan 8 px de barra sobre el campo' );
 		$this->assertStringContainsString( '.imm-ab-keep.imm-hidden .imm-ab-row{visibility:hidden}', $css, 'La fila no asoma bajo la barra de estado' );
 		$this->assertStringContainsString( 'imm-ab-keep', self::bar( self::profile() ) );
 	}

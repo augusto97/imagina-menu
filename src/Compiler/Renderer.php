@@ -5,6 +5,7 @@ namespace ImaginaMenu\Compiler;
 
 use ImaginaMenu\Core\Schedule;
 use ImaginaMenu\Integrations\SmartSearch;
+use ImaginaMenu\Sources\SourceResolver;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -304,7 +305,9 @@ final class Renderer {
 		$t     = $this->profile['trigger'];
 		$label = '' !== $t['label'] ? $t['label'] : $this->s( 'Menú' );
 		$class = 'imm-fab imm-fab--' . $t['position'] . ( '' !== $t['label'] ? ' imm-fab--label' : '' ) . ( $t['hide_on_scroll'] ? ' imm-hide-scroll' : '' ) . $extra;
-		return '<button type="button" class="' . esc_attr( $class ) . '" popovertarget="imm-drawer" aria-controls="imm-drawer" aria-expanded="false" aria-label="' . esc_attr( $this->s( 'Abrir menú' ) ) . '" data-imm-open' . ( $fallback ? ' data-imm-fallback hidden' : '' ) . '>'
+		// Con texto a la vista, ese es su nombre (WCAG 2.5.3: quien usa la voz dice lo que lee).
+		$name = '' === $t['label'] ? ' aria-label="' . esc_attr( $this->s( 'Abrir menú' ) ) . '"' : '';
+		return '<button type="button" class="' . esc_attr( $class ) . '" popovertarget="imm-drawer" aria-controls="imm-drawer" aria-expanded="false"' . $name . ' data-imm-open' . ( $fallback ? ' data-imm-fallback hidden' : '' ) . '>'
 			. $this->icons->use( $t['icon'] )
 			. ( '' !== $t['label'] ? '<span>' . esc_html( $label ) . '</span>' : '' )
 			. '</button>';
@@ -438,7 +441,7 @@ final class Renderer {
 		$d    = $this->profile['drawer'];
 		$html = '';
 		if ( $d['cta']['enabled'] && '' !== $d['cta']['label'] && '' !== $d['cta']['url'] ) {
-			$html .= '<a class="imm-cta" href="' . esc_url( $d['cta']['url'] ) . '">' . esc_html( $d['cta']['label'] ) . '</a>';
+			$html .= '<a class="imm-cta" href="' . esc_url( SourceResolver::absolute( $d['cta']['url'] ) ) . '">' . esc_html( $d['cta']['label'] ) . '</a>';
 		}
 		if ( $d['whatsapp']['enabled'] && '' !== $d['whatsapp']['number'] ) {
 			$html .= '<a class="imm-wa" href="' . esc_url( self::whatsapp_url( $d['whatsapp']['number'], $d['whatsapp']['message'] ) ) . '" target="_blank" rel="noopener"' . $this->hours_attr( $d['whatsapp']['hours'] ) . '>'
@@ -447,7 +450,7 @@ final class Renderer {
 		if ( $d['footer_links'] ) {
 			$html .= '<ul class="imm-links" role="list">';
 			foreach ( $d['footer_links'] as $link ) {
-				$html .= '<li><a href="' . esc_url( \ImaginaMenu\Sources\SourceResolver::absolute( $link['url'] ) ) . '">' . $this->icons->use( $link['icon'] ) . '<span>' . esc_html( $link['label'] ) . '</span></a></li>';
+				$html .= '<li><a href="' . esc_url( SourceResolver::absolute( $link['url'] ) ) . '">' . $this->icons->use( $link['icon'] ) . '<span>' . esc_html( $link['label'] ) . '</span></a></li>';
 			}
 			$html .= '</ul>';
 		}
@@ -499,7 +502,7 @@ final class Renderer {
 		$html = '<section class="imm-banners' . ( count( $list ) > 1 ? ' imm-bn-many' : '' ) . '" aria-label="' . esc_attr( $this->s( 'Promociones' ) ) . '"><ul class="imm-bn-track" role="list">';
 		foreach ( $list as $b ) {
 			$img = '<img src="' . esc_url( $b['image']['url'] ) . '" alt="' . esc_attr( $b['alt'] ) . '" loading="lazy" decoding="async">';
-			$html .= '<li>' . ( '' !== $b['url'] ? '<a class="imm-bn" href="' . esc_url( $b['url'] ) . '">' . $img . '</a>' : '<span class="imm-bn">' . $img . '</span>' ) . '</li>';
+			$html .= '<li>' . ( '' !== $b['url'] ? '<a class="imm-bn" href="' . esc_url( SourceResolver::absolute( $b['url'] ) ) . '">' . $img . '</a>' : '<span class="imm-bn">' . $img . '</span>' ) . '</li>';
 		}
 		return $html . '</ul></section>';
 	}
@@ -596,6 +599,9 @@ final class Renderer {
 			$badge    = '' !== $item['badge']['text'] ? '<span class="imm-badge imm-badge--' . esc_attr( $item['badge']['style'] ) . '">' . esc_html( $item['badge']['text'] ) . '</span>' : '';
 			$hl       = $item['highlight'] ? ' imm-hl' : '';
 			if ( ! $children ) {
+				if ( '' === $item['url'] ) {
+					continue; // Sin destino ni subcategorías (p. ej. la página se borró): no hay nada que abrir.
+				}
 				$rail .= '<li><a class="imm-tp-tab' . $hl . '" href="' . esc_url( $item['url'] ) . '"' . $this->link_attrs( $item ) . '>' . $icon . $label . $badge . '</a></li>';
 				continue;
 			}
@@ -665,6 +671,9 @@ final class Renderer {
 	private function tiles( array $items ): string {
 		$html = '<ul class="imm-tp-grid" role="list">';
 		foreach ( $items as $item ) {
+			if ( '' === $item['url'] ) {
+				continue;
+			}
 			if ( '' !== $item['image']['url'] ) {
 				$media = '<img class="imm-tp-img" data-src="' . esc_url( $item['image']['url'] ) . '" alt="" width="64" height="64" decoding="async">';
 			} elseif ( '' !== $item['icon'] ) {
@@ -834,9 +843,11 @@ final class Renderer {
 		if ( '' === $icon && ! $button ) {
 			$icon = $this->icons->inline( self::AB_ICONS[ $type ] ?? 'star' );
 		}
-		$badge = 'cart' === $type || 'wishlist' === $type ? '<span class="imm-badge imm-bb-badge" data-imm-count="' . $type . '" hidden></span>' : '';
-		$attrs = ' class="imm-ab-btn' . ( $button ? ' imm-ab-cta' : '' ) . '"' . ( $button ? '' : ' aria-label="' . esc_attr( $label ) . '"' );
-		$inner = $icon . ( $button ? '<span>' . esc_html( $label ) . '</span>' : '' ) . $badge;
+		$count = 'cart' === $type || 'wishlist' === $type;
+		$badge = $count ? '<span class="imm-badge imm-bb-badge" data-imm-count="' . $type . '" hidden></span>' : '';
+		// Con contador, el nombre va como texto oculto: un aria-label taparía el número.
+		$attrs = ' class="imm-ab-btn' . ( $button ? ' imm-ab-cta' : '' ) . '"' . ( $button || $count ? '' : ' aria-label="' . esc_attr( $label ) . '"' );
+		$inner = $icon . ( $button ? '<span>' . esc_html( $label ) . '</span>' : ( $count ? self::sr( $label ) : '' ) ) . $badge;
 		$url   = (string) $action['url'];
 		$extra = '';
 		switch ( $type ) {
@@ -849,16 +860,16 @@ final class Renderer {
 				$url = (string) ( $this->site['cart_url'] ?? '' );
 				break;
 			case 'wishlist':
-				$url = '' !== $url ? \ImaginaMenu\Sources\SourceResolver::absolute( $url ) : (string) ( $this->site['wishlist_url'] ?? '' );
+				$url = '' !== $url ? SourceResolver::absolute( $url ) : (string) ( $this->site['wishlist_url'] ?? '' );
 				break;
 			case 'whatsapp':
-				$url   = '' !== $url ? self::whatsapp_url( $url, '' ) : '';
+				$url   = $this->whatsapp_link( $url );
 				$extra = ' target="_blank" rel="noopener"';
 				break;
 			case 'phone':
 				return '' !== $url ? '<a' . $attrs . ' href="' . esc_url( 'tel:' . $url, array( 'tel' ) ) . '">' . $inner . '</a>' : '';
 			default:
-				$url = '' !== $url ? \ImaginaMenu\Sources\SourceResolver::absolute( $url ) : '';
+				$url = '' !== $url ? SourceResolver::absolute( $url ) : '';
 		}
 		return '' !== $url ? '<a' . $attrs . ' href="' . esc_url( $url ) . '"' . $extra . '>' . $inner . '</a>' : '';
 	}
@@ -911,7 +922,7 @@ final class Renderer {
 	}
 
 	private function buy_icon( string $icon, string $wa ): string {
-		$a = static fn( string $href, string $label, string $svg, string $extra = '' ) => '<a class="imm-buy-ic" href="' . esc_url( $href ) . '" aria-label="' . esc_attr( $label ) . '"' . $extra . '>' . $svg . '</a>';
+		$a = static fn( string $href, string $label, string $svg, string $extra = '' ) => '<a class="imm-buy-ic" href="' . esc_url( $href ) . '"' . $extra . '>' . self::sr( $label ) . $svg . '</a>';
 		switch ( $icon ) {
 			case 'whatsapp':
 				return '' !== $wa ? $a( $wa, 'WhatsApp', $this->icons->use( 'si-whatsapp' ), ' target="_blank" rel="noopener"' ) : '';
@@ -945,7 +956,7 @@ final class Renderer {
 		if ( $p['share'] ) {
 			$html .= $btn( 'button', ' type="button" data-imm-share hidden aria-label="' . esc_attr( $this->s( 'Compartir' ) ) . '"', $this->icons->inline( 'share-2' ) );
 		}
-		$html .= $btn( 'a', ' href="' . esc_url( (string) $this->site['cart_url'] ) . '" aria-label="' . esc_attr( $this->s( 'Carrito' ) ) . '"', $this->icons->inline( 'shopping-cart' ) . '<span class="imm-badge imm-bb-badge" data-imm-count="cart" hidden></span>' );
+		$html .= $btn( 'a', ' href="' . esc_url( (string) $this->site['cart_url'] ) . '"', self::sr( $this->s( 'Carrito' ) ) . $this->icons->inline( 'shopping-cart' ) . '<span class="imm-badge imm-bb-badge" data-imm-count="cart" hidden></span>' );
 		if ( $this->profile['drawer']['enabled'] ) {
 			$html .= $btn( 'button', ' type="button" popovertarget="imm-drawer" aria-controls="imm-drawer" aria-expanded="false" aria-label="' . esc_attr( $this->s( 'Abrir menú' ) ) . '" data-imm-open', $this->icons->inline( $this->profile['trigger']['icon'] ) );
 		}
@@ -1062,18 +1073,18 @@ final class Renderer {
 				break;
 			case 'wishlist':
 				// Página de favoritos de YITH o TI Wishlist; si se escribió un enlace, manda ese.
-				$url = '' !== (string) $item['url'] ? \ImaginaMenu\Sources\SourceResolver::absolute( (string) $item['url'] ) : (string) ( $this->site['wishlist_url'] ?? '' );
+				$url = '' !== (string) $item['url'] ? SourceResolver::absolute( (string) $item['url'] ) : (string) ( $this->site['wishlist_url'] ?? '' );
 				if ( '' === $url ) {
 					return ''; // Sin plugin de favoritos (o sin su página): el ítem no se muestra.
 				}
 				break;
 			case 'whatsapp':
-				$url = self::whatsapp_url( (string) $item['url'], '' );
-				return '<a' . $attrs . ' href="' . esc_url( $url ) . '" target="_blank" rel="noopener">' . $inner . '</a>';
+				$url = $this->whatsapp_link( (string) $item['url'] );
+				return '' === $url ? '' : '<a' . $attrs . ' href="' . esc_url( $url ) . '" target="_blank" rel="noopener">' . $inner . '</a>';
 			case 'phone':
-				return '<a' . $attrs . ' href="' . esc_url( 'tel:' . $item['url'], array( 'tel' ) ) . '">' . $inner . '</a>';
+				return '' === (string) $item['url'] ? '' : '<a' . $attrs . ' href="' . esc_url( 'tel:' . $item['url'], array( 'tel' ) ) . '">' . $inner . '</a>';
 			default:
-				$url = \ImaginaMenu\Sources\SourceResolver::absolute( (string) $item['url'] );
+				$url = SourceResolver::absolute( (string) $item['url'] );
 		}
 		if ( '' === $url ) {
 			$url = $this->site['home_url'];
@@ -1095,10 +1106,21 @@ final class Renderer {
 		return '';
 	}
 
+	/** Enlace a un número de WhatsApp; vacío, el del panel. Sin ninguno, sin botón. */
+	private function whatsapp_link( string $number ): string {
+		$number = '' !== $number ? $number : (string) $this->profile['drawer']['whatsapp']['number'];
+		return '' !== $number ? self::whatsapp_url( $number, '' ) : '';
+	}
+
 	public static function whatsapp_url( string $number, string $message ): string {
 		$number = preg_replace( '/[^0-9]/', '', $number ) ?? '';
 		$url    = 'https://wa.me/' . $number;
 		return '' !== $message ? $url . '?text=' . rawurlencode( $message ) : $url;
+	}
+
+	/** Texto solo para lectores de pantalla. */
+	private static function sr( string $text ): string {
+		return '<span class="imm-sr">' . esc_html( $text ) . '</span> ';
 	}
 
 	/** @param array<string, string> $attrs */

@@ -203,7 +203,7 @@ final class Defaults {
 				'custom_colors' => false,
 				'colors'        => array(
 					'add_bg' => '#f97316', // botón principal
-					'add_fg' => '#ffffff',
+					'add_fg' => '#18181b',
 					'buy_bg' => '#111827', // segundo botón
 					'buy_fg' => '#ffffff',
 				),

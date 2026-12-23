@@ -8,6 +8,7 @@ defined( 'ABSPATH' ) || exit;
 use ImaginaMenu\Compiler\Compiler;
 use ImaginaMenu\Compiler\Renderer;
 use ImaginaMenu\Compiler\Storage;
+use ImaginaMenu\Core\Health;
 use ImaginaMenu\Core\Plugin;
 use ImaginaMenu\Integrations\Languages;
 use ImaginaMenu\Integrations\SmartSearch;
@@ -43,7 +44,13 @@ final class Frontend {
 	private static bool $appbar_done = false;
 
 	public static function boot(): void {
-		if ( is_admin() || ( defined( 'IMM_DISABLE' ) && IMM_DISABLE ) ) {
+		if ( is_admin() ) {
+			return;
+		}
+		if ( defined( 'IMM_DISABLE' ) && IMM_DISABLE ) {
+			foreach ( array( 'imagina_menu_toggle', 'imagina_menu_subcats', 'imagina_menu_categories' ) as $tag ) {
+				add_shortcode( $tag, '__return_empty_string' ); // Que no se lea «[imagina_menu_toggle]» en la página.
+			}
 			return;
 		}
 		add_action( 'template_redirect', array( self::class, 'select' ), 1 );
@@ -102,20 +109,33 @@ final class Frontend {
 		// phpcs:enable
 
 		$config = self::config();
+		if ( null === $config && ! self::$preview ) {
+			// Los archivos compilados no están (copia de solo la base de datos, limpieza del hosting): se
+			// rehacen en esta visita, o el sitio se queda sin menú. Si falla, no se insiste en 10 minutos.
+			$config       = Health::repair();
+			self::$config = $config;
+		}
 		if ( ! $config || ! $config['profiles'] ) {
 			return;
+		}
+		// Sitio mudado de dominio: los enlaces compilados pasan al actual.
+		if ( isset( $config['home'] ) && Health::origin() !== $config['home'] ) {
+			$config       = Health::rebase( $config, $config['home'], Health::origin() );
+			self::$config = $config;
 		}
 		// Exclusiones: nada del menú en esta página (ni HTML, ni CSS, ni JS).
 		if ( self::excluded( (array) ( $config['settings']['exclude'] ?? array() ) ) ) {
 			return;
 		}
 		// Tras actualizar el plugin, la recompilación va a WP-Cron (nunca en la visita).
-		if ( IMM_VERSION !== ( $config['version'] ?? '' ) && ! self::$preview && ! wp_next_scheduled( 'imm_upgrade' ) ) {
+		if ( IMM_VERSION !== ( $config['version'] ?? '' ) && ! self::$preview && ! wp_next_scheduled( 'imm_upgrade' ) && ! Health::waiting() ) {
 			wp_schedule_single_event( time(), 'imm_upgrade' );
 		}
 		$profile = null;
+		// Vista previa del constructor: el perfil que se está editando, aunque aquí no le toque salir.
+		$forced = self::$preview && isset( $_GET['imm_profile'] ) ? absint( $_GET['imm_profile'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- solo con el token firmado de la vista previa.
 		foreach ( $config['profiles'] as $candidate ) {
-			if ( RuleMatcher::matches( $candidate['rules'] ?? array() ) ) {
+			if ( $forced > 0 ? $forced === (int) $candidate['id'] : empty( $candidate['off'] ) && RuleMatcher::matches( $candidate['rules'] ?? array() ) ) {
 				$profile = $candidate;
 				break;
 			}
@@ -196,10 +216,7 @@ final class Frontend {
 			return true;
 		}
 		// phpcs:enable
-		$id = is_singular() || is_home() ? (int) get_queried_object_id() : 0;
-		if ( ! $id && function_exists( 'is_shop' ) && is_shop() ) {
-			$id = (int) wc_get_page_id( 'shop' );
-		}
+		$id = RuleMatcher::page_id();
 		if ( $id > 0 && isset( $ex['ids'][ $id ] ) ) {
 			return true;
 		}
@@ -448,18 +465,23 @@ final class Frontend {
 	private static function page_context(): array {
 		$id = (int) get_queried_object_id();
 		if ( is_singular() && $id ) {
-			return array( wp_strip_all_tags( get_the_title( $id ) ), (string) get_permalink( $id ) );
+			return array( self::plain( get_the_title( $id ) ), (string) get_permalink( $id ) );
 		}
 		$object = get_queried_object();
 		if ( $object instanceof \WP_Term ) {
 			$link = get_term_link( $object );
-			return array( $object->name, is_string( $link ) ? $link : home_url( '/' ) );
+			return array( self::plain( $object->name ), is_string( $link ) ? $link : home_url( '/' ) );
 		}
 		// Ruta pedida sobre el dominio del sitio (nunca la cabecera Host, que la pone el cliente).
 		$uri  = isset( $_SERVER['REQUEST_URI'] ) ? (string) wp_unslash( $_SERVER['REQUEST_URI'] ) : '/'; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- se escapa abajo.
 		$home = (array) wp_parse_url( home_url() );
 		$base = ( $home['scheme'] ?? 'https' ) . '://' . ( $home['host'] ?? '' ) . ( isset( $home['port'] ) ? ':' . $home['port'] : '' );
-		return array( wp_strip_all_tags( (string) get_bloginfo( 'name' ) ), esc_url_raw( $base . (string) strtok( $uri, '?#' ) ) );
+		return array( self::plain( (string) get_bloginfo( 'name' ) ), esc_url_raw( $base . (string) strtok( $uri, '?#' ) ) );
+	}
+
+	/** Texto para un mensaje: sin etiquetas y con «–» o «&» en lugar de «&#8211;» o «&amp;». */
+	private static function plain( string $text ): string {
+		return html_entity_decode( wp_strip_all_tags( $text ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 	}
 
 	/**

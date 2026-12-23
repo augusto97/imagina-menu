@@ -37,6 +37,7 @@ final class Plugin {
 		add_action( 'init', array( self::class, 'init' ) );
 		add_action( 'rest_api_init', array( Routes::class, 'register' ) );
 		add_action( 'imm_recompile', array( self::class, 'recompile' ) );
+		add_action( Compiler::DAILY, array( self::class, 'daily' ) );
 		add_action( 'imm_upgrade', array( Installer::class, 'maybe_upgrade' ) );
 
 		// Los menús y perfiles solo se escriben desde la API del plugin: nunca por XML-RPC.
@@ -127,5 +128,10 @@ final class Plugin {
 		if ( Compiler::is_dirty() ) {
 			self::compiler()->publish();
 		}
+	}
+
+	/** Una vez al día: si nada cambió no escribe nada ni vacía la caché. */
+	public static function daily(): void {
+		self::compiler()->publish();
 	}
 }

@@ -21,8 +21,13 @@ final class Storage {
 
 	public const POINTER_OPTION = 'imm_config';
 
+	/** Días que se conserva un CSS reemplazado: lo siguen pidiendo las páginas en caché. */
+	private const KEEP_CSS = 30 * DAY_IN_SECONDS;
+
+	/** En multisitio cada sitio tiene su carpeta: publicar en uno no toca la configuración de otro. */
 	public static function config_dir(): string {
-		return WP_CONTENT_DIR . '/imagina-menu';
+		$dir = WP_CONTENT_DIR . '/imagina-menu';
+		return is_multisite() && ! is_main_site() ? $dir . '/site-' . get_current_blog_id() : $dir;
 	}
 
 	/** Archivo de configuración vigente (o el de versiones anteriores si aún no hay puntero). */
@@ -73,8 +78,12 @@ final class Storage {
 		$hash = substr( md5( (string) wp_json_encode( $config ) ), 0, 12 );
 		$file = $dir . '/config-' . $hash . '.php';
 		$code = "<?php\n// Generado por Imagina Menu. No editar: se reescribe al publicar.\nif ( ! defined( 'ABSPATH' ) ) { exit; }\nreturn " . var_export( $config, true ) . ";\n"; // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_var_export
-		if ( ! is_file( $file ) && ! self::atomic_write( $file, $code ) ) {
+		// Se escribe aunque exista: puede haber quedado dañado (disco lleno, copia a medias).
+		if ( ! self::atomic_write( $file, $code ) ) {
 			return false;
+		}
+		if ( function_exists( 'opcache_invalidate' ) ) {
+			@opcache_invalidate( $file, true ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- puede estar restringida (opcache.restrict_api).
 		}
 		$previous = get_option( self::POINTER_OPTION );
 		update_option( self::POINTER_OPTION, $hash, true );
@@ -104,16 +113,22 @@ final class Storage {
 	}
 
 	/**
-	 * Borra CSS antiguos que ya no se usan. Se conservan 7 días: las páginas en caché pueden
-	 * seguir apuntando a la versión anterior.
+	 * Borra CSS antiguos que ya no se usan. Se conservan 30 días desde que se reemplazan: las
+	 * páginas en caché (LiteSpeed, Cloudflare) pueden seguir apuntando a la versión anterior.
 	 *
-	 * @param list<string> $keep URLs en uso.
+	 * @param list<string> $keep     URLs en uso.
+	 * @param list<string> $replaced URLs que se usaban hasta ahora: su plazo empieza hoy.
 	 */
-	public static function cleanup( array $keep ): void {
+	public static function cleanup( array $keep, array $replaced = array() ): void {
 		$pub   = self::public_dir();
 		$names = array_map( 'basename', $keep );
+		foreach ( array_diff( array_map( 'basename', $replaced ), $names ) as $name ) {
+			if ( is_file( $pub['dir'] . '/' . $name ) ) {
+				@touch( $pub['dir'] . '/' . $name ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_system_operations_touch
+			}
+		}
 		foreach ( (array) glob( $pub['dir'] . '/imm-*.css' ) as $file ) {
-			if ( is_string( $file ) && ! in_array( basename( $file ), $names, true ) && filemtime( $file ) < time() - 7 * DAY_IN_SECONDS ) {
+			if ( is_string( $file ) && ! in_array( basename( $file ), $names, true ) && filemtime( $file ) < time() - self::KEEP_CSS ) {
 				wp_delete_file( $file );
 			}
 		}
@@ -128,7 +143,8 @@ final class Storage {
 	/** Desinstalación: borra las dos carpetas del plugin con todo su contenido. */
 	public static function delete_all(): void {
 		foreach ( array( self::config_dir(), self::public_dir()['dir'] ) as $dir ) {
-			if ( ! is_dir( $dir ) || basename( $dir ) !== 'imagina-menu' ) {
+			// imagina-menu, imagina-menu/site-3 (multisitio) o uploads/sites/3/imagina-menu.
+			if ( ! is_dir( $dir ) || ! preg_match( '#/imagina-menu(/site-\d+)?$#', $dir ) ) {
 				continue;
 			}
 			foreach ( (array) scandir( $dir ) as $name ) {

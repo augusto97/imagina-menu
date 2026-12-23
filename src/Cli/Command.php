@@ -161,6 +161,10 @@ final class Command {
 		if ( empty( $state['ok'] ) ) {
 			\WP_CLI::error( (string) ( $state['error'] ?? 'La compilación falló.' ) );
 		}
+		if ( ! empty( $state['queued'] ) ) {
+			\WP_CLI::success( 'Otra compilación está en curso: esta se hará en segundo plano en menos de un minuto.' );
+			return;
+		}
 		$purged = (array) ( $state['purged'] ?? array() );
 		\WP_CLI::success( sprintf( 'Compilado (hash %s)%s%s.', $state['hash'] ?? '—', ! empty( $state['unchanged'] ) ? ', sin cambios' : '', $purged ? '; caché vaciada: ' . implode( ', ', $purged ) : '' ) );
 	}
