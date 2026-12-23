@@ -507,7 +507,8 @@ final class Frontend {
 				return str_replace( $attr, $attr . ' aria-current="page"', $html );
 			}
 		}
-		return $html;
+		// Esta página no está en el menú: el JS no tiene que buscarla entre cientos de enlaces al abrir.
+		return str_replace( ' data-active="1"', '', $html );
 	}
 
 	public static function is_preview(): bool {

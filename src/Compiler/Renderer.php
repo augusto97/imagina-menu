@@ -740,7 +740,17 @@ final class Renderer {
 			$out .= ' rel="' . esc_attr( implode( ' ', array_unique( explode( ' ', $rel ) ) ) ) . '"';
 		}
 		$this->labels[ (string) $item['id'] ] = (string) $item['label'];
-		return $out . ' data-imm-id="' . esc_attr( $item['id'] ) . '"';
+		return $out . $this->track_attr( $item );
+	}
+
+	/**
+	 * Identificador del enlace para contar sus clics. Sin analítica no se imprime: en un catálogo de
+	 * 1.500 categorías es la cuarta parte del peso del panel (los números no se comprimen).
+	 *
+	 * @param array<string, mixed> $item
+	 */
+	private function track_attr( array $item ): string {
+		return empty( $this->site['track'] ) ? '' : ' data-imm-id="' . esc_attr( $item['id'] ) . '"';
 	}
 
 	// ── Buscador ────────────────────────────────────────────────────────────────────────────────
@@ -1045,7 +1055,7 @@ final class Renderer {
 	/** @param array<string, mixed> $item */
 	private function bottom_item( array $item ): string {
 		$inner = '<span class="imm-bb-ic">' . $this->icons->use( $item['icon'] ) . $this->bottom_badge( $item ) . '</span><span class="imm-bb-l">' . esc_html( $item['label'] ) . '</span>';
-		$attrs = ' class="imm-bb-it" data-imm-id="' . esc_attr( $item['id'] ) . '"';
+		$attrs = ' class="imm-bb-it"' . $this->track_attr( $item );
 		$this->labels[ (string) $item['id'] ] = (string) $item['label'];
 
 		switch ( $item['action'] ) {

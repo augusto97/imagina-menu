@@ -103,7 +103,7 @@ let notFound = false;
 function findCurrent( d: Element ): Element | null {
 	if ( notFound ) return null; // Ya se buscó en esta página: no repetir el recorrido.
 	for ( let i = 0; i < 6; i++ ) {
-		const found = qs( 'a[aria-current]', d );
+		const found = qs( '[aria-current=page]', d );
 		if ( found ) return found;
 		const tpl = qsa<HTMLTemplateElement>( 'template.imm-tpl', d ).find( ( t ) => hasCurrent( t.content ) );
 		if ( ! tpl ) {
@@ -117,7 +117,7 @@ function findCurrent( d: Element ): Element | null {
 }
 
 function hasCurrent( frag: DocumentFragment ): boolean {
-	if ( frag.querySelector( 'a[aria-current]' ) ) return true;
+	if ( frag.querySelector( '[aria-current=page]' ) ) return true;
 	return Array.from( frag.querySelectorAll<HTMLTemplateElement>( 'template.imm-tpl' ) ).some( ( t ) => hasCurrent( t.content ) );
 }
 
@@ -466,9 +466,8 @@ function initTwoPane( d: HTMLElement, tp: HTMLElement ): void {
 		if ( t.matches( '.imm-tp-r' ) ) select( t );
 	} );
 	// Abrir en la categoría de la página actual.
-	const current = findCurrent( tp );
-	const radio = current?.closest( '.imm-tp-pane' )?.previousElementSibling as HTMLInputElement | null;
-	if ( radio?.matches( '.imm-tp-r' ) && d.dataset.active === '1' ) {
+	const radio = d.dataset.active === '1' && ( findCurrent( tp )?.closest( '.imm-tp-pane' )?.previousElementSibling as HTMLInputElement | null );
+	if ( radio && radio.matches( '.imm-tp-r' ) ) {
 		radio.checked = true;
 		select( radio );
 	}

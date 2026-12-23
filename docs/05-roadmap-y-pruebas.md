@@ -153,6 +153,8 @@ Pendiente: barra superior móvil (M8), bloques Banner/Promo, Moneda y Vistos rec
 - **Vista previa en vivo** sin recargar ni robar el foco; marco de escritorio.
 - Probado en el sitio de pruebas con Imagina Search real (motor local, 33 productos): e2e móvil y de escritorio en verde (28 comprobaciones, incluidas resultados bajo la cabecera, una sola flecha, scroll liberado al cerrar y cascada con mouse), 46 pruebas unitarias, prueba de la vista previa escribiendo en el admin (0 recargas del iframe, foco siempre en el campo).
 
+**v0.9.1**: catálogos muy grandes más livianos. Sin analítica, los enlaces ya no llevan el identificador que solo servía para contar clics: con 1.779 categorías el HTML compilado del menú baja de 42,9 a 32,3 KB comprimidos. Si la página que se ve no está en el menú, el JS ya no la busca entre todos los enlaces al abrir. Medido con esas 1.779 categorías y la CPU a 4×: abrir el panel, 88 ms de mediana (72 a 88 en 8 aperturas). Se mantiene la decisión de no descargar niveles aparte (ver docs/03). Corregido: con el selector de idioma en el panel, no se abría en el nivel de la página actual si estaba en un nivel profundo; y la analítica cuenta los días con la hora del sitio (antes, con la hora UTC).
+
 ## Estado de la implementación (v0.9.0) — estabilidad y facilidad de uso
 
 Resultado de la auditoría completa de la 0.8.0 (56 observaciones): reúne lo planeado para la 0.8.1 («que nada falle») y la 0.9.0 («más fácil de usar»).

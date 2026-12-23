@@ -324,6 +324,7 @@ final class Compiler {
 					'hybrid'       => 'hybrid' === $depth || ( 'auto' === $depth && self::count_items( $items ) > self::HYBRID_FROM ),
 					'multilingual' => in_array( $provider, array( 'wpml', 'polylang' ), true ),
 					'cfg'          => $cfg,
+					'track'        => str_contains( $cfg, '"a":{' ),
 					'ui'           => $tr->ui( Renderer::ui_strings() ),
 					'breakpoint'   => (int) $settings['breakpoint'],
 				);

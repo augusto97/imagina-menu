@@ -33,6 +33,16 @@ final class RendererTest extends TestCase {
 		$this->assertStringContainsString( 'popover', $html );
 	}
 
+	/** Sin analítica los ids no sirven y son la cuarta parte del peso en catálogos grandes. */
+	public function test_tracking_ids_only_with_analytics(): void {
+		$items = array( array( 'id' => 'cel', 'label' => 'Celulares', 'url' => '/cel/' ) );
+		$bar   = array( 'bottom_bar' => array( 'enabled' => true, 'items' => array( array( 'action' => 'link', 'label' => 'Inicio', 'url' => '/' ) ) ) );
+		$this->assertStringNotContainsString( 'data-imm-id', implode( '', $this->render( $bar, $items ) ) );
+		$parts = $this->render( $bar, $items, array( 'track' => true ) );
+		$this->assertStringContainsString( 'data-imm-id="cel"', $parts['drawer_guest'] );
+		$this->assertStringContainsString( 'class="imm-bb-it" data-imm-id="', implode( '', $parts ) );
+	}
+
 	public function test_submenus_are_details_with_view_all(): void {
 		$parts = $this->render(
 			array(),

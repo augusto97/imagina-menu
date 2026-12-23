@@ -181,7 +181,7 @@ final class Stats {
 			return false;
 		}
 		$clean = static fn( string $v ): string => preg_replace( '/[^a-f0-9]/', '', $v ) ?? '';
-		$line  = gmdate( 'Y-m-d' ) . "\t" . $profile . "\t" . $event . "\t" . $item . "\t" . $clean( $who['visitor'] ) . "\t" . $clean( $who['ip'] ) . "\n";
+		$line  = wp_date( 'Y-m-d' ) . "\t" . $profile . "\t" . $event . "\t" . $item . "\t" . $clean( $who['visitor'] ) . "\t" . $clean( $who['ip'] ) . "\n";
 		$fh    = @fopen( $file, 'ab' ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_system_operations_fopen
 		if ( ! $fh ) {
 			return false;
@@ -263,7 +263,7 @@ final class Stats {
 			}
 		}
 		$retention = (int) ( new SettingsRepository() )->get()['analytics']['retention'];
-		$wpdb->query( $wpdb->prepare( 'DELETE FROM ' . self::table() . ' WHERE day < %s', gmdate( 'Y-m-d', time() - $retention * DAY_IN_SECONDS ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery
+		$wpdb->query( $wpdb->prepare( 'DELETE FROM ' . self::table() . ' WHERE day < %s', wp_date( 'Y-m-d', time() - $retention * DAY_IN_SECONDS ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery
 	}
 
 	/**
@@ -274,7 +274,7 @@ final class Stats {
 	public static function summary( int $days, int $profile ): array {
 		global $wpdb;
 		self::flush(); // Que el admin vea lo último.
-		$from  = gmdate( 'Y-m-d', time() - ( $days - 1 ) * DAY_IN_SECONDS );
+		$from  = wp_date( 'Y-m-d', time() - ( $days - 1 ) * DAY_IN_SECONDS );
 		$table = self::table();
 		$where = $profile > 0 ? $wpdb->prepare( ' AND profile_id = %d', $profile ) : '';
 
@@ -285,7 +285,7 @@ final class Stats {
 
 		$series = array();
 		for ( $i = $days - 1; $i >= 0; $i-- ) {
-			$day            = gmdate( 'Y-m-d', time() - $i * DAY_IN_SECONDS );
+			$day            = wp_date( 'Y-m-d', time() - $i * DAY_IN_SECONDS );
 			$series[ $day ] = array_fill_keys( self::EVENTS, 0 ) + array( 'day' => $day );
 		}
 		$totals = array_fill_keys( self::EVENTS, 0 );
