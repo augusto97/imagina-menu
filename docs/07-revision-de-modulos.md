@@ -6,7 +6,7 @@ Qué se probó en cada módulo, qué se corrigió, qué le falta y qué se propo
 
 - Las 75 plantillas del admin, pulsadas una por una: queda marcada, se publica, la página cambia, sin errores de JS ni desbordes.
 - Actualizar desde 0.3.1, 0.5.0, 0.7.0 y 0.9.1 con un menú configurado: el menú está completo desde la primera visita y la configuración no cambia (en la 0.5.0, los botones de cuenta y carrito de la barra superior pasan al formato nuevo).
-- Catálogo de 864 categorías en 3 niveles: los cuatro modos de submenú, con el HTML completo y por partes, llegan al tercer nivel. Panel: 9 KB gzip.
+- Catálogo de 876 categorías en 3 niveles: los cuatro modos de submenú, con el HTML completo y por partes, llegan al tercer nivel. Panel: 9 KB gzip.
 - Lo probado para la 0.10.0 (reglas, campañas, analítica, WhatsApp, favoritos, idiomas, caché, exportar/importar): ver `docs/05`.
 
 Sin probar: iPhone/Safari y Android reales, lectores de pantalla en celular, WPML, licencia con Imagina Updater, y el vaciado de LiteSpeed Cache, WP Rocket y SiteGround con los plugins reales.
