@@ -32,14 +32,15 @@ export function start(): void {
 	const pick = (): boolean => {
 		if ( ! form || ! button ) return false;
 		if ( ! button.disabled && ! /\b(disabled|wc-variation-selection-needed)\b/.test( button.className ) ) return false;
-		form.scrollIntoView( { behavior: 'smooth', block: 'center' } );
+		form.scrollIntoView( { behavior: matchMedia( '(prefers-reduced-motion: reduce)' ).matches ? 'auto' : 'smooth', block: 'center' } );
 		form.classList.add( 'imm-pick' );
 		setTimeout( () => form.classList.remove( 'imm-pick' ), 1800 );
 		return true;
 	};
 
 	doc.addEventListener( 'click', ( e ) => {
-		const t = ( e.target as Element ).closest<HTMLElement>( '[data-imm-add],[data-imm-buy],[data-imm-share],[data-imm-back]' );
+		// «Volver» solo el de la cabecera de la ficha: el panel tiene el suyo (vuelve un nivel).
+		const t = ( e.target as Element ).closest<HTMLElement>( '[data-imm-add],[data-imm-buy],[data-imm-share],.imm-ph [data-imm-back]' );
 		if ( ! t ) return;
 		if ( t.hasAttribute( 'data-imm-back' ) ) {
 			// A la página anterior si es del sitio; si no, el enlace (la categoría del producto).
@@ -82,6 +83,12 @@ export function start(): void {
 		field( 'imm_buy_now', '1' );
 		if ( button.name === 'add-to-cart' && button.value ) field( 'add-to-cart', button.value );
 		HTMLFormElement.prototype.submit.call( form );
+	} );
+
+	// Al volver con «Atrás» la ficha puede salir de la memoria del navegador con la marca puesta: sin
+	// quitarla, «Agregar al carrito» llevaría al pago.
+	addEventListener( 'pageshow', () => {
+		for ( const el of doc.querySelectorAll( 'input[name="imm_buy_now"]' ) ) el.remove();
 	} );
 
 	// Compartir solo donde se puede (Web Share o portapapeles).

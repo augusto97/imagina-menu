@@ -18,18 +18,21 @@
 	color: var(--imm-fg);
 	font-family: var(--imm-ff, inherit);
 	transform: translateY(130%);
-	transition: transform .3s var(--imm-ease);
+	visibility: hidden;
+	transition: transform .3s var(--imm-ease), visibility .3s;
 }
 
 .imm-buy--always,
 .imm-buy.imm-on,
 .imm-bbar.imm-hidden ~ .imm-buy--scroll {
 	transform: none;
+	visibility: visible;
 }
 
 /* Mientras se ve la de compra, la barra inferior baja (comportamiento «cuando el botón sale») */
 .imm-bbar.imm-off {
 	transform: translateY(130%);
+	visibility: hidden;
 }
 
 .imm-buy--floating {
@@ -182,10 +185,4 @@ form.cart.imm-pick .variations {
 	border-radius: 8px;
 	outline: 2px solid var(--imm-accent);
 	outline-offset: 6px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.imm-buy {
-		transition: none;
-	}
 }

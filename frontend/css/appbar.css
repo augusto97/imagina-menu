@@ -18,18 +18,20 @@
 	box-shadow: 0 2px 10px -4px rgb(0 0 0 / .3);
 	color: var(--imm-ab-fg, var(--imm-head-fg));
 	font-family: var(--imm-ff, inherit);
-	transition: transform .25s var(--imm-ease);
+	transition: transform .25s var(--imm-ease), visibility .25s;
 }
 
 /* Más que su alto: la isla flotante está separada del borde y no debe asomar */
 .imm-appbar.imm-hidden {
 	transform: translateY(-120%);
+	visibility: hidden;
 }
 
 /* Al bajar queda solo el buscador, con un margen arriba (no pegado al borde de la pantalla); la
    fila de arriba se esconde al terminar de subir (no asoma bajo la barra de estado). */
 .imm-ab-keep.imm-hidden {
 	transform: translateY(-44px);
+	visibility: visible;
 }
 
 .imm-ab-keep.imm-hidden .imm-ab-row {
@@ -49,8 +51,7 @@
 	flex: 1;
 }
 
-button.imm-ab-btn,
-a.imm-ab-btn {
+.imm-ab-btn {
 	display: inline-flex;
 	position: relative;
 	flex: none;
@@ -63,6 +64,7 @@ a.imm-ab-btn {
 	border: 0;
 	border-radius: 50%;
 	background: none;
+	box-shadow: none;
 	color: inherit;
 	text-decoration: none;
 	cursor: pointer;
@@ -145,10 +147,4 @@ button.imm-ab-field {
 .imm-appbar :focus-visible {
 	outline: 2px solid currentColor;
 	outline-offset: 2px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.imm-appbar {
-		transition: none;
-	}
 }

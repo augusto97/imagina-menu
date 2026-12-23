@@ -1,1 +1,1 @@
-button.imm-fab{background:color-mix(in srgb, var(--imm-fab-bg) 70%, transparent);backdrop-filter:blur(12px)}
+button.imm-fab:not(#_){background:color-mix(in srgb, var(--imm-fab-bg) 70%, transparent);backdrop-filter:blur(12px)}

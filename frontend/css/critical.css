@@ -68,9 +68,10 @@
 	outline-offset: -2px;
 }
 
+/* Todo el menú, también los módulos que se cargan aparte (sus clases empiezan por imm-) */
 @media (prefers-reduced-motion: reduce) {
-	.imm-fab,
-	.imm-bbar {
-		transition: none;
+	[class^="imm-"] {
+		transition: none !important;
+		animation: none !important;
 	}
 }

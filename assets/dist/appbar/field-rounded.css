@@ -1,1 +1,1 @@
-button.imm-ab-field{border-radius:10px}
+button.imm-ab-field:not(#_){border-radius:10px}

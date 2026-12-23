@@ -12,7 +12,7 @@
 	padding-bottom: env(safe-area-inset-bottom, 0px);
 	border-top: 1px solid var(--imm-border);
 	background: var(--imm-bbar-bg);
-	transition: transform .3s var(--imm-ease);
+	transition: transform .3s var(--imm-ease), visibility .3s;
 }
 
 .imm-bbar > ul {
@@ -31,8 +31,7 @@
 	padding: 0;
 }
 
-.imm-bb-it,
-button.imm-bb-it {
+.imm-bb-it {
 	position: relative;
 	display: flex;
 	flex: 1;
@@ -59,12 +58,6 @@ button.imm-bb-it {
 	-webkit-tap-highlight-color: transparent;
 }
 
-.imm-bb-it:hover,
-.imm-bb-it:focus {
-	background: none;
-	color: var(--imm-bbar-fg);
-}
-
 .imm-bb-ic {
 	position: relative;
 	display: flex;
@@ -88,14 +81,15 @@ button.imm-bb-it {
 	white-space: nowrap;
 }
 
-.imm-bb-it[aria-current],
-.imm-bb-it[aria-current]:hover {
+.imm-bb-it[aria-current] {
 	color: var(--imm-bbar-active);
 	font-weight: 650;
 }
 
+/* Oculta también para el teclado: el foco no debe caer en botones que no se ven */
 .imm-bbar.imm-hidden {
 	transform: translateY(110%);
+	visibility: hidden;
 }
 
 /* Contadores de la barra inferior con colores propios (--imm-bb-b*, ajuste del perfil) */

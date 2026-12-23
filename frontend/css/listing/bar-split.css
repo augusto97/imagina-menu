@@ -8,7 +8,7 @@
 	display: none;
 }
 
-button.imm-lbar-b {
+.imm-lbar-b {
 	flex: 1;
 	justify-content: center;
 	min-height: 46px;
@@ -17,6 +17,6 @@ button.imm-lbar-b {
 	background: none;
 }
 
-button.imm-lbar-b + button.imm-lbar-b {
+.imm-lbar-b + .imm-lbar-b {
 	border-left: 1px solid var(--imm-border);
 }

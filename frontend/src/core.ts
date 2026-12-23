@@ -18,7 +18,7 @@ const root = doc.documentElement;
 const qs = <T extends Element>( sel: string, ctx: ParentNode = doc ) => ctx.querySelector<T>( sel );
 const qsa = <T extends Element>( sel: string, ctx: ParentNode = doc ) => Array.from( ctx.querySelectorAll<T>( sel ) );
 /** Botones propios: nunca se capturan como si fueran el botón del tema. */
-const OWN = '.imm-fab,.imm-bbar,.imm-search';
+const OWN = '[class^=imm-]';
 const LEVEL_KEY = 'imm-level';
 
 // Solo los nodos propios (dialog + clase): un elemento del contenido con el mismo id no los suplanta.
@@ -30,26 +30,31 @@ let search = qs<HTMLDialogElement>( SEARCH );
 
 // ── Utilidades de diálogos (modal con JS; popover si ya se abrió sin JS) ─────────────────────────
 
-const isOpen = ( el: HTMLDialogElement ) => el.open || el.matches( ':popover-open' );
+/** Sin la Popover API (iOS 16, Chrome 113 y anteriores) el selector :popover-open es un error. */
+const popped = ( el: HTMLDialogElement ) => !! ( el.showPopover as unknown ) && el.matches( ':popover-open' );
+const isOpen = ( el: HTMLDialogElement ) => el.open || popped( el );
 
 function show( el: HTMLDialogElement ): void {
-	if ( isOpen( el ) ) return;
-	try {
-		el.showModal();
-	} catch {
-		el.showPopover?.();
+	if ( ! isOpen( el ) ) {
+		try {
+			el.showModal();
+		} catch {
+			el.showPopover?.();
+		}
 	}
+	// Con barra de desplazamiento a la vista (escritorio) se guarda su espacio: la página no salta.
+	if ( innerWidth > root.clientWidth ) root.classList.add( 'imm-gut' );
 	root.classList.add( 'imm-lock' );
 }
 
 function hide( el: HTMLDialogElement ): void {
 	if ( el.open ) el.close();
-	else if ( el.matches( ':popover-open' ) ) el.hidePopover();
+	else if ( popped( el ) ) el.hidePopover();
 }
 
 function afterHide(): void {
 	if ( ! ( drawer && isOpen( drawer ) ) && ! ( search && isOpen( search ) ) ) {
-		root.classList.remove( 'imm-lock' );
+		root.classList.remove( 'imm-lock', 'imm-gut' );
 	}
 }
 
@@ -165,34 +170,27 @@ let opener: HTMLElement | null = null;
 
 function initDrawer( d: HTMLDialogElement ): void {
 	let shown = false;
+	let first = true;
 	d.classList.add( 'imm-js' );
 	lightDismiss( d );
 	const slide = d.classList.contains( 'imm-mode-slide' );
-	const vp = qs<HTMLElement>( '.imm-vp', d );
-	const rootLevel = qs<Level>( '.imm-root', d );
+	const vp = qs<HTMLElement>( '.imm-vp', d ) as HTMLElement;
+	// Dos columnas y pestañas no tienen niveles: lo demás (botón del tema, gestos, horario) es igual.
+	const rootLevel = qs<Level>( '.imm-root', d ) as Level;
 	const bar = qs<HTMLElement>( '.imm-nav-bar', d );
 	const backLabel = qs<HTMLElement>( '.imm-back-l', d );
 	const title = qs<HTMLElement>( '.imm-level-t', d );
 	const tp = qs<HTMLElement>( '.imm-tp', d );
 	if ( tp ) initTwoPane( d, tp );
 	// Escritorio (cascada o pasar el mouse): módulo bajo demanda, solo en pantallas anchas.
-	const desk = d.dataset.desk;
-	if ( desk && matchMedia( desk ).matches ) lazy( 'desktop' ).then( ( m ) => m.start( d ) ).catch( () => {} );
-	if ( ! vp || ! rootLevel ) {
-		open = ( from?: HTMLElement | null ) => {
-			opener = from || ( doc.activeElement as HTMLElement );
-			if ( tp ) loadImages( qs( '.imm-tp-r:checked + .imm-tp-pane', tp ) );
-			show( d );
-			shown = true;
-			setExpanded( 'imm-drawer', true );
-			track( 'open' );
-		};
-		d.addEventListener( 'close', onClose );
-		return;
+	if ( d.dataset.desk ) {
+		const mq = matchMedia( d.dataset.desk );
+		const wide = () => lazy( 'desktop' ).then( ( m ) => m.start( d ) ).catch( () => {} );
+		if ( mq.matches ) wide();
+		else mq.addEventListener( 'change', wide, { once: true } ); // Al girar una tableta.
 	}
 
-	rootLevel.dataset.pos = 'cur';
-	stack = [ rootLevel ];
+	stack = rootLevel ? [ rootLevel ] : [];
 
 	const render = () => {
 		const depth = stack.length - 1;
@@ -225,6 +223,7 @@ function initDrawer( d: HTMLDialogElement ): void {
 			( details as unknown as { _level?: Level } )._level = level;
 			level._from = details;
 			level.id = level.id || 'imm-l-' + details.id;
+			level.ariaLabel = level.dataset.title || null; // Al entrar, el lector de pantalla dice en qué lista está.
 			vp.appendChild( level );
 		}
 		const current = stack[ stack.length - 1 ];
@@ -251,6 +250,14 @@ function initDrawer( d: HTMLDialogElement ): void {
 		}
 	};
 
+	/** Esc y el botón «Atrás» de Android vuelven un nivel; en el primero, cierran el panel. */
+	const up = ( e: Event ) => {
+		if ( stack.length > 1 && rootLevel.inert ) {
+			e.preventDefault();
+			back();
+		}
+	};
+
 	const back = () => {
 		if ( stack.length < 2 ) return;
 		const current = stack.pop() as Level;
@@ -264,6 +271,7 @@ function initDrawer( d: HTMLDialogElement ): void {
 	};
 
 	const reset = () => {
+		if ( ! rootLevel ) return;
 		while ( stack.length > 1 ) {
 			const l = stack.pop() as Level;
 			l.classList.add( 'imm-now' );
@@ -318,7 +326,8 @@ function initDrawer( d: HTMLDialogElement ): void {
 	d.addEventListener( 'keydown', ( e ) => {
 		const t = e.target as HTMLElement;
 		if ( ! slide ) return;
-		if ( e.key === 'ArrowRight' && t.matches( 'summary' ) ) {
+		if ( e.key === 'Escape' ) up( e );
+		else if ( e.key === 'ArrowRight' && t.matches( 'summary' ) ) {
 			e.preventDefault();
 			forward( t.parentElement as HTMLDetailsElement, true, true );
 		} else if ( e.key === 'ArrowLeft' && stack.length > 1 ) {
@@ -327,8 +336,7 @@ function initDrawer( d: HTMLDialogElement ): void {
 		}
 	} );
 
-	// Con la primera apertura, bajo demanda: gestos (deslizar para cerrar o volver) y el horario de WhatsApp.
-	let first = true;
+	d.addEventListener( 'cancel', up );
 	d.addEventListener( 'close', onClose );
 	d.addEventListener( 'toggle', ( e ) => {
 		if ( e.target === d && ( e as ToggleEvent ).newState === 'closed' ) onClose();
@@ -351,14 +359,16 @@ function initDrawer( d: HTMLDialogElement ): void {
 	}
 
 	open = ( from?: HTMLElement | null ) => {
+		const was = isOpen( d ); // Abierto antes de que llegara el JS: se adopta sin moverlo.
 		opener = from || ( doc.activeElement as HTMLElement );
+		// Con la primera apertura, bajo demanda: gestos (deslizar para cerrar o volver) y el horario de WhatsApp.
 		if ( first ) {
 			first = false;
 			if ( d.dataset.swipe === '1' ) lazy( 'gestures' ).then( ( m ) => m.start( d, { back, depth: () => stack.length - 1, hide: () => hide( d ) } ) ).catch( () => {} );
 			if ( qs( '[data-imm-hours]', d ) ) lazy( 'hours' ).then( ( m ) => m.start( d ) ).catch( () => {} );
 		}
 		reset();
-		loadImages( rootLevel );
+		loadImages( rootLevel || qs( '.imm-tp-r:checked + .imm-tp-pane', d ) );
 		show( d );
 		// El foco va al panel (no al primer enlace): sin anillo de foco suelto al abrir con el dedo;
 		// el lector de pantalla anuncia el menú y Tab lleva al primer ítem.
@@ -367,7 +377,7 @@ function initDrawer( d: HTMLDialogElement ): void {
 		shown = true;
 		setExpanded( 'imm-drawer', true );
 		let target: Element | null = null;
-		if ( d.dataset.recall === '1' ) {
+		if ( d.dataset.recall === '1' && ! was ) {
 			try {
 				const id = sessionStorage.getItem( LEVEL_KEY );
 				if ( id ) target = doc.getElementById( id );
@@ -378,7 +388,7 @@ function initDrawer( d: HTMLDialogElement ): void {
 				target = null;
 			}
 		}
-		if ( d.dataset.active === '1' && ! target && stack.length === 1 ) {
+		if ( d.dataset.active === '1' && ! was && ! target && stack.length === 1 ) {
 			reveal( findCurrent( d ) );
 		}
 		doc.dispatchEvent( new CustomEvent( 'imm:open' ) );
@@ -394,6 +404,7 @@ function initDrawer( d: HTMLDialogElement ): void {
 			if ( slide ) forward( details, false );
 			else details.open = true;
 		}
+		qs<HTMLElement>( '#imm-tp-' + CSS.escape( id ), d )?.click(); // Dos columnas: su pestaña.
 	};
 
 	// Botón del menú del tema: se intercepta antes que su propio JS (fase de captura).
@@ -436,6 +447,8 @@ function initDrawer( d: HTMLDialogElement ): void {
 		if ( small ) small.textContent = ( account.dataset.hello || '%s' ).replace( '%s', () => name.slice( 0, 40 ) );
 		if ( strong ) strong.textContent = account.dataset.cta || '';
 	}
+
+	if ( isOpen( d ) ) open();
 }
 
 /** Dos columnas: marca la pestaña activa y carga las imágenes del panel visible. */
@@ -545,7 +558,8 @@ function initKeyboardWatch(): void {
 	const vv = window.visualViewport;
 	if ( ! bar || ! vv ) return;
 	vv.addEventListener( 'resize', () => {
-		bar.style.display = vv.height < innerHeight * 0.72 ? 'none' : '';
+		// Por la escala: al ampliar la página con los dedos también baja el alto visible.
+		bar.style.display = vv.height * vv.scale < innerHeight * 0.72 ? 'none' : '';
 	}, { passive: true } );
 }
 
@@ -556,6 +570,9 @@ doc.addEventListener( 'click', ( e ) => {
 	const t = e.target;
 	const tracked = t.closest<HTMLElement>( '[data-imm-id]' );
 	if ( tracked ) track( tracked.closest( '.imm-bbar' ) ? 'bbar' : 'click', tracked.dataset.immId, ( tracked.textContent as string ).trim().slice( 0, 60 ) );
+	// Enlace a una sección de esta misma página: se cierra el panel para verla.
+	const link = t.closest<HTMLAnchorElement>( '.imm-drawer a' );
+	if ( link?.hash && drawer && link.href.split( '#' )[ 0 ] === location.href.split( '#' )[ 0 ] ) hide( drawer );
 	const btn = t.closest<HTMLElement>( '[popovertarget]' );
 	if ( btn ) {
 		const id = btn.getAttribute( 'popovertarget' );
@@ -602,10 +619,13 @@ addEventListener( 'pageshow', ( e ) => {
 	if ( e.persisted ) {
 		if ( drawer ) hide( drawer );
 		if ( search ) hide( search );
-		root.classList.remove( 'imm-lock' );
+		root.classList.remove( 'imm-lock', 'imm-gut' );
 	}
 	updateCart();
 } );
+
+// El carrito de bloques cambia cantidades sin avisar: se escucha la propia cookie.
+( window as unknown as { cookieStore?: EventTarget } ).cookieStore?.addEventListener( 'change', updateCart );
 
 doc.addEventListener( 'visibilitychange', () => {
 	if ( ! doc.hidden ) updateCart();

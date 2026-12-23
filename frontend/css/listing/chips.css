@@ -3,7 +3,7 @@ nav.imm-sub {
 	gap: 8px;
 }
 
-a.imm-sub-i {
+.imm-sub-i {
 	flex-direction: row;
 	min-height: 36px;
 	padding: 0 14px;
@@ -18,12 +18,12 @@ a.imm-sub-i {
 	white-space: nowrap;
 }
 
-a.imm-sub-i[aria-current] {
+.imm-sub-i[aria-current] {
 	border-color: var(--imm-accent);
 	background: var(--imm-accent);
 	color: var(--imm-accent-fg);
 }
 
-a.imm-sub-i[aria-current] .imm-sub-t {
+.imm-sub-i[aria-current] .imm-sub-t {
 	color: inherit;
 }

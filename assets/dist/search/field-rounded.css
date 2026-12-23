@@ -1,1 +1,1 @@
-input.imm-s-input{border-radius:12px}
+input.imm-s-input:not(#_){border-radius:12px}

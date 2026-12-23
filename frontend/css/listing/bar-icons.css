@@ -1,5 +1,5 @@
 /* Solo iconos a la derecha del número de resultados. */
-button.imm-lbar-b {
+.imm-lbar-b {
 	justify-content: center;
 	width: 40px;
 	min-height: 40px;

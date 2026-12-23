@@ -1,1 +1,1 @@
-button.imm-d-search,input.imm-s-input{border:1.5px solid var(--imm-border);background:0 0}
+button.imm-d-search:not(#_),input.imm-s-input:not(#_){border:1.5px solid var(--imm-border);background:0 0}

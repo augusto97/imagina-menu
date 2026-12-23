@@ -2,15 +2,6 @@
  * Modo dos columnas (rail de categorías + rejilla con imágenes). Solo se incluye en el CSS
  * compilado si algún perfil lo usa. Sin JS funciona con radios: `:checked + .imm-tp-pane`.
  */
-.imm-mode-two_pane .imm-d-in {
-	overflow: hidden;
-}
-
-.imm-mode-two_pane .imm-nav {
-	flex: 1 1 0;
-	min-height: 0;
-}
-
 .imm-tp {
 	display: grid;
 	flex: 1 1 0;
@@ -23,7 +14,6 @@
 	margin: 0;
 	padding: 0 0 calc(16px + env(safe-area-inset-bottom, 0px));
 	overflow-y: auto;
-	overscroll-behavior: contain;
 	background: var(--imm-hover-bg);
 	list-style: none;
 }
@@ -99,7 +89,6 @@
 	height: 100%;
 	padding: 12px 12px calc(20px + env(safe-area-inset-bottom, 0px));
 	overflow-y: auto;
-	overscroll-behavior: contain;
 }
 
 .imm-tp-r:checked + .imm-tp-pane {

@@ -27,13 +27,13 @@
 	display: none;
 }
 
-button.imm-lbar-b {
+.imm-lbar-b {
 	min-height: 44px;
 	border: 0;
 	background: none;
 }
 
-button.imm-lbar-b + button.imm-lbar-b {
+.imm-lbar-b + .imm-lbar-b {
 	border-left: 1px solid color-mix(in srgb, currentColor 25%, transparent);
 	border-radius: 0;
 }

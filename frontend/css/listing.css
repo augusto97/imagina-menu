@@ -27,13 +27,13 @@ nav.imm-sub {
 	display: flex;
 	gap: 12px;
 	margin: 0 0 10px;
-	padding: 2px 2px 6px;
+	padding: 5px 2px 6px; /* 4 px para el aro de la activa */
 	overflow-x: auto;
 	overscroll-behavior-x: contain;
 	scrollbar-width: none;
 }
 
-a.imm-sub-i {
+.imm-sub-i {
 	display: flex;
 	flex: none;
 	flex-direction: column;
@@ -79,7 +79,7 @@ a.imm-sub-i {
 	font-size: .92em;
 }
 
-a.imm-sub-i[aria-current] .imm-sub-t {
+.imm-sub-i[aria-current] .imm-sub-t {
 	color: var(--imm-accent-text);
 	font-weight: 700;
 }
@@ -111,12 +111,11 @@ a.imm-sub-i[aria-current] .imm-sub-t {
 
 .imm-lbar-n {
 	flex: 1;
-	min-width: 0;
 	color: var(--imm-muted);
 	font-size: 13px;
 }
 
-button.imm-lbar-b {
+.imm-lbar-b {
 	display: inline-flex;
 	position: relative;
 	align-items: center;
@@ -135,7 +134,7 @@ button.imm-lbar-b {
 	cursor: pointer;
 }
 
-button.imm-lbar-b[hidden] {
+.imm-lbar-b[hidden] {
 	display: none;
 }
 
@@ -173,8 +172,8 @@ button.imm-lbar-b[hidden] {
 	transition: transform .28s var(--imm-ease), display .28s allow-discrete, overlay .28s allow-discrete;
 }
 
-.imm-sheet:popover-open,
-.imm-sheet.imm-open {
+/* Con :is(): sin la Popover API, el selector desconocido anularía la regla entera */
+.imm-sheet:is(:popover-open, .imm-open) {
 	transform: none;
 }
 
@@ -209,7 +208,7 @@ button.imm-lbar-b[hidden] {
 	font-weight: 700;
 }
 
-button.imm-sheet-x {
+.imm-sheet-x {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -259,7 +258,7 @@ button.imm-sheet-x {
 	background: inherit;
 }
 
-button.imm-fsheet-ok {
+.imm-fsheet-ok {
 	width: 100%;
 	min-height: 46px;
 	margin: 0;

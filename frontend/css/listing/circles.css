@@ -9,6 +9,6 @@
 	width: calc(var(--imm-sub) + 22px);
 }
 
-a.imm-sub-i[aria-current] .imm-sub-img {
+.imm-sub-i[aria-current] .imm-sub-img {
 	box-shadow: 0 0 0 2px var(--imm-bg), 0 0 0 4px var(--imm-accent);
 }

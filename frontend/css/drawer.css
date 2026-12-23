@@ -147,10 +147,6 @@
 	text-decoration: none;
 }
 
-.imm-account:hover {
-	color: inherit;
-}
-
 .imm-avatar {
 	display: flex;
 	flex: none;
@@ -219,7 +215,8 @@ button.imm-close {
 button.imm-close--out {
 	position: absolute;
 	top: calc(10px + env(safe-area-inset-top, 0px));
-	left: calc(100% + 8px);
+	/* En pantallas de 320 px no cabe entero afuera: se arrima al borde. */
+	left: min(100% + 8px, 100vw - 46px);
 	background: rgb(0 0 0 / .35);
 	color: #fff;
 	opacity: 0;
@@ -237,7 +234,7 @@ button.imm-close--out {
 }
 
 .imm-side-right .imm-close--out {
-	right: calc(100% + 8px);
+	right: min(100% + 8px, 100vw - 46px);
 	left: auto;
 }
 
@@ -320,31 +317,18 @@ summary.imm-a::marker {
 	content: "";
 }
 
-/* Temas con «a:focus / a:hover / a:visited { color: … }» (más específicos que .imm-a) pintaban el
-   ítem enfocado al entrar a un submenú como si fuera el activo. Antes de [aria-current] y .imm-hl,
-   que con la misma especificidad ganan por ir después. */
-.imm-a:focus,
-.imm-a:hover,
-.imm-a:active,
-.imm-a:visited {
-	color: inherit;
-	text-decoration: none;
-}
-
 .imm-level:focus {
 	outline: none;
 }
 
 .imm-a:focus-visible {
 	background: var(--imm-hover-bg);
-	color: inherit;
 }
 
 /* Solo con ratón: en pantallas táctiles el :hover se queda pegado tras el toque. */
 @media (hover: hover) {
 	.imm-a:hover {
 		background: var(--imm-hover-bg);
-		color: inherit;
 	}
 }
 
@@ -478,13 +462,13 @@ summary.imm-a::marker {
 }
 
 /* Modo deslizante (con JS): cada nivel es un panel que entra desde el lado */
-.imm-js.imm-mode-slide .imm-d-in {
-	overflow: hidden;
-}
-
-.imm-js.imm-mode-slide .imm-nav {
+/* La lista ocupa lo que dejan la cabecera y el pie y se desplaza por dentro. Si queda poco alto
+   (celular pequeño, en horizontal, pie con muchos botones) conserva un mínimo útil y se desplaza el
+   panel entero: al llegar al final de la lista sigue con el resto. */
+.imm-js.imm-mode-slide .imm-nav,
+.imm-mode-two_pane .imm-nav {
 	flex: 1 1 0;
-	min-height: 0;
+	min-height: min(280px, 80%);
 }
 
 .imm-js.imm-mode-slide .imm-vp {
@@ -498,7 +482,6 @@ summary.imm-a::marker {
 	inset: 0;
 	padding: 6px 0 calc(16px + env(safe-area-inset-bottom, 0px));
 	overflow-y: auto;
-	overscroll-behavior: contain;
 	background: var(--imm-bg);
 	transform: translateX(calc(100% * var(--imm-x)));
 	visibility: hidden;
@@ -653,15 +636,13 @@ button.imm-back {
 	text-decoration: none;
 }
 
-.imm-cta,
-.imm-cta:hover {
+.imm-cta {
 	background: var(--imm-accent);
 	color: var(--imm-accent-fg);
 }
 
 /* Verde de WhatsApp oscurecido: con el #25d366 de la marca el texto blanco no cumple AA (1,98:1) */
-.imm-wa,
-.imm-wa:hover {
+.imm-wa {
 	background: #0e7a55;
 	color: #fff;
 }
@@ -858,6 +839,11 @@ html.imm-lock {
 	overflow: hidden;
 }
 
+/* Se guarda el espacio de la barra de desplazamiento: la página no salta al abrir */
+html.imm-gut {
+	scrollbar-gutter: stable;
+}
+
 :dir(rtl) .imm-chev,
 :dir(rtl) .imm-back .imm-i,
 :dir(rtl) .imm-s-back .imm-i {
@@ -865,11 +851,8 @@ html.imm-lock {
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.imm-drawer,
 	.imm-drawer::backdrop,
-	.imm-search,
-	.imm-js.imm-mode-slide .imm-vp > .imm-level,
 	.imm-sub::details-content {
-		transition-duration: 1ms !important;
+		transition: none;
 	}
 }

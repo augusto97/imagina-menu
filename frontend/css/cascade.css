@@ -6,10 +6,6 @@
  * usa. Necesita JS (.imm-js): sin JS el panel funciona como acordeón, igual que en el celular.
  * --imm-fly: ancho de la columna (ajuste «desktop.flyout»).
  */
-.imm-js.imm-casc .imm-d-in {
-	overflow-y: auto;
-}
-
 .imm-js.imm-casc .imm-nav,
 .imm-js.imm-casc .imm-vp {
 	position: static;
@@ -196,9 +192,9 @@
 
 /* El botón de cerrar de afuera se corre para no tapar la columna */
 .imm-js.imm-casc[data-depth]:not([data-depth="0"]) .imm-close--out {
-	translate: var(--imm-fly, 640px);
+	translate: min(var(--imm-fly, 640px), 100vw - var(--imm-mw) - 60px);
 }
 
 .imm-js.imm-casc.imm-side-right[data-depth]:not([data-depth="0"]) .imm-close--out {
-	translate: calc(-1 * var(--imm-fly, 640px));
+	translate: calc(-1 * min(var(--imm-fly, 640px), 100vw - var(--imm-mw) - 60px));
 }
