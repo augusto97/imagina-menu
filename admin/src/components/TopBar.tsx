@@ -1,16 +1,14 @@
 import { Check, ChevronDown, CloudUpload, Loader2, Plus, Redo2, RotateCcw, Smartphone, Trash2, Undo2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
-import { QrButton } from './QrDialog';
+import { useEffect, useRef, useState } from 'react';
 import { Badge } from './ui/badge';
 import { Button } from './ui/button';
 import { ConfirmDialog } from './ui/dialog';
 import { Input } from './ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
-import { api } from '@/lib/api';
+import { createProfile, deleteProfile } from '@/lib/actions';
 import { __ } from '@/lib/i18n';
-import { useActiveProfile, useStore } from '@/lib/store';
-import type { CompileState, Profile, State } from '@/lib/types';
+import { isUnpublished, useActiveProfile, useStore } from '@/lib/store';
+import type { Profile } from '@/lib/types';
 import { useRouter } from '@/lib/router';
 import { cn } from '@/lib/utils';
 
@@ -42,136 +40,157 @@ function useUndoShortcuts() {
 	}, [] );
 }
 
-export function TopBar() {
+export function TopBar( { preview }: { preview?: { open: boolean; toggle: () => void } } ) {
 	useUndoShortcuts();
 	const canUndo = useStore( ( s ) => s.past.length > 0 );
 	const canRedo = useStore( ( s ) => s.future.length > 0 );
-	const client = useQueryClient();
 	const profiles = useStore( ( s ) => s.profiles );
 	const active = useActiveProfile();
-	const pending = useStore( ( s ) => Object.keys( s.pending ).length );
-	const saving = useStore( ( s ) => s.saving );
-	const saveError = useStore( ( s ) => s.saveError );
-	const drafts = useStore( ( s ) => s.serverDrafts );
-	const [ busy, setBusy ] = useState< '' | 'publish' | 'discard' >( '' );
-	const [ message, setMessage ] = useState< { tone: 'green' | 'red'; text: string } | null >( null );
+	const busy = useStore( ( s ) => s.busy );
+	const unpublished = useStore( isUnpublished );
+	const compileError = useStore( ( s ) => !! s.compile.error );
 	const [ confirmDiscard, setConfirmDiscard ] = useState( false );
-	const unpublished = drafts > 0 || pending > 0;
-
-	const publish = async () => {
-		setBusy( 'publish' );
-		setMessage( null );
-		try {
-			await useStore.getState().flush();
-			const { compile } = await api<{ compile: CompileState }>( 'publish', 'POST' );
-			const state = await api<State>( 'state' );
-			client.setQueryData( [ 'state' ], state );
-			useStore.getState().hydrate( state );
-			const purged = compile.purged?.length ? ' · ' + __( 'Caché purgada:' ) + ' ' + compile.purged.join( ', ' ) : '';
-			setMessage( { tone: 'green', text: __( 'Publicado.' ) + purged } );
-			window.setTimeout( () => setMessage( null ), 6000 );
-		} catch ( e ) {
-			setMessage( { tone: 'red', text: e instanceof Error ? e.message : String( e ) } );
-		} finally {
-			setBusy( '' );
-		}
-	};
-
-	const discard = async () => {
-		setBusy( 'discard' );
-		try {
-			useStore.setState( { pending: {} } );
-			const state = await api<State>( 'discard', 'POST' );
-			client.setQueryData( [ 'state' ], state );
-			useStore.getState().hydrate( state );
-		} finally {
-			setBusy( '' );
-			setConfirmDiscard( false );
-		}
-	};
 
 	return (
-		<div className="imm:sticky imm:top-8 imm:z-20 imm:flex imm:flex-wrap imm:items-center imm:gap-3 imm:border-b imm:border-zinc-200 imm:bg-white/90 imm:px-5 imm:py-2.5 imm:backdrop-blur">
-			<ProfileSwitcher profiles={ profiles } active={ active } />
-			<span className="imm:flex-1" />
-			{ message && <span className={ cn( 'imm:text-xs', message.tone === 'green' ? 'imm:text-emerald-700' : 'imm:text-red-700' ) }>{ message.text }</span> }
-			{ saveError && <span className="imm:text-xs imm:text-red-700">{ __( 'No se pudo guardar:' ) } { saveError }</span> }
-			<SaveState saving={ saving } pending={ pending > 0 } unpublished={ unpublished } />
-			<div className="imm:flex imm:items-center">
-				<Button size="icon" variant="ghost" disabled={ ! canUndo } onClick={ () => useStore.getState().undo() } title={ __( 'Deshacer' ) + ( isMac ? ' (⌘Z)' : ' (Ctrl+Z)' ) } aria-label={ __( 'Deshacer' ) }>
-					<Undo2 aria-hidden />
+		<div className="imm:sticky imm:top-0 imm:z-20 imm:border-b imm:border-zinc-200 imm:bg-white/95 imm:backdrop-blur imm:min-[601px]:top-[46px] imm:min-[783px]:top-8">
+			<div className="imm:@container imm:px-3 imm:py-2.5 imm:md:px-5">
+			<div className="imm:flex imm:flex-wrap imm:items-center imm:gap-x-1.5 imm:gap-y-2 imm:@[700px]:gap-x-3">
+				<ProfileSwitcher profiles={ profiles } active={ active } />
+				<div className="imm:flex imm:flex-1 imm:justify-end">
+					<SaveState />
+				</div>
+				{ /* En pantallas angostas, una segunda fila con todo a la mano: solo iconos, y «Publicar» con texto. */ }
+				<div className="imm:flex imm:w-full imm:items-center imm:gap-1.5 imm:@[560px]:w-auto imm:@[700px]:gap-3">
+				<div className="imm:flex imm:items-center">
+					<Button size="icon" variant="ghost" disabled={ ! canUndo } onClick={ () => useStore.getState().undo() } title={ __( 'Deshacer' ) + ( isMac ? ' (⌘Z)' : ' (Ctrl+Z)' ) } aria-label={ __( 'Deshacer' ) }>
+						<Undo2 aria-hidden />
+					</Button>
+					<Button size="icon" variant="ghost" disabled={ ! canRedo } onClick={ () => useStore.getState().redo() } title={ __( 'Rehacer' ) + ( isMac ? ' (⇧⌘Z)' : ' (Ctrl+Y)' ) } aria-label={ __( 'Rehacer' ) }>
+						<Redo2 aria-hidden />
+					</Button>
+				</div>
+				{ preview && (
+					<Button size="sm" variant="outline" aria-label={ __( 'Vista previa' ) } title={ __( 'Vista previa' ) } aria-pressed={ preview.open } onClick={ preview.toggle } className={ cn( preview.open && 'imm:bg-zinc-100' ) }>
+						<Smartphone aria-hidden />
+						<span className="imm:hidden imm:@[900px]:inline">{ __( 'Vista previa' ) }</span>
+					</Button>
+				) }
+				<Button size="sm" variant="ghost" aria-label={ __( 'Descartar los cambios sin publicar' ) } title={ __( 'Descartar los cambios sin publicar' ) } disabled={ ! unpublished || !! busy } onClick={ () => setConfirmDiscard( true ) }>
+					<RotateCcw aria-hidden />
+					<span className="imm:hidden imm:@[900px]:inline">{ __( 'Descartar' ) }</span>
 				</Button>
-				<Button size="icon" variant="ghost" disabled={ ! canRedo } onClick={ () => useStore.getState().redo() } title={ __( 'Rehacer' ) + ( isMac ? ' (⇧⌘Z)' : ' (Ctrl+Y)' ) } aria-label={ __( 'Rehacer' ) }>
-					<Redo2 aria-hidden />
+				<Button size="sm" className="imm:ml-auto imm:@[560px]:ml-0" disabled={ !! busy || ( ! unpublished && ! compileError ) } onClick={ () => void useStore.getState().publish() }>
+					{ busy === 'publish' ? <Loader2 className="imm:animate-spin" aria-hidden /> : <CloudUpload aria-hidden /> }
+					{ busy === 'publish' ? __( 'Publicando…' ) : __( 'Publicar' ) }
 				</Button>
+				</div>
 			</div>
-			<Button
-				size="sm"
-				variant="outline"
-				className="imm:min-[1400px]:hidden"
-				onClick={ async () => {
-					// Sin espacio para la columna de vista previa: se abre en una pestaña (la ventana se abre antes del await para que no la bloqueen).
-					const win = window.open( 'about:blank', '_blank' );
-					// La pestaña del sitio no debe poder controlar el admin (tabnabbing inverso).
-					if ( win ) {
-						win.opener = null;
-					}
-					try {
-						await useStore.getState().flush();
-						const { url } = await api<{ url: string }>( 'preview', 'POST', { path: '/' } );
-						if ( win ) {
-							win.location.href = url;
-						}
-					} catch {
-						win?.close();
-					}
-				} }
-			>
-				<Smartphone aria-hidden />
-				{ __( 'Vista previa' ) }
-			</Button>
-			<span className="imm:min-[1400px]:hidden">
-				<QrButton />
-			</span>
-			<Button size="sm" variant="ghost" disabled={ ! unpublished || !! busy } onClick={ () => setConfirmDiscard( true ) }>
-				<RotateCcw aria-hidden />
-				{ __( 'Descartar' ) }
-			</Button>
-			<Button size="sm" disabled={ !! busy || ( ! unpublished && ! useStore.getState().compile.error ) } onClick={ publish }>
-				{ busy === 'publish' ? <Loader2 className="imm:animate-spin" aria-hidden /> : <CloudUpload aria-hidden /> }
-				{ __( 'Publicar' ) }
-			</Button>
+			</div>
+			<SaveProblems />
 			<ConfirmDialog
 				open={ confirmDiscard }
 				onOpenChange={ setConfirmDiscard }
 				title={ __( '¿Descartar los cambios sin publicar?' ) }
-				description={ __( 'Se borran los borradores de todos los menús y perfiles y se vuelve a lo publicado. Los ajustes globales ya guardados no se revierten.' ) }
+				description={ __( 'Se borran los borradores de todos los menús y perfiles y se vuelve a lo publicado. Los ajustes globales, el orden de los perfiles y lo que hayas eliminado no se revierten.' ) }
 				confirmLabel={ __( 'Descartar cambios' ) }
 				destructive
 				pending={ busy === 'discard' }
-				onConfirm={ discard }
+				onConfirm={ async () => {
+					await useStore.getState().discard();
+					setConfirmDiscard( false );
+				} }
 			/>
 		</div>
 	);
 }
 
-function SaveState( { saving, pending, unpublished }: { saving: boolean; pending: boolean; unpublished: boolean } ) {
-	if ( saving || pending ) {
-		return (
-			<span className="imm:flex imm:items-center imm:gap-1.5 imm:text-xs imm:text-zinc-500">
-				<Loader2 className="imm:size-3.5 imm:animate-spin" aria-hidden />
-				{ __( 'Guardando borrador…' ) }
-			</span>
-		);
-	}
-	if ( unpublished ) {
-		return <Badge tone="amber">{ __( 'Cambios sin publicar' ) }</Badge>;
-	}
+/** Estado del guardado. El texto visible cambia mucho; al lector de pantalla solo le llega lo que importa. */
+function SaveState() {
+	const saving = useStore( ( s ) => s.saving );
+	const pending = useStore( ( s ) => Object.keys( s.pending ).length > 0 );
+	const unpublished = useStore( isUnpublished );
+	const health = useStore( ( s ) => s.health );
+	const problem = useStore( ( s ) => !! s.saveError || Object.keys( s.conflicts ).length > 0 );
+	const working = saving || pending;
+	const wasWorking = useRef( false );
+	const [ said, setSaid ] = useState( '' );
+	useEffect( () => {
+		if ( wasWorking.current && ! working ) {
+			setSaid( __( 'Borrador guardado' ) );
+		} else if ( working ) {
+			setSaid( '' );
+		}
+		wasWorking.current = working;
+	}, [ working ] );
+
 	return (
-		<span className="imm:flex imm:items-center imm:gap-1 imm:text-xs imm:text-zinc-500">
-			<Check className="imm:size-3.5 imm:text-emerald-600" aria-hidden />
-			{ __( 'Todo publicado' ) }
-		</span>
+		<>
+			<span className="imm:sr-only" role="status">
+				{ said }
+			</span>
+			{ problem ? (
+				<Badge tone="red">{ __( 'Sin guardar' ) }</Badge>
+			) : working ? (
+				<span className="imm:flex imm:items-center imm:gap-1.5 imm:text-xs imm:text-zinc-600">
+					<Loader2 className="imm:size-3.5 imm:animate-spin" aria-hidden />
+					{ __( 'Guardando borrador…' ) }
+				</span>
+			) : health ? (
+				<Badge tone="red">{ __( 'El sitio no está al día' ) }</Badge>
+			) : unpublished ? (
+				<Badge tone="amber">{ __( 'Cambios sin publicar' ) }</Badge>
+			) : (
+				<span className="imm:flex imm:items-center imm:gap-1 imm:text-xs imm:text-zinc-600">
+					<Check className="imm:size-3.5 imm:text-emerald-600" aria-hidden />
+					{ __( 'Todo publicado' ) }
+				</span>
+			) }
+		</>
+	);
+}
+
+/** Lo que impide guardar: un error (con «Reintentar») o un documento que otra persona cambió. */
+function SaveProblems() {
+	const error = useStore( ( s ) => s.saveError );
+	const halted = useStore( ( s ) => s.halted );
+	const saving = useStore( ( s ) => s.saving );
+	const conflicts = useStore( ( s ) => s.conflicts );
+	const menus = useStore( ( s ) => s.menus );
+	const profiles = useStore( ( s ) => s.profiles );
+	const strip = 'imm:flex imm:flex-wrap imm:items-center imm:gap-x-3 imm:gap-y-2 imm:border-t imm:px-5 imm:py-2.5 imm:text-[13px]';
+	return (
+		<>
+			{ error && (
+				<div role="alert" className={ cn( strip, 'imm:border-red-200 imm:bg-red-50 imm:text-red-800' ) }>
+					<span className="imm:min-w-0 imm:flex-1 imm:basis-64">
+						<strong className="imm:font-semibold">{ __( 'No se pudo guardar.' ) }</strong> { error } { ! halted && __( 'Se vuelve a intentar solo.' ) }
+					</span>
+					<Button size="sm" variant="outline" disabled={ saving } onClick={ () => useStore.getState().retry() }>
+						{ __( 'Reintentar' ) }
+					</Button>
+				</div>
+			) }
+			{ Object.keys( conflicts ).map( ( key ) => {
+				const [ kind, id ] = key.split( ':' );
+				const title = ( kind === 'menu' ? menus : profiles ).find( ( d ) => d.id === Number( id ) )?.title ?? '';
+				return (
+					<div key={ key } role="alert" className={ cn( strip, 'imm:border-amber-200 imm:bg-amber-50 imm:text-amber-900' ) }>
+						<span className="imm:min-w-0 imm:flex-1 imm:basis-64">
+							<strong className="imm:font-semibold">
+								{ kind === 'menu' ? __( 'El menú' ) : __( 'El perfil' ) } «{ title }» { __( 'cambió mientras lo editabas.' ) }
+							</strong>{ ' ' }
+							{ __( 'Lo guardó otra persona o tú mismo en otra pestaña. ¿Qué versión conservas?' ) }
+						</span>
+						<Button size="sm" variant="outline" onClick={ () => useStore.getState().resolve( key, false ) }>
+							{ __( 'Cargar la otra' ) }
+						</Button>
+						<Button size="sm" onClick={ () => useStore.getState().resolve( key, true ) }>
+							{ __( 'Conservar la mía' ) }
+						</Button>
+					</div>
+				);
+			} ) }
+		</>
 	);
 }
 
@@ -186,14 +205,11 @@ function ProfileSwitcher( { profiles, active }: { profiles: Profile[]; active?: 
 
 	const create = async () => {
 		setBusy( true );
-		try {
-			const { profile } = await api<{ profile: Profile }>( 'profiles', 'POST', { title } );
-			useStore.getState().addProfile( profile );
+		if ( await createProfile( title ) ) {
 			setTitle( '' );
 			setOpen( false );
-		} finally {
-			setBusy( false );
 		}
+		setBusy( false );
 	};
 
 	return (
@@ -201,7 +217,7 @@ function ProfileSwitcher( { profiles, active }: { profiles: Profile[]; active?: 
 			<Popover open={ open } onOpenChange={ setOpen }>
 				<PopoverTrigger asChild>
 					<button type="button" className="imm:flex imm:items-center imm:gap-2 imm:rounded-md imm:px-2 imm:py-1.5 imm:text-left imm:hover:bg-zinc-100">
-						<span className="imm:text-[11px] imm:font-medium imm:tracking-wide imm:text-zinc-400 imm:uppercase">{ __( 'Perfil' ) }</span>
+						<span className="imm:text-[11px] imm:font-medium imm:tracking-wide imm:text-zinc-500 imm:uppercase">{ __( 'Perfil' ) }</span>
 						<span className="imm:text-[13px] imm:font-semibold imm:text-zinc-900">{ active?.title ?? '—' }</span>
 						{ active && active.enabled && ( active.rules.conditions.length ? <Badge tone="blue">{ __( 'Con reglas' ) }</Badge> : active.id === general?.id ? <Badge tone="green">{ __( 'General' ) }</Badge> : null ) }
 						<ChevronDown className="imm:size-3.5 imm:text-zinc-500" aria-hidden />
@@ -217,6 +233,7 @@ function ProfileSwitcher( { profiles, active }: { profiles: Profile[]; active?: 
 										useStore.getState().setActiveProfile( p.id );
 										setOpen( false );
 									} }
+									aria-current={ p.id === active?.id ? 'true' : undefined }
 									className={ cn( 'imm:flex imm:flex-1 imm:items-center imm:gap-2 imm:rounded-md imm:px-2.5 imm:py-2 imm:text-left imm:text-[13px] imm:hover:bg-zinc-100', p.id === active?.id && 'imm:bg-zinc-100 imm:font-medium' ) }
 								>
 									<span className={ cn( 'imm:size-1.5 imm:rounded-full', p.enabled ? 'imm:bg-emerald-500' : 'imm:bg-zinc-300' ) } aria-hidden />
@@ -224,7 +241,7 @@ function ProfileSwitcher( { profiles, active }: { profiles: Profile[]; active?: 
 									<span className="imm:text-[11px] imm:text-zinc-500">{ tag( p ) }</span>
 								</button>
 								{ profiles.length > 1 && (
-									<button type="button" aria-label={ __( 'Eliminar perfil' ) } onClick={ () => setRemove( p ) } className="imm:rounded-md imm:p-1.5 imm:text-zinc-400 imm:opacity-0 imm:group-hover:opacity-100 imm:hover:bg-red-50 imm:hover:text-red-600">
+									<button type="button" aria-label={ __( 'Eliminar el perfil' ) + ' ' + p.title } onClick={ () => setRemove( p ) } className="imm:rounded-md imm:p-1.5 imm:text-zinc-500 imm:hover:bg-red-50 imm:hover:text-red-600">
 										<Trash2 className="imm:size-3.5" aria-hidden />
 									</button>
 								) }
@@ -232,8 +249,8 @@ function ProfileSwitcher( { profiles, active }: { profiles: Profile[]; active?: 
 						) ) }
 					</ul>
 					<div className="imm:mt-1.5 imm:flex imm:gap-1.5 imm:border-t imm:border-zinc-100 imm:p-1.5 imm:pt-2">
-						<Input value={ title } onChange={ ( e ) => setTitle( e.target.value ) } placeholder={ __( 'Nombre del perfil nuevo' ) } className="imm:h-8 imm:text-xs" onKeyDown={ ( e ) => e.key === 'Enter' && title && void create() } />
-						<Button size="sm" variant="outline" disabled={ ! title || busy } onClick={ create }>
+						<Input value={ title } onChange={ ( e ) => setTitle( e.target.value ) } aria-label={ __( 'Nombre del perfil nuevo' ) } placeholder={ __( 'Nombre del perfil nuevo' ) } className="imm:h-8 imm:text-xs" onKeyDown={ ( e ) => e.key === 'Enter' && title && void create() } />
+						<Button size="sm" variant="outline" disabled={ ! title || busy } onClick={ create } aria-label={ __( 'Crear perfil' ) }>
 							<Plus aria-hidden />
 						</Button>
 					</div>
@@ -258,8 +275,7 @@ function ProfileSwitcher( { profiles, active }: { profiles: Profile[]; active?: 
 				destructive
 				onConfirm={ async () => {
 					if ( remove ) {
-						await api( `profiles/${ remove.id }`, 'DELETE' );
-						useStore.getState().removeProfile( remove.id );
+						await deleteProfile( remove );
 					}
 					setRemove( null );
 				} }

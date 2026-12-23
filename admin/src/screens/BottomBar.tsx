@@ -6,11 +6,11 @@ import { useState } from 'react';
 import { ColorField } from '@/components/ColorField';
 import { IconPicker } from '@/components/IconPicker';
 import { IconView } from '@/components/IconView';
-import { MockPage, PageHeader, Row, Section, Segmented, ToggleRow } from '@/components/common';
+import { Gallery, MockPage, PageHeader, Row, Section, Segmented, StartWith, ToggleRow } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/feedback';
 import { Input, Select } from '@/components/ui/input';
-import { Switch } from '@/components/ui/switch';
+import { dndAccessibility } from '@/lib/dnd';
 import { __ } from '@/lib/i18n';
 import { makeBottomItem, setProfile, useActiveProfile, useStore } from '@/lib/store';
 import type { BottomAction, BottomItem, Env, Profile } from '@/lib/types';
@@ -79,153 +79,167 @@ export function BottomBarScreen() {
 		setSelected( 0 );
 	};
 
+	/** Encender una barra sin accesos no mostraría nada: empieza con los sugeridos. */
+	const enable = () => {
+		if ( ! items.length ) {
+			suggested();
+		}
+		setProfile( [ 'bottom_bar', 'enabled' ], true );
+	};
+
 	return (
 		<>
 			<PageHeader
 				title={ __( 'Barra inferior' ) }
 				description={ __( 'La navegación tipo app: siempre a mano del pulgar. Recomendado: 4 o 5 accesos con etiqueta.' ) }
-				actions={
-					<label className="imm:flex imm:items-center imm:gap-2 imm:rounded-lg imm:border imm:border-zinc-200 imm:bg-white imm:px-3 imm:py-2 imm:text-[13px] imm:font-medium">
-						{ __( 'Activar' ) }
-						<Switch checked={ b.enabled } onCheckedChange={ ( v ) => setProfile( [ 'bottom_bar', 'enabled' ], v ) } />
-					</label>
-				}
 			/>
-			<div className={ cn( 'imm:flex imm:flex-col imm:gap-5', ! b.enabled && 'imm:opacity-60' ) }>
-				<div className="imm:rounded-xl imm:border imm:border-zinc-200 imm:bg-gradient-to-b imm:from-zinc-100 imm:to-zinc-50 imm:p-6">
-					<p className="imm:mb-3 imm:text-center imm:text-xs imm:text-zinc-500">{ __( 'Arrastra para ordenar · toca para editar' ) }</p>
-					<BarMock profile={ profile } selected={ currentIndex } onSelect={ setSelected } sensors={ sensors } onDragEnd={ onDragEnd } />
-					<div className="imm:mt-4 imm:flex imm:justify-center imm:gap-2">
-						<Button size="sm" variant="outline" disabled={ items.length >= 6 } onClick={ () => {
-							setItems( [ ...items, makeBottomItem( { action: 'link', label: __( 'Nuevo' ), icon: 'star' } ) ] );
-							setSelected( items.length );
-						} }>
-							<Plus aria-hidden />
-							{ __( 'Añadir acceso' ) }
-						</Button>
-						<Button size="sm" variant="ghost" onClick={ suggested }>
-							<Sparkles aria-hidden />
-							{ __( 'Usar la barra sugerida' ) }
-						</Button>
-					</div>
-					{ items.length > 5 && <Notice level="warning" className="imm:mt-3">{ __( 'Más de 5 accesos se ven apretados en celulares pequeños.' ) }</Notice> }
-				</div>
-
-				{ current && (
-					<Section title={ `${ __( 'Acceso' ) }: ${ current.label || '—' }` }>
-						<Row label={ __( 'Acción' ) } hint={ ACTIONS.find( ( a ) => a.value === current.action )?.hint }>
-							<Select
-								value={ current.action }
-								className="imm:w-52"
-								onChange={ ( e ) => {
-									const action = e.target.value as BottomAction;
-									const def = ACTIONS.find( ( a ) => a.value === action );
-									setItems( items.map( ( i, j ) => ( j === currentIndex ? { ...i, action, icon: i.icon === ACTIONS.find( ( a ) => a.value === i.action )?.icon ? def?.icon ?? i.icon : i.icon, badge: action === 'cart' || action === 'wishlist' ? action : i.badge === 'cart' || i.badge === 'wishlist' ? 'none' : i.badge } : i ) ) );
-								} }
-							>
-								{ ACTIONS.map( ( a ) => (
-									<option key={ a.value } value={ a.value } disabled={ ( a.value === 'cart' && ! env?.woo ) || ( a.value === 'wishlist' && ! env?.wishlist ) }>
-										{ a.label }
-									</option>
-								) ) }
-							</Select>
-						</Row>
-						<Row label={ __( 'Etiqueta' ) }>
-							<Input value={ current.label } maxLength={ 24 } onChange={ ( e ) => setItems( items.map( ( i, j ) => ( j === currentIndex ? { ...i, label: e.target.value } : i ) ) ) } className="imm:w-52" />
-						</Row>
-						<Row label={ __( 'Icono' ) }>
-							<div className="imm:w-52">
-								<IconPicker value={ current.icon } allowEmpty={ false } onChange={ ( v ) => setItems( items.map( ( i, j ) => ( j === currentIndex ? { ...i, icon: v } : i ) ) ) } />
-							</div>
-						</Row>
-						{ ( current.action === 'link' || current.action === 'whatsapp' || current.action === 'phone' ) && (
-							<Row label={ current.action === 'link' ? __( 'Enlace' ) : __( 'Número' ) } hint={ current.action === 'link' ? undefined : __( 'Con código de país, solo números.' ) }>
-								<Input value={ current.url } placeholder={ current.action === 'link' ? '/ofertas/' : '573001234567' } className="imm:w-52 imm:font-mono imm:text-xs" onChange={ ( e ) => setItems( items.map( ( i, j ) => ( j === currentIndex ? { ...i, url: e.target.value } : i ) ) ) } />
-							</Row>
-						) }
-						<Row label={ __( 'Insignia' ) }>
-							<div className="imm:flex imm:items-center imm:gap-2">
-								<Select value={ current.badge } className="imm:w-40" onChange={ ( e ) => setItems( items.map( ( i, j ) => ( j === currentIndex ? { ...i, badge: e.target.value as BottomItem[ 'badge' ] } : i ) ) ) }>
-									<option value="none">{ __( 'Ninguna' ) }</option>
-									<option value="cart">{ __( 'Contador del carrito' ) }</option>
-									{ env?.wishlist && <option value="wishlist">{ __( 'Contador de favoritos' ) }</option> }
-									<option value="custom">{ __( 'Texto fijo' ) }</option>
-								</Select>
-								{ current.badge === 'custom' && <Input value={ current.badge_text } maxLength={ 6 } placeholder="2x1" className="imm:w-20" onChange={ ( e ) => setItems( items.map( ( i, j ) => ( j === currentIndex ? { ...i, badge_text: e.target.value } : i ) ) ) } /> }
-							</div>
-						</Row>
-						<ToggleRow label={ __( 'Botón central destacado' ) } hint={ __( 'Círculo elevado con el color de acento.' ) } checked={ current.prominent } onChange={ ( v ) => setItems( items.map( ( i, j ) => ( j === currentIndex ? { ...i, prominent: v } : { ...i, prominent: v ? false : i.prominent } ) ) ) } />
-						<div className="imm:px-5 imm:py-3">
-							<Button size="sm" variant="ghost" className="imm:text-red-600 imm:hover:bg-red-50" onClick={ () => {
-								setItems( items.filter( ( _, j ) => j !== currentIndex ) );
-								setSelected( Math.max( 0, currentIndex - 1 ) );
+			<div className="imm:flex imm:flex-col imm:gap-5">
+				<Section title={ __( 'Barra inferior móvil' ) }>
+					<ToggleRow label={ __( 'Activar' ) } hint={ __( 'Fija abajo en celulares y tablets. En computadores no se muestra.' ) } checked={ b.enabled } onChange={ ( v ) => ( v ? enable() : setProfile( [ 'bottom_bar', 'enabled' ], false ) ) } />
+				</Section>
+				{ ! b.enabled && (
+					<StartWith>
+						<Designs profile={ profile } off onPicked={ enable } />
+					</StartWith>
+				) }
+				{ b.enabled && (
+					<>
+					<div className="imm:rounded-xl imm:border imm:border-zinc-200 imm:bg-gradient-to-b imm:from-zinc-100 imm:to-zinc-50 imm:p-6">
+						<p className="imm:mb-3 imm:text-center imm:text-xs imm:text-zinc-500">{ __( 'Arrastra para ordenar · toca para editar' ) }</p>
+						<BarMock profile={ profile } selected={ currentIndex } onSelect={ setSelected } sensors={ sensors } onDragEnd={ onDragEnd } />
+						<div className="imm:mt-4 imm:flex imm:justify-center imm:gap-2">
+							<Button size="sm" variant="outline" disabled={ items.length >= 6 } onClick={ () => {
+								setItems( [ ...items, makeBottomItem( { action: 'link', label: __( 'Nuevo' ), icon: 'star' } ) ] );
+								setSelected( items.length );
 							} }>
-								<Trash2 aria-hidden />
-								{ __( 'Quitar este acceso' ) }
+								<Plus aria-hidden />
+								{ __( 'Añadir acceso' ) }
+							</Button>
+							<Button size="sm" variant="ghost" onClick={ suggested }>
+								<Sparkles aria-hidden />
+								{ __( 'Usar la barra sugerida' ) }
 							</Button>
 						</div>
-					</Section>
-				) }
+						{ items.length > 5 && <Notice level="warning" className="imm:mt-3">{ __( 'Más de 5 accesos se ven apretados en celulares pequeños.' ) }</Notice> }
+					</div>
 
-				<DesignGallery profile={ profile } />
-				<Palettes profile={ profile } />
-
-				<Section title={ __( 'Estilo y comportamiento' ) }>
-					<Row label={ __( 'Forma' ) }>
-						<Segmented value={ b.shape } onChange={ ( v ) => setProfile( [ 'bottom_bar', 'shape' ], v ) } options={ [ { value: 'bar', label: __( 'Barra completa' ) }, { value: 'rounded', label: __( 'Redondeada' ) }, { value: 'floating', label: __( 'Isla flotante' ) } ] } />
-					</Row>
-					<Row label={ __( 'Etiquetas' ) }>
-						<Segmented value={ b.style } onChange={ ( v ) => setProfile( [ 'bottom_bar', 'style' ], v ) } options={ [ { value: 'labels', label: __( 'Siempre' ) }, { value: 'active_label', label: __( 'Solo el activo' ) }, { value: 'icons', label: __( 'Solo iconos' ) } ] } />
-					</Row>
-					<Row label={ __( 'Indicador del activo' ) }>
-						<Segmented value={ b.indicator } onChange={ ( v ) => setProfile( [ 'bottom_bar', 'indicator' ], v ) } options={ [ { value: 'pill', label: __( 'Píldora' ) }, { value: 'line', label: __( 'Línea' ) }, { value: 'dot', label: __( 'Punto' ) }, { value: 'color', label: __( 'Color' ) } ] } />
-					</Row>
-					<ToggleRow label={ __( 'Ocultar al bajar' ) } hint={ __( 'Deja más pantalla para el contenido; reaparece al subir.' ) } checked={ b.hide_on_scroll } onChange={ ( v ) => setProfile( [ 'bottom_bar', 'hide_on_scroll' ], v ) } />
-					<ToggleRow label={ __( 'Fondo translúcido' ) } hint={ __( 'Desenfoque detrás de la barra. Cuesta un poco más en celulares de gama baja.' ) } checked={ b.blur } onChange={ ( v ) => setProfile( [ 'bottom_bar', 'blur' ], v ) } />
-					<Row label={ __( 'Ocultar en' ) } hint={ __( 'En el pago la barra distrae y tapa el botón de comprar.' ) } stacked>
-						<div className="imm:flex imm:flex-wrap imm:gap-2">
-							{ HIDE_ON.map( ( h ) => {
-								const on = b.hide_on.includes( h.value );
-								return (
-									<button
-										key={ h.value }
-										type="button"
-										aria-pressed={ on }
-										onClick={ () => setProfile( [ 'bottom_bar', 'hide_on' ], on ? b.hide_on.filter( ( v ) => v !== h.value ) : [ ...b.hide_on, h.value ] ) }
-										className={ cn( 'imm:rounded-full imm:border imm:px-3 imm:py-1 imm:text-xs imm:font-medium', on ? 'imm:border-zinc-900 imm:bg-zinc-900 imm:text-white' : 'imm:border-zinc-200 imm:bg-white imm:text-zinc-700 imm:hover:bg-zinc-50' ) }
-									>
-										{ h.label }
-									</button>
-								);
-							} ) }
-						</div>
-					</Row>
-				</Section>
-
-				<Section title={ __( 'Contador' ) } description={ __( 'El número del carrito y de favoritos (y las insignias de texto fijo) en esta barra.' ) }>
-					<ToggleRow
-						label={ __( 'Colores propios' ) }
-						hint={ b.badge_custom ? __( 'Los mismos en modo claro y oscuro.' ) : __( 'Apagado: los colores de las insignias (Diseño → Acento e insignias), los mismos del panel.' ) }
-						checked={ b.badge_custom }
-						onChange={ ( v ) => {
-							if ( v ) {
-								// Parte de los colores actuales: nada cambia hasta que se edite.
-								setProfile( [ 'bottom_bar', 'badge_bg' ], String( profile.design.tokens.badge_bg ?? b.badge_bg ) );
-								setProfile( [ 'bottom_bar', 'badge_fg' ], String( profile.design.tokens.badge_fg ?? b.badge_fg ) );
-							}
-							setProfile( [ 'bottom_bar', 'badge_custom' ], v );
-						} }
-					/>
-					{ b.badge_custom && (
-						<div className="imm:flex imm:flex-col imm:gap-3 imm:px-5 imm:py-4">
-							<div className="imm:grid imm:gap-3 imm:sm:grid-cols-2">
-								<ColorField label={ __( 'Fondo' ) } value={ b.badge_bg } onChange={ ( v ) => setProfile( [ 'bottom_bar', 'badge_bg' ], v ) } />
-								<ColorField label={ __( 'Número' ) } value={ b.badge_fg } onChange={ ( v ) => setProfile( [ 'bottom_bar', 'badge_fg' ], v ) } />
+					{ current && (
+						<Section title={ `${ __( 'Acceso' ) }: ${ current.label || '—' }` }>
+							<Row label={ __( 'Acción' ) } hint={ ACTIONS.find( ( a ) => a.value === current.action )?.hint }>
+								<Select
+									value={ current.action }
+									className="imm:w-52"
+									onChange={ ( e ) => {
+										const action = e.target.value as BottomAction;
+										const def = ACTIONS.find( ( a ) => a.value === action );
+										setItems( items.map( ( i, j ) => ( j === currentIndex ? { ...i, action, icon: i.icon === ACTIONS.find( ( a ) => a.value === i.action )?.icon ? def?.icon ?? i.icon : i.icon, badge: action === 'cart' || action === 'wishlist' ? action : i.badge === 'cart' || i.badge === 'wishlist' ? 'none' : i.badge } : i ) ) );
+									} }
+								>
+									{ ACTIONS.map( ( a ) => (
+										<option key={ a.value } value={ a.value } disabled={ ( a.value === 'cart' && ! env?.woo ) || ( a.value === 'wishlist' && ! env?.wishlist ) }>
+											{ a.label }
+										</option>
+									) ) }
+								</Select>
+							</Row>
+							<Row label={ __( 'Etiqueta' ) }>
+								<Input value={ current.label } maxLength={ 24 } onChange={ ( e ) => setItems( items.map( ( i, j ) => ( j === currentIndex ? { ...i, label: e.target.value } : i ) ) ) } className="imm:w-52" />
+							</Row>
+							<Row label={ __( 'Icono' ) }>
+								<div className="imm:w-52">
+									<IconPicker value={ current.icon } allowEmpty={ false } onChange={ ( v ) => setItems( items.map( ( i, j ) => ( j === currentIndex ? { ...i, icon: v } : i ) ) ) } />
+								</div>
+							</Row>
+							{ ( current.action === 'link' || current.action === 'whatsapp' || current.action === 'phone' ) && (
+								<Row label={ current.action === 'link' ? __( 'Enlace' ) : __( 'Número' ) } hint={ current.action === 'link' ? undefined : __( 'Con código de país, solo números.' ) }>
+									<Input value={ current.url } placeholder={ current.action === 'link' ? '/ofertas/' : '573001234567' } className="imm:w-52 imm:font-mono imm:text-xs" onChange={ ( e ) => setItems( items.map( ( i, j ) => ( j === currentIndex ? { ...i, url: e.target.value } : i ) ) ) } />
+								</Row>
+							) }
+							<Row label={ __( 'Insignia' ) }>
+								<div className="imm:flex imm:items-center imm:gap-2">
+									<Select value={ current.badge } className="imm:w-40" onChange={ ( e ) => setItems( items.map( ( i, j ) => ( j === currentIndex ? { ...i, badge: e.target.value as BottomItem[ 'badge' ] } : i ) ) ) }>
+										<option value="none">{ __( 'Ninguna' ) }</option>
+										<option value="cart">{ __( 'Contador del carrito' ) }</option>
+										{ env?.wishlist && <option value="wishlist">{ __( 'Contador de favoritos' ) }</option> }
+										<option value="custom">{ __( 'Texto fijo' ) }</option>
+									</Select>
+									{ current.badge === 'custom' && <Input value={ current.badge_text } maxLength={ 6 } placeholder="2x1" className="imm:w-20" onChange={ ( e ) => setItems( items.map( ( i, j ) => ( j === currentIndex ? { ...i, badge_text: e.target.value } : i ) ) ) } /> }
+								</div>
+							</Row>
+							<ToggleRow label={ __( 'Botón central destacado' ) } hint={ __( 'Círculo elevado con el color de acento.' ) } checked={ current.prominent } onChange={ ( v ) => setItems( items.map( ( i, j ) => ( j === currentIndex ? { ...i, prominent: v } : { ...i, prominent: v ? false : i.prominent } ) ) ) } />
+							<div className="imm:px-5 imm:py-3">
+								<Button size="sm" variant="ghost" className="imm:text-red-600 imm:hover:bg-red-50" onClick={ () => {
+									setItems( items.filter( ( _, j ) => j !== currentIndex ) );
+									setSelected( Math.max( 0, currentIndex - 1 ) );
+								} }>
+									<Trash2 aria-hidden />
+									{ __( 'Quitar este acceso' ) }
+								</Button>
 							</div>
-							<ContrastRow label={ __( 'Número sobre el fondo (WCAG AA pide 4,5:1)' ) } fg={ b.badge_fg } bg={ b.badge_bg } />
-						</div>
+						</Section>
 					) }
-				</Section>
+
+					<DesignGallery profile={ profile } />
+					<Palettes profile={ profile } />
+
+					<Section fold="closed" title={ __( 'Estilo y comportamiento' ) } summary={ __( 'Forma, etiquetas, indicador y en qué páginas se oculta.' ) }>
+						<Row label={ __( 'Forma' ) }>
+							<Segmented value={ b.shape } onChange={ ( v ) => setProfile( [ 'bottom_bar', 'shape' ], v ) } options={ [ { value: 'bar', label: __( 'Barra completa' ) }, { value: 'rounded', label: __( 'Redondeada' ) }, { value: 'floating', label: __( 'Isla flotante' ) } ] } />
+						</Row>
+						<Row label={ __( 'Etiquetas' ) }>
+							<Segmented value={ b.style } onChange={ ( v ) => setProfile( [ 'bottom_bar', 'style' ], v ) } options={ [ { value: 'labels', label: __( 'Siempre' ) }, { value: 'active_label', label: __( 'Solo el activo' ) }, { value: 'icons', label: __( 'Solo iconos' ) } ] } />
+						</Row>
+						<Row label={ __( 'Indicador del activo' ) }>
+							<Segmented value={ b.indicator } onChange={ ( v ) => setProfile( [ 'bottom_bar', 'indicator' ], v ) } options={ [ { value: 'pill', label: __( 'Píldora' ) }, { value: 'line', label: __( 'Línea' ) }, { value: 'dot', label: __( 'Punto' ) }, { value: 'color', label: __( 'Color' ) } ] } />
+						</Row>
+						<ToggleRow label={ __( 'Ocultar al bajar' ) } hint={ __( 'Deja más pantalla para el contenido; reaparece al subir.' ) } checked={ b.hide_on_scroll } onChange={ ( v ) => setProfile( [ 'bottom_bar', 'hide_on_scroll' ], v ) } />
+						<ToggleRow label={ __( 'Fondo translúcido' ) } hint={ __( 'Desenfoque detrás de la barra. Cuesta un poco más en celulares de gama baja.' ) } checked={ b.blur } onChange={ ( v ) => setProfile( [ 'bottom_bar', 'blur' ], v ) } />
+						<Row label={ __( 'Ocultar en' ) } hint={ __( 'En el pago la barra distrae y tapa el botón de comprar.' ) } stacked>
+							<div className="imm:flex imm:flex-wrap imm:gap-2">
+								{ HIDE_ON.map( ( h ) => {
+									const on = b.hide_on.includes( h.value );
+									return (
+										<button
+											key={ h.value }
+											type="button"
+											aria-pressed={ on }
+											onClick={ () => setProfile( [ 'bottom_bar', 'hide_on' ], on ? b.hide_on.filter( ( v ) => v !== h.value ) : [ ...b.hide_on, h.value ] ) }
+											className={ cn( 'imm:rounded-full imm:border imm:px-3 imm:py-1 imm:text-xs imm:font-medium', on ? 'imm:border-zinc-900 imm:bg-zinc-900 imm:text-white' : 'imm:border-zinc-200 imm:bg-white imm:text-zinc-700 imm:hover:bg-zinc-50' ) }
+										>
+											{ h.label }
+										</button>
+									);
+								} ) }
+							</div>
+						</Row>
+					</Section>
+
+					<Section fold="closed" title={ __( 'Contador' ) } summary={ b.badge_custom ? __( 'Con colores propios.' ) : __( 'Con los colores de las insignias del diseño.' ) } description={ __( 'El número del carrito y de favoritos (y las insignias de texto fijo) en esta barra.' ) }>
+						<ToggleRow
+							label={ __( 'Colores propios' ) }
+							hint={ b.badge_custom ? __( 'Los mismos en modo claro y oscuro.' ) : __( 'Apagado: los colores de las insignias (Diseño → Acento e insignias), los mismos del panel.' ) }
+							checked={ b.badge_custom }
+							onChange={ ( v ) => {
+								if ( v ) {
+									// Parte de los colores actuales: nada cambia hasta que se edite.
+									setProfile( [ 'bottom_bar', 'badge_bg' ], String( profile.design.tokens.badge_bg ?? b.badge_bg ) );
+									setProfile( [ 'bottom_bar', 'badge_fg' ], String( profile.design.tokens.badge_fg ?? b.badge_fg ) );
+								}
+								setProfile( [ 'bottom_bar', 'badge_custom' ], v );
+							} }
+						/>
+						{ b.badge_custom && (
+							<div className="imm:flex imm:flex-col imm:gap-3 imm:px-5 imm:py-4">
+								<div className="imm:grid imm:gap-3 imm:sm:grid-cols-2">
+									<ColorField label={ __( 'Fondo' ) } value={ b.badge_bg } onChange={ ( v ) => setProfile( [ 'bottom_bar', 'badge_bg' ], v ) } />
+									<ColorField label={ __( 'Número' ) } value={ b.badge_fg } onChange={ ( v ) => setProfile( [ 'bottom_bar', 'badge_fg' ], v ) } />
+								</div>
+								<ContrastRow label={ __( 'Número sobre el fondo' ) } fg={ b.badge_fg } bg={ b.badge_bg } onFix={ ( v ) => setProfile( [ 'bottom_bar', 'badge_fg' ], v ) } />
+							</div>
+						) }
+					</Section>
+					</>
+				) }
 			</div>
 		</>
 	);
@@ -237,7 +251,7 @@ function BarMock( { profile, selected, onSelect, sensors, onDragEnd }: { profile
 	const floating = b.shape === 'floating';
 	return (
 		<div className="imm:mx-auto imm:max-w-[420px]">
-			<DndContext sensors={ sensors } collisionDetection={ closestCenter } onDragEnd={ onDragEnd }>
+			<DndContext sensors={ sensors } accessibility={ dndAccessibility( ( id ) => `«${ b.items.find( ( i ) => i.id === id )?.label ?? '' }»` ) } collisionDetection={ closestCenter } onDragEnd={ onDragEnd }>
 				<SortableContext items={ b.items.map( ( i ) => i.id ) } strategy={ horizontalListSortingStrategy }>
 					<ul
 						className={ cn( 'imm:flex imm:items-stretch imm:justify-around imm:px-1.5 imm:py-1.5', floating ? 'imm:rounded-2xl imm:shadow-lg' : 'imm:rounded-t-xl imm:border-t imm:shadow-[0_-1px_8px_rgba(0,0,0,.06)]' ) }
@@ -266,7 +280,11 @@ function MockItem( { item, index, active, selected, onSelect, profile }: { item:
 				{ ...attributes }
 				{ ...listeners }
 				onClick={ () => onSelect( index ) }
-				className={ cn( 'imm:relative imm:flex imm:w-full imm:cursor-grab imm:flex-col imm:items-center imm:gap-0.5 imm:rounded-lg imm:px-1 imm:py-1.5 imm:outline-offset-2', selected && 'imm:outline-2 imm:outline-dashed imm:outline-zinc-400' ) }
+				// Enter lo abre para editar; Espacio lo toma para moverlo con las flechas.
+				onKeyDown={ ( event ) => ( event.key === 'Enter' && ! isDragging ? undefined : listeners?.onKeyDown?.( event ) ) }
+				aria-pressed={ selected }
+				aria-label={ item.label || __( 'Acceso sin etiqueta' ) }
+				className={ cn( 'imm:relative imm:flex imm:w-full imm:cursor-grab imm:touch-none imm:flex-col imm:items-center imm:gap-0.5 imm:rounded-lg imm:px-1 imm:py-1.5 imm:outline-offset-2', selected && 'imm:outline-2 imm:outline-dashed imm:outline-zinc-400' ) }
 				style={ { color: active ? String( t.bbar_active ) : undefined } }
 			>
 				{ item.prominent ? (
@@ -324,6 +342,21 @@ function visibleItems( profile: Profile, env: Env | null ): BottomItem[] {
  */
 function DesignGallery( { profile }: { profile: Profile } ) {
 	const env = useStore( ( s ) => s.env );
+	const even = visibleItems( profile, env ).length % 2 === 0;
+	return (
+		<Section title={ __( 'Diseño' ) } description={ __( 'Elige una plantilla y ajusta los detalles en «Estilo y comportamiento». Se ven con tus accesos y colores.' ) }>
+			<Designs profile={ profile } />
+			{ even && profile.bottom_bar.items.some( ( i ) => i.prominent ) && (
+				<div className="imm:px-5 imm:pb-4">
+					<Notice level="info">{ __( 'El botón central queda en el centro con un número impar de accesos (3 o 5).' ) }</Notice>
+				</div>
+			) }
+		</Section>
+	);
+}
+
+function Designs( { profile, off = false, onPicked }: { profile: Profile; off?: boolean; onPicked?: () => void } ) {
+	const env = useStore( ( s ) => s.env );
 	const b = profile.bottom_bar;
 	const visible = visibleItems( profile, env );
 	const hasCenter = b.items.some( ( i ) => i.prominent );
@@ -336,35 +369,15 @@ function DesignGallery( { profile }: { profile: Profile } ) {
 			const centerId = visible[ middle( visible.length ) ]?.id;
 			setProfile( [ 'bottom_bar', 'items' ], b.items.map( ( i ) => ( { ...i, prominent: d.center && i.id === centerId } ) ) );
 		}
+		onPicked?.();
 	};
 	return (
-		<Section title={ __( 'Diseño' ) } description={ __( 'Elige una plantilla y ajusta los detalles en «Estilo y comportamiento». Se ven con tus accesos y colores.' ) }>
-			<div className="imm:grid imm:grid-cols-[repeat(auto-fill,minmax(176px,1fr))] imm:gap-3 imm:px-5 imm:py-4">
-				{ TEMPLATES.map( ( tpl ) => {
-					const on = b.shape === tpl.d.shape && b.style === tpl.d.style && b.indicator === tpl.d.indicator && b.blur === tpl.d.blur && hasCenter === tpl.d.center;
-					return (
-						<button
-							key={ tpl.id }
-							type="button"
-							aria-pressed={ on }
-							onClick={ () => apply( tpl.d ) }
-							className={ cn( 'imm:flex imm:flex-col imm:gap-2 imm:rounded-xl imm:border imm:p-2 imm:text-left imm:transition', on ? 'imm:border-zinc-900 imm:ring-2 imm:ring-zinc-900/10' : 'imm:border-zinc-200 imm:hover:border-zinc-300' ) }
-						>
-							<BottomMock profile={ profile } items={ visible } design={ tpl.d } />
-							<span className="imm:px-1">
-								<span className="imm:block imm:text-[13px] imm:font-medium imm:text-zinc-800">{ tpl.name }</span>
-								<span className="imm:block imm:text-[11px] imm:leading-snug imm:text-zinc-500">{ tpl.hint }</span>
-							</span>
-						</button>
-					);
-				} ) }
-			</div>
-			{ hasCenter && visible.length % 2 === 0 && (
-				<div className="imm:px-5 imm:pb-4">
-					<Notice level="info">{ __( 'El botón central queda en el centro con un número impar de accesos (3 o 5).' ) }</Notice>
-				</div>
-			) }
-		</Section>
+		<Gallery
+			items={ TEMPLATES }
+			isOn={ ( tpl ) => ! off && b.shape === tpl.d.shape && b.style === tpl.d.style && b.indicator === tpl.d.indicator && b.blur === tpl.d.blur && hasCenter === tpl.d.center }
+			onPick={ ( tpl ) => apply( tpl.d ) }
+			art={ ( tpl ) => <BottomMock profile={ profile } items={ visible } design={ tpl.d } /> }
+		/>
 	);
 }
 
@@ -399,7 +412,7 @@ function BottomMock( { profile, items: all, design }: { profile: Profile; items:
 					return (
 						<span key={ item.id } className="imm:relative imm:flex imm:flex-1 imm:flex-col imm:items-center imm:justify-center imm:gap-0.5" style={ { color: active ? col( 'bbar_active', '#ea580c' ) : undefined } }>
 							{ main ? (
-								<span className="imm:-mt-4 imm:flex imm:size-7 imm:items-center imm:justify-center imm:rounded-full" style={ { background: col( 'accent', '#f97316' ), color: col( 'accent_fg', '#ffffff' ), boxShadow: `0 0 0 2px ${ bg }` } }>
+								<span className="imm:-mt-4 imm:flex imm:size-7 imm:items-center imm:justify-center imm:rounded-full" style={ { background: col( 'accent', '#f97316' ), color: col( 'accent_fg', '#18181b' ), boxShadow: `0 0 0 2px ${ bg }` } }>
 									<IconView name={ item.icon } className="imm:size-3.5" />
 								</span>
 							) : (
@@ -437,7 +450,7 @@ function mix( a: string, b: string, t: number ): string {
 function Palettes( { profile }: { profile: Profile } ) {
 	const t = profile.design.tokens;
 	const accent = String( t.accent ?? '#f97316' );
-	const accentFg = String( t.accent_fg ?? '#ffffff' );
+	const accentFg = String( t.accent_fg ?? '#18181b' );
 	const palettes: { label: string; c: { bbar_bg: string; bbar_fg: string; bbar_active: string; bbar_active_bg: string } }[] = [
 		{ label: __( 'Clara' ), c: { bbar_bg: '#ffffff', bbar_fg: '#62626b', bbar_active: mix( accent, '#000000', 0.25 ), bbar_active_bg: mix( accent, '#ffffff', 0.85 ) } },
 		{ label: __( 'Gris' ), c: { bbar_bg: '#f4f4f5', bbar_fg: '#52525b', bbar_active: '#18181b', bbar_active_bg: '#e4e4e7' } },

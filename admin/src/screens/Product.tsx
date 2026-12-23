@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { ColorField } from '@/components/ColorField';
 import { IconView } from '@/components/IconView';
-import { MockPage, PageHeader, Row, Section, Segmented, ToggleRow } from '@/components/common';
+import { Gallery, MockPage, PageHeader, Row, Section, Segmented, StartWith, ToggleRow } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/feedback';
 import { Input, Textarea } from '@/components/ui/input';
@@ -81,6 +81,22 @@ export function ProductScreen() {
 						onChange={ ( v ) => set( 'enabled', v ) }
 					/>
 				</Section>
+				{ ! p.enabled && (
+					<StartWith>
+						<Gallery
+							items={ TEMPLATES }
+							isOn={ () => false }
+							onPick={ ( tpl ) => {
+								apply( tpl.d );
+								if ( p.bar === 'none' ) {
+									set( 'bar', 'scroll' );
+								}
+								set( 'enabled', true );
+							} }
+							art={ ( tpl ) => <BuyMock profile={ profile } look={ tpl.d } /> }
+						/>
+					</StartWith>
+				) }
 				{ p.enabled && (
 					<>
 						<Section title={ __( 'Barra de compra' ) }>
@@ -98,26 +114,12 @@ export function ProductScreen() {
 							</Row>
 							{ p.bar !== 'none' && (
 								<>
-									<div className="imm:grid imm:grid-cols-[repeat(auto-fill,minmax(176px,1fr))] imm:gap-3 imm:px-5 imm:py-4">
-										{ TEMPLATES.map( ( tpl ) => {
-											const on = same( p, tpl.d );
-											return (
-												<button
-													key={ tpl.id }
-													type="button"
-													aria-pressed={ on }
-													onClick={ () => apply( tpl.d ) }
-													className={ cn( 'imm:flex imm:flex-col imm:gap-2 imm:rounded-xl imm:border imm:p-2 imm:text-left imm:transition', on ? 'imm:border-zinc-900 imm:ring-2 imm:ring-zinc-900/10' : 'imm:border-zinc-200 imm:hover:border-zinc-300' ) }
-												>
-													<BuyMock profile={ profile } look={ tpl.d } />
-													<span className="imm:px-1">
-														<span className="imm:block imm:text-[13px] imm:font-medium imm:text-zinc-800">{ tpl.name }</span>
-														<span className="imm:block imm:text-[11px] imm:leading-snug imm:text-zinc-500">{ tpl.hint }</span>
-													</span>
-												</button>
-											);
-										} ) }
-									</div>
+									<Gallery
+										items={ TEMPLATES }
+										isOn={ ( tpl ) => same( p, tpl.d ) }
+										onPick={ ( tpl ) => apply( tpl.d ) }
+										art={ ( tpl ) => <BuyMock profile={ profile } look={ tpl.d } /> }
+									/>
 									<ToggleRow label={ __( 'Precio' ) } hint={ __( 'Con el precio anterior tachado si está en oferta.' ) } checked={ p.price } onChange={ ( v ) => set( 'price', v ) } />
 									<Row label={ __( 'Texto del botón' ) } hint={ __( 'Si hay que elegir talla o color, el botón lleva al formulario y lo resalta. Agotado: «Agotado», sin botón.' ) }>
 										<Input value={ p.add_label } maxLength={ 30 } onChange={ ( e ) => set( 'add_label', e.target.value ) } className="imm:w-56" />
@@ -236,7 +238,7 @@ function Colors( { profile }: { profile: Profile } ) {
 		setProfile( [ 'product', 'custom_colors' ], on );
 	};
 	return (
-		<Section title={ __( 'Colores de los botones' ) } description={ __( 'Por defecto, el botón principal con el color de acento y «Comprar ahora» con el color del texto.' ) }>
+		<Section fold="closed" summary={ profile.product.custom_colors ? __( 'Colores propios.' ) : undefined } title={ __( 'Colores de los botones' ) } description={ __( 'Por defecto, el botón principal con el color de acento y «Comprar ahora» con el color del texto.' ) }>
 			<ToggleRow label={ __( 'Colores propios' ) } checked={ p.custom_colors } onChange={ enable } />
 			{ p.custom_colors && (
 				<div className="imm:flex imm:flex-col imm:gap-4 imm:px-5 imm:py-4">
@@ -252,8 +254,8 @@ function Colors( { profile }: { profile: Profile } ) {
 					</div>
 					<div className="imm:flex imm:flex-col imm:gap-2 imm:rounded-lg imm:border imm:border-zinc-200 imm:p-3">
 						<p className="imm:text-xs imm:font-medium imm:text-zinc-700">{ __( 'Contraste (WCAG AA pide 4,5:1)' ) }</p>
-						<ContrastRow label={ __( 'Botón principal' ) } fg={ c.add_fg } bg={ c.add_bg } />
-						{ p.second === 'buy_now' && <ContrastRow label={ __( '«Comprar ahora»' ) } fg={ c.buy_fg } bg={ c.buy_bg } /> }
+						<ContrastRow label={ __( 'Botón principal' ) } fg={ c.add_fg } bg={ c.add_bg } onFix={ ( v ) => setProfile( [ 'product', 'colors', 'add_fg' ], v ) } />
+						{ p.second === 'buy_now' && <ContrastRow label={ __( '«Comprar ahora»' ) } fg={ c.buy_fg } bg={ c.buy_bg } onFix={ ( v ) => setProfile( [ 'product', 'colors', 'buy_fg' ], v ) } /> }
 					</div>
 				</div>
 			) }
@@ -266,10 +268,10 @@ function BuyMock( { profile, look }: { profile: Profile; look: BuyLook } ) {
 	const p = profile.product;
 	const t = profile.design.tokens;
 	const col = ( k: string, f: string ) => String( t[ k ] ?? f );
-	const add: CSSProperties = p.custom_colors ? { background: p.colors.add_bg, color: p.colors.add_fg } : { background: col( 'accent', '#f97316' ), color: col( 'accent_fg', '#ffffff' ) };
+	const add: CSSProperties = p.custom_colors ? { background: p.colors.add_bg, color: p.colors.add_fg } : { background: col( 'accent', '#f97316' ), color: col( 'accent_fg', '#18181b' ) };
 	const buy: CSSProperties = p.custom_colors ? { background: p.colors.buy_bg, color: p.colors.buy_fg } : { background: col( 'fg', '#18181b' ), color: col( 'bg', '#ffffff' ) };
 	const floating = look.shape === 'floating';
-	const btn = 'imm:flex imm:h-5 imm:min-w-0 imm:flex-1 imm:items-center imm:justify-center imm:truncate imm:rounded imm:px-1 imm:text-[7px] imm:font-bold';
+	const btn = 'imm:block imm:h-5 imm:min-w-0 imm:flex-1 imm:truncate imm:rounded imm:px-1 imm:text-center imm:text-[7px] imm:leading-5 imm:font-bold';
 	return (
 		<MockPage>
 			<span
@@ -291,7 +293,7 @@ function BuyMock( { profile, look }: { profile: Profile; look: BuyLook } ) {
 				) ) }
 				{ look.price && (
 					<span className="imm:flex imm:shrink-0 imm:flex-col imm:leading-none">
-						<span className="imm:text-[6px] imm:text-zinc-400 imm:line-through">$150.000</span>
+						<span className="imm:text-[6px] imm:text-zinc-500 imm:line-through">$150.000</span>
 						<span className="imm:text-[8px] imm:font-bold">$129.900</span>
 					</span>
 				) }

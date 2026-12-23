@@ -1,8 +1,9 @@
 import { ColorField } from '@/components/ColorField';
 import { PageHeader, Range, Row, Section, Segmented, ToggleRow } from '@/components/common';
+import { Button } from '@/components/ui/button';
 import { MediaField } from '@/components/MediaField';
 import { Textarea } from '@/components/ui/input';
-import { contrast } from '@/lib/color';
+import { AA, contrast, readable } from '@/lib/color';
 import { __ } from '@/lib/i18n';
 import { setProfile, useActiveProfile, useStore } from '@/lib/store';
 import type { DesignStyle, Profile } from '@/lib/types';
@@ -81,6 +82,17 @@ const PAIRS: [ string, string, string ][] = [
 	[ 'fab_fg', 'fab_bg', __( 'Botón flotante' ) ],
 ];
 
+/** «Fondo» de «Barra inferior», no «bbar_bg». */
+function tokenName( key: string ): string {
+	for ( const group of GROUPS ) {
+		const found = group.keys.find( ( [ k ] ) => k === key );
+		if ( found ) {
+			return `${ found[ 1 ] } · ${ group.title }`;
+		}
+	}
+	return key;
+}
+
 const DARK_KEYS = [ 'bg', 'fg', 'muted', 'border', 'hover_bg', 'head_bg', 'head_fg', 'bbar_bg', 'bbar_fg', 'bbar_active_bg' ];
 
 export function Design() {
@@ -115,7 +127,43 @@ export function Design() {
 			<div className="imm:flex imm:flex-col imm:gap-5">
 				<PresetGallery profile={ profile } />
 
-				<Section title={ __( 'Forma y fondo' ) } description={ __( 'Cómo se ve el panel sobre tu sitio.' ) }>
+				<Section title={ __( 'Modo de color' ) }>
+					<Row label={ __( 'Esquema' ) } hint={ d.color_mode === 'auto' ? __( 'Sigue la preferencia del celular del visitante (modo oscuro del sistema).' ) : undefined }>
+						<Segmented value={ d.color_mode } onChange={ ( v ) => setProfile( [ 'design', 'color_mode' ], v ) } options={ [ { value: 'light', label: __( 'Claro' ) }, { value: 'dark', label: __( 'Oscuro' ) }, { value: 'auto', label: __( 'Automático' ) } ] } />
+					</Row>
+				</Section>
+
+				<Section
+					title={ __( 'Colores' ) }
+					description={ __( 'Toca una muestra para elegir o escribe el código hexadecimal.' ) }
+				>
+					<div className="imm:grid imm:gap-x-8 imm:gap-y-5 imm:p-5 imm:md:grid-cols-2">
+						{ GROUPS.map( ( group ) => (
+							<div key={ group.title } className="imm:flex imm:flex-col imm:gap-2.5">
+								<div>
+									<p className="imm:text-xs imm:font-semibold imm:tracking-wide imm:text-zinc-500 imm:uppercase">{ group.title }</p>
+									{ group.description && <p className="imm:text-[11px] imm:text-zinc-500">{ group.description }</p> }
+								</div>
+								{ group.keys.map( ( [ key, label ] ) => (
+									<div key={ key } className="imm:flex imm:items-center imm:justify-between imm:gap-3">
+										<span className="imm:text-[13px] imm:text-zinc-700">{ label }</span>
+										<ColorField label={ label } value={ String( tokens[ key ] ?? ( key === 'head_bg2' ? tokens.accent : '#000000' ) ) } onChange={ ( v ) => setToken( key, v ) } />
+									</div>
+								) ) }
+							</div>
+						) ) }
+						<div className="imm:flex imm:flex-col imm:gap-2">
+							<p className="imm:text-xs imm:font-semibold imm:tracking-wide imm:text-zinc-500 imm:uppercase">{ __( '¿Se leen bien?' ) }</p>
+							{ PAIRS.map( ( [ fg, bg, label ] ) => (
+								<ContrastRow key={ fg + bg } label={ label } fg={ String( tokens[ fg ] ) } bg={ String( tokens[ bg ] ) } onFix={ ( v ) => setToken( fg, v ) } />
+							) ) }
+						</div>
+					</div>
+				</Section>
+
+				{ d.color_mode !== 'light' && <DarkTokens profile={ profile } /> }
+
+				<Section fold="closed" title={ __( 'Forma y fondo' ) } description={ __( 'Cómo se ve el panel sobre tu sitio.' ) }>
 					<Row stacked label={ __( 'Forma del panel' ) } hint={ hintOf( panel, style.panel ) }>
 						<OptionTiles label={ __( 'Forma del panel' ) } value={ style.panel } options={ panel } onChange={ ( v ) => setStyle( 'panel', v ) } />
 					</Row>
@@ -133,7 +181,7 @@ export function Design() {
 					</Row>
 				</Section>
 
-				<Section title={ __( 'Cabecera' ) } description={ __( 'El saludo y la cuenta arriba del panel: lo primero que se ve.' ) }>
+				<Section fold="closed" title={ __( 'Cabecera' ) } description={ __( 'El saludo y la cuenta arriba del panel: lo primero que se ve.' ) }>
 					<Row stacked label={ __( 'Estilo de la cabecera' ) } hint={ hintOf( header, style.header ) }>
 						<OptionTiles label={ __( 'Estilo de la cabecera' ) } value={ style.header } options={ header } onChange={ ( v ) => setStyle( 'header', v ) } />
 					</Row>
@@ -143,7 +191,7 @@ export function Design() {
 								<ColorField label={ __( 'Fondo de la cabecera' ) } value={ String( tokens.head_bg ?? '#000000' ) } onChange={ ( v ) => setToken( 'head_bg', v ) } />
 								{ style.header === 'gradient' && (
 									<>
-										<span className="imm:text-zinc-400" aria-hidden>→</span>
+										<span className="imm:text-zinc-500" aria-hidden>→</span>
 										<ColorField label={ __( 'Segundo color del degradado' ) } value={ String( tokens.head_bg2 ?? tokens.accent ?? '#000000' ) } onChange={ ( v ) => setToken( 'head_bg2', v ) } />
 									</>
 								) }
@@ -157,7 +205,7 @@ export function Design() {
 					) }
 				</Section>
 
-				<Section title={ __( 'Ítems' ) } description={ __( 'Cómo se dibuja cada enlace del menú.' ) }>
+				<Section fold="closed" title={ __( 'Ítems' ) } description={ __( 'Cómo se dibuja cada enlace del menú.' ) }>
 					<Row stacked label={ __( 'Estilo de los ítems' ) } hint={ hintOf( items, style.items ) }>
 						<OptionTiles label={ __( 'Estilo de los ítems' ) } value={ style.items } options={ items } onChange={ ( v ) => setStyle( 'items', v ) } />
 					</Row>
@@ -195,7 +243,7 @@ export function Design() {
 					</Row>
 				</Section>
 
-				<Section title={ __( 'Tipografía' ) } description={ __( 'Solo pilas de fuentes del sistema: cero descargas, cero impacto en PageSpeed.' ) }>
+				<Section fold="closed" title={ __( 'Tipografía' ) } description={ __( 'Usa las letras que ya tiene el celular: no hay nada que descargar.' ) }>
 					<Row stacked label={ __( 'Familia' ) } hint={ hintOf( fonts, style.font ) }>
 						<OptionTiles label={ __( 'Familia tipográfica' ) } value={ style.font } options={ fonts } onChange={ ( v ) => setStyle( 'font', v ) } />
 					</Row>
@@ -215,13 +263,13 @@ export function Design() {
 					</Row>
 				</Section>
 
-				<Section title={ __( 'Buscador' ) } description={ __( 'El campo de búsqueda del panel.' ) }>
+				<Section fold="closed" title={ __( 'Buscador' ) } description={ __( 'El campo de búsqueda del panel.' ) }>
 					<Row stacked label={ __( 'Estilo del campo' ) } hint={ hintOf( search, style.search ) }>
 						<OptionTiles label={ __( 'Estilo del campo' ) } value={ style.search } options={ search } onChange={ ( v ) => setStyle( 'search', v ) } />
 					</Row>
 				</Section>
 
-				<Section title={ __( 'Movimiento' ) } description={ __( 'Con «reducir movimiento» activado en el celular se usa un fundido corto.' ) }>
+				<Section fold="closed" title={ __( 'Movimiento' ) } description={ __( 'Con «reducir movimiento» activado en el celular se usa un fundido corto.' ) }>
 					<Row stacked label={ __( 'Curva de animación' ) } hint={ hintOf( motion, style.motion ) }>
 						<OptionTiles label={ __( 'Curva de animación' ) } value={ style.motion } options={ motion } onChange={ ( v ) => setStyle( 'motion', v ) } />
 					</Row>
@@ -236,43 +284,7 @@ export function Design() {
 					/>
 				</Section>
 
-				<Section title={ __( 'Modo de color' ) }>
-					<Row label={ __( 'Esquema' ) } hint={ d.color_mode === 'auto' ? __( 'Sigue la preferencia del celular del visitante (modo oscuro del sistema).' ) : undefined }>
-						<Segmented value={ d.color_mode } onChange={ ( v ) => setProfile( [ 'design', 'color_mode' ], v ) } options={ [ { value: 'light', label: __( 'Claro' ) }, { value: 'dark', label: __( 'Oscuro' ) }, { value: 'auto', label: __( 'Automático' ) } ] } />
-					</Row>
-				</Section>
-
-				<Section
-					title={ __( 'Colores' ) }
-					description={ __( 'Toca una muestra para elegir o escribe el código hexadecimal.' ) }
-				>
-					<div className="imm:grid imm:gap-x-8 imm:gap-y-5 imm:p-5 imm:md:grid-cols-2">
-						{ GROUPS.map( ( group ) => (
-							<div key={ group.title } className="imm:flex imm:flex-col imm:gap-2.5">
-								<div>
-									<p className="imm:text-xs imm:font-semibold imm:tracking-wide imm:text-zinc-500 imm:uppercase">{ group.title }</p>
-									{ group.description && <p className="imm:text-[11px] imm:text-zinc-500">{ group.description }</p> }
-								</div>
-								{ group.keys.map( ( [ key, label ] ) => (
-									<div key={ key } className="imm:flex imm:items-center imm:justify-between imm:gap-3">
-										<span className="imm:text-[13px] imm:text-zinc-700">{ label }</span>
-										<ColorField label={ label } value={ String( tokens[ key ] ?? ( key === 'head_bg2' ? tokens.accent : '#000000' ) ) } onChange={ ( v ) => setToken( key, v ) } />
-									</div>
-								) ) }
-							</div>
-						) ) }
-						<div className="imm:flex imm:flex-col imm:gap-2">
-							<p className="imm:text-xs imm:font-semibold imm:tracking-wide imm:text-zinc-500 imm:uppercase">{ __( 'Contraste (WCAG)' ) }</p>
-							{ PAIRS.map( ( [ fg, bg, label ] ) => (
-								<ContrastRow key={ fg + bg } label={ label } fg={ String( tokens[ fg ] ) } bg={ String( tokens[ bg ] ) } />
-							) ) }
-						</div>
-					</div>
-				</Section>
-
-				{ d.color_mode !== 'light' && <DarkTokens profile={ profile } /> }
-
-				<Section title={ __( 'CSS personalizado' ) } description={ __( 'Se añade al final del CSS del menú. Las clases empiezan por .imm-' ) }>
+				<Section fold="closed" title={ __( 'CSS personalizado' ) } description={ __( 'Se añade al final del CSS del menú. Las clases empiezan por .imm-' ) }>
 					<div className="imm:p-5">
 						<Textarea rows={ 8 } value={ d.custom_css } disabled={ canEditCss === false } onChange={ ( e ) => setProfile( [ 'design', 'custom_css' ], e.target.value ) } placeholder={ '.imm-drawer .imm-a {\n  font-weight: 600;\n}' } spellCheck={ false } />
 						{ canEditCss === false && <p className="imm:mt-2 imm:text-[12px] imm:text-amber-700">{ __( 'Solo un administrador puede cambiar esto: afecta a todo el sitio, igual que el «CSS adicional» de WordPress.' ) }</p> }
@@ -286,11 +298,11 @@ export function Design() {
 function DarkTokens( { profile }: { profile: Profile } ) {
 	const dark = profile.design.dark_tokens;
 	return (
-		<Section title={ __( 'Colores en modo oscuro' ) } description={ __( 'Se aplican cuando el esquema es Oscuro, o en Automático si el celular está en modo oscuro.' ) }>
+		<Section fold="closed" title={ __( 'Colores en modo oscuro' ) } description={ __( 'Se aplican cuando el esquema es Oscuro, o en Automático si el celular está en modo oscuro.' ) }>
 			<div className="imm:grid imm:gap-x-8 imm:gap-y-2.5 imm:p-5 imm:md:grid-cols-2">
 				{ DARK_KEYS.map( ( key ) => (
 					<div key={ key } className="imm:flex imm:items-center imm:justify-between imm:gap-3">
-						<span className="imm:font-mono imm:text-xs imm:text-zinc-600">{ key }</span>
+						<span className="imm:text-xs imm:text-zinc-700">{ tokenName( key ) }</span>
 						<ColorField label={ key } value={ String( dark[ key ] ?? '#000000' ) } onChange={ ( v ) => setProfile( [ 'design', 'dark_tokens', key ], v ) } />
 					</div>
 				) ) }
@@ -299,18 +311,23 @@ function DarkTokens( { profile }: { profile: Profile } ) {
 	);
 }
 
-export function ContrastRow( { label, fg, bg }: { label: string; fg: string; bg: string } ) {
+export function ContrastRow( { label, fg, bg, onFix }: { label: string; fg: string; bg: string; onFix?: ( color: string ) => void } ) {
 	const ratio = contrast( fg, bg );
-	const tone = ratio >= 4.5 ? 'imm:bg-emerald-50 imm:text-emerald-700' : ratio >= 3 ? 'imm:bg-amber-50 imm:text-amber-800' : 'imm:bg-red-50 imm:text-red-700';
+	const good = ratio >= AA;
 	return (
-		<div className="imm:flex imm:items-center imm:gap-2">
-			<span className="imm:flex imm:h-7 imm:w-10 imm:items-center imm:justify-center imm:rounded-md imm:border imm:border-zinc-200 imm:text-xs imm:font-bold" style={ { color: fg, background: bg } }>
+		<div className="imm:flex imm:min-h-7 imm:items-center imm:gap-2">
+			<span aria-hidden className="imm:flex imm:h-7 imm:w-10 imm:shrink-0 imm:items-center imm:justify-center imm:rounded-md imm:border imm:border-zinc-200 imm:text-xs imm:font-bold" style={ { color: fg, background: bg } }>
 				Aa
 			</span>
-			<span className="imm:flex-1 imm:text-[13px] imm:text-zinc-700">{ label }</span>
-			<span className={ cn( 'imm:rounded-full imm:px-2 imm:py-0.5 imm:text-[11px] imm:font-semibold imm:tabular-nums', tone ) } title={ ratio >= 4.5 ? 'AA' : ratio >= 3 ? __( 'Solo texto grande' ) : __( 'Contraste insuficiente' ) }>
-				{ ratio.toFixed( 1 ) }:1 { ratio >= 4.5 ? 'AA' : ratio >= 3 ? 'AA+' : '✕' }
+			<span className="imm:min-w-0 imm:flex-1 imm:text-[13px] imm:text-zinc-700">{ label }</span>
+			<span className={ cn( 'imm:rounded-full imm:px-2 imm:py-0.5 imm:text-[11px] imm:font-medium imm:whitespace-nowrap', good ? 'imm:bg-emerald-50 imm:text-emerald-700' : ratio >= 3 ? 'imm:bg-amber-50 imm:text-amber-800' : 'imm:bg-red-50 imm:text-red-700' ) } title={ `${ __( 'Contraste' ) } ${ ratio.toFixed( 1 ) }:1 · ${ __( 'mínimo recomendado' ) } 4.5:1` }>
+				{ good ? __( 'Se lee bien' ) : ratio >= 3 ? __( 'Cuesta leerlo' ) : __( 'No se lee' ) }
 			</span>
+			{ ! good && onFix && ratio > 0 && (
+				<Button size="sm" variant="outline" className="imm:h-7" aria-label={ `${ __( 'Corregir' ) }: ${ label }` } onClick={ () => onFix( readable( fg, bg ) ) }>
+					{ __( 'Corregir' ) }
+				</Button>
+			) }
 		</div>
 	);
 }

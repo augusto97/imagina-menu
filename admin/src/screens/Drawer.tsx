@@ -2,7 +2,7 @@ import { ArrowDown, ArrowRight, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { IconPicker } from '@/components/IconPicker';
 import { IconView } from '@/components/IconView';
 import { MediaField } from '@/components/MediaField';
-import { CopyCode, DateRange, MockPage, PageHeader, Range, Row, Section, Segmented, ToggleRow } from '@/components/common';
+import { CopyCode, DateRange, Gallery, MockPage, More, PageHeader, Range, Row, Section, Segmented, ToggleRow } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/feedback';
 import { Input, Select } from '@/components/ui/input';
@@ -61,6 +61,7 @@ export function DrawerScreen() {
 					<Row label={ __( 'Lado' ) }>
 						<Segmented value={ d.side } onChange={ ( v ) => set( [ 'drawer', 'side' ], v ) } options={ [ { value: 'left', label: __( 'Izquierda' ) }, { value: 'right', label: __( 'Derecha' ) }, { value: 'bottom', label: __( 'Abajo' ) } ] } />
 					</Row>
+					<More label={ __( 'Ancho y botón de cerrar' ) }>
 					<Row label={ __( 'Ancho' ) } hint={ __( 'Porcentaje de la pantalla. Dejar ver un poco del sitio ayuda a entender que es un panel.' ) }>
 						<Range value={ d.width } min={ 50 } max={ 100 } unit="%" onChange={ ( v ) => set( [ 'drawer', 'width' ], v ) } />
 					</Row>
@@ -70,11 +71,17 @@ export function DrawerScreen() {
 					<Row label={ __( 'Botón cerrar' ) }>
 						<Segmented value={ d.close_position } onChange={ ( v ) => set( [ 'drawer', 'close_position' ], v ) } options={ [ { value: 'outside', label: __( 'Fuera del panel' ) }, { value: 'inside', label: __( 'Dentro' ) }, { value: 'none', label: __( 'Ninguno' ) } ] } />
 					</Row>
+					</More>
 				</Section>
 
 				<LanguagesSection profile={ profile } />
 
-				<Section title={ __( 'Cómo se abre' ) } description={ __( 'El botón abre el panel incluso antes de que cargue el JavaScript.' ) }>
+				<Section
+					id="abrir"
+					fold="closed"
+					summary={ t.mode === 'floating' ? __( 'Con el botón flotante.' ) : t.mode === 'manual' ? __( 'Con el bloque o el shortcode.' ) : t.selector ? `${ __( 'Con el botón del tema:' ) } ${ t.selector }` : __( 'Con el botón del tema: falta indicar cuál.' ) }
+					title={ __( 'Cómo se abre' ) }
+					description={ __( 'El botón abre el panel incluso antes de que cargue el JavaScript.' ) }>
 					<div className="imm:grid imm:gap-2 imm:p-4 imm:sm:grid-cols-3">
 						{ (
 							[
@@ -86,6 +93,7 @@ export function DrawerScreen() {
 							<button
 								key={ o.value }
 								type="button"
+								aria-pressed={ t.mode === o.value }
 								onClick={ () => set( [ 'trigger', 'mode' ], o.value ) }
 								className={ cn( 'imm:rounded-lg imm:border imm:p-3 imm:text-left imm:transition-colors', t.mode === o.value ? 'imm:border-zinc-900 imm:bg-zinc-50 imm:ring-1 imm:ring-zinc-900' : 'imm:border-zinc-200 imm:hover:border-zinc-300' ) }
 							>
@@ -133,11 +141,13 @@ export function DrawerScreen() {
 					) }
 					<Row label={ __( 'Icono del botón' ) }>
 						<div className="imm:flex imm:gap-1">
-							{ ( [ 'menu', 'align-left', 'layout-grid', 'grip' ] as const ).map( ( icon ) => (
+							{ ( [ [ 'menu', __( 'Tres líneas' ) ], [ 'align-left', __( 'Líneas a la izquierda' ) ], [ 'layout-grid', __( 'Cuadrícula' ) ], [ 'grip', __( 'Puntos' ) ] ] as const ).map( ( [ icon, name ] ) => (
 								<button
 									key={ icon }
 									type="button"
-									aria-label={ icon }
+									aria-label={ name }
+									title={ name }
+									aria-pressed={ t.icon === icon }
 									onClick={ () => set( [ 'trigger', 'icon' ], icon ) }
 									className={ cn( 'imm:flex imm:size-9 imm:items-center imm:justify-center imm:rounded-md imm:border', t.icon === icon ? 'imm:border-zinc-900 imm:bg-zinc-900 imm:text-white' : 'imm:border-zinc-200 imm:hover:bg-zinc-50' ) }
 								>
@@ -153,7 +163,7 @@ export function DrawerScreen() {
 					</Row>
 				</Section>
 
-				<Section title={ __( 'Cabecera del panel' ) }>
+				<Section fold="closed" summary={ sentence( [ d.show_logo && __( 'logo' ), ! d.show_logo && d.title && __( 'título' ), d.account && __( 'cuenta' ), d.search && __( 'buscador' ) ] ) } title={ __( 'Cabecera del panel' ) }>
 					<ToggleRow label={ __( 'Logo del sitio' ) } hint={ env?.has_logo ? undefined : __( 'Tu tema no tiene logo configurado (Apariencia → Personalizar → Identidad).' ) } checked={ d.show_logo } onChange={ ( v ) => set( [ 'drawer', 'show_logo' ], v ) } />
 					<Row label={ __( 'Título' ) } hint={ __( 'Si no hay logo.' ) }>
 						<Input value={ d.title } onChange={ ( e ) => set( [ 'drawer', 'title' ], e.target.value ) } className="imm:w-56" />
@@ -162,7 +172,7 @@ export function DrawerScreen() {
 					<ToggleRow label={ __( 'Buscador' ) } hint={ __( 'Abre el buscador a pantalla completa.' ) } checked={ d.search } onChange={ ( v ) => set( [ 'drawer', 'search' ], v ) } />
 				</Section>
 
-				<Section title={ __( 'Navegación' ) }>
+				<Section fold="closed" summary={ __( '«Volver», «Ver todo» y gestos.' ) } title={ __( 'Navegación' ) }>
 					<Row label={ __( 'Texto de «volver»' ) } hint={ __( 'En el primer nivel de submenú.' ) }>
 						<Input value={ d.back_label } onChange={ ( e ) => set( [ 'drawer', 'back_label' ], e.target.value ) } className="imm:w-56" />
 					</Row>
@@ -187,7 +197,7 @@ export function DrawerScreen() {
 
 				<Banners profile={ profile } />
 
-				<Section title={ __( 'Pie del panel' ) } description={ __( 'Accesos de servicio y contacto: reducen la fricción y convierten.' ) }>
+				<Section fold="closed" summary={ sentence( [ d.whatsapp.enabled && 'WhatsApp', d.cta.enabled && __( 'botón destacado' ), d.footer_links.length > 0 && `${ d.footer_links.length } ${ __( 'enlaces' ) }`, d.social.length > 0 && __( 'redes' ) ] ) } title={ __( 'Pie del panel' ) } description={ __( 'Accesos de servicio y contacto: reducen la fricción y convierten.' ) }>
 					<ToggleRow label={ __( 'Botón de WhatsApp' ) } checked={ d.whatsapp.enabled } onChange={ ( v ) => set( [ 'drawer', 'whatsapp', 'enabled' ], v ) } />
 					{ d.whatsapp.enabled && (
 						<div className="imm:grid imm:gap-3 imm:px-5 imm:py-4 imm:sm:grid-cols-2">
@@ -213,6 +223,13 @@ export function DrawerScreen() {
 			</div>
 		</>
 	);
+}
+
+/** «Logo, cuenta y buscador» a partir de lo que está activo. */
+function sentence( parts: ( string | false )[] ): string {
+	const on = parts.filter( Boolean ) as string[];
+	const text = on.length > 1 ? `${ on.slice( 0, -1 ).join( ', ' ) } ${ __( 'y' ) } ${ on[ on.length - 1 ] }` : on[ 0 ] ?? __( 'nada activo' );
+	return text.charAt( 0 ).toUpperCase() + text.slice( 1 ) + '.';
 }
 
 function LabeledInput( { label, value, onChange, placeholder, className }: { label: string; value: string; onChange: ( v: string ) => void; placeholder?: string; className?: string } ) {
@@ -330,19 +347,14 @@ function LanguagesSection( { profile }: { profile: Profile } ) {
 	const plugin = { wpml: 'WPML', polylang: 'Polylang', translatepress: 'TranslatePress', '': '' }[ env?.multilingual ?? '' ];
 
 	if ( ! languages.length ) {
-		return (
-			<Section title={ __( 'Idiomas' ) } description={ __( 'Menú por idioma y selector de idioma.' ) }>
-				<div className="imm:px-5 imm:py-4">
-					<Notice level="info">{ __( 'Estas opciones aparecen cuando el sitio usa WPML, Polylang o TranslatePress. Los textos del menú se pueden traducir desde la traducción de cadenas de ese plugin.' ) }</Notice>
-				</div>
-			</Section>
-		);
+		return null; // Sin WPML, Polylang ni TranslatePress no hay nada que elegir.
 	}
+
 
 	return (
 		<Section title={ __( 'Idiomas' ) } description={ `${ __( 'Detectado:' ) } ${ plugin }. ${ __( 'Cada idioma se compila aparte: los enlaces a páginas y categorías apuntan a su traducción y los textos se traducen desde la traducción de cadenas.' ) }` }>
 			{ languages.map( ( l ) => (
-				<Row key={ l.code } label={ <>{ l.name } <span className="imm:font-mono imm:text-xs imm:text-zinc-400">{ l.code }</span></> } hint={ l.default ? __( 'Idioma principal: usa el menú elegido arriba.' ) : __( 'Usar otro menú en este idioma (opcional).' ) }>
+				<Row key={ l.code } label={ <>{ l.name } <span className="imm:font-mono imm:text-xs imm:text-zinc-500">{ l.code }</span></> } hint={ l.default ? __( 'Idioma principal: usa el menú elegido arriba.' ) : __( 'Usar otro menú en este idioma (opcional).' ) }>
 					{ l.default ? (
 						<span className="imm:text-[13px] imm:text-zinc-500">{ menus.find( ( m ) => m.id === d.menu_id )?.title ?? '—' }</span>
 					) : (
@@ -424,7 +436,7 @@ function Banners( { profile }: { profile: Profile } ) {
 	const update = ( next: typeof list ) => setProfile( [ 'drawer', 'banners' ], next );
 	const patch = ( i: number, value: Partial<( typeof list )[ number ]> ) => update( list.map( ( b, j ) => ( j === i ? { ...b, ...value } : b ) ) );
 	return (
-		<Section title={ __( 'Banners de promoción' ) } description={ __( 'Imágenes con enlace dentro del panel, como Temu o AliExpress. Con varias, se deslizan. Cada una puede tener fechas de campaña.' ) }>
+		<Section fold="closed" summary={ list.length ? `${ list.length } ${ list.length === 1 ? __( 'banner' ) : __( 'banners' ) }` : __( 'Ninguno. Imágenes con enlace dentro del panel, como Temu o AliExpress.' ) } title={ __( 'Banners de promoción' ) } description={ __( 'Imágenes con enlace dentro del panel, como Temu o AliExpress. Con varias, se deslizan. Cada una puede tener fechas de campaña.' ) }>
 			<Row label={ __( 'Posición' ) }>
 				<Segmented
 					value={ profile.drawer.banners_position }
@@ -496,7 +508,7 @@ function FabDesign( { profile }: { profile: Profile } ) {
 	const palettes: { label: string; bg: string; fg: string }[] = [
 		{ label: __( 'Oscuro' ), bg: '#111827', fg: '#ffffff' },
 		{ label: __( 'Como la cabecera' ), bg: String( tk.head_bg ?? '#0f172a' ), fg: String( tk.head_fg ?? '#ffffff' ) },
-		{ label: __( 'Con el acento' ), bg: String( tk.accent ?? '#f97316' ), fg: String( tk.accent_fg ?? '#ffffff' ) },
+		{ label: __( 'Con el acento' ), bg: String( tk.accent ?? '#f97316' ), fg: String( tk.accent_fg ?? '#18181b' ) },
 	];
 	return (
 		<div className="imm:flex imm:flex-col imm:gap-3 imm:px-5 imm:py-4">
@@ -511,26 +523,13 @@ function FabDesign( { profile }: { profile: Profile } ) {
 				<p className="imm:text-[13px] imm:font-medium imm:text-zinc-800">{ __( 'Diseño del botón' ) }</p>
 				<p className="imm:text-xs imm:text-zinc-500">{ __( 'Se ven con tu posición, tu icono y tus colores.' ) }</p>
 			</div>
-			<div className="imm:grid imm:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] imm:gap-3">
-				{ FAB_TEMPLATES.map( ( tpl ) => {
-					const on = t.shape === tpl.d.shape && t.style === tpl.d.style && t.size === tpl.d.size && ( '' !== t.label ) === tpl.d.label;
-					return (
-						<button
-							key={ tpl.id }
-							type="button"
-							aria-pressed={ on }
-							onClick={ () => apply( tpl.d ) }
-							className={ cn( 'imm:flex imm:flex-col imm:gap-2 imm:rounded-xl imm:border imm:p-2 imm:text-left imm:transition', on ? 'imm:border-zinc-900 imm:ring-2 imm:ring-zinc-900/10' : 'imm:border-zinc-200 imm:hover:border-zinc-300' ) }
-						>
-							<FabMock profile={ profile } look={ tpl.d } />
-							<span className="imm:px-1">
-								<span className="imm:block imm:text-[13px] imm:font-medium imm:text-zinc-800">{ tpl.name }</span>
-								<span className="imm:block imm:text-[11px] imm:leading-snug imm:text-zinc-500">{ tpl.hint }</span>
-							</span>
-						</button>
-					);
-				} ) }
-			</div>
+			<Gallery
+				items={ FAB_TEMPLATES }
+				isOn={ ( tpl ) => t.shape === tpl.d.shape && t.style === tpl.d.style && t.size === tpl.d.size && ( '' !== t.label ) === tpl.d.label }
+				onPick={ ( tpl ) => apply( tpl.d ) }
+				art={ ( tpl ) => <FabMock profile={ profile } look={ tpl.d } /> }
+				flush
+			/>
 			<div className="imm:flex imm:flex-wrap imm:items-center imm:gap-x-5 imm:gap-y-2">
 				<span className="imm:flex imm:items-center imm:gap-2 imm:text-xs imm:text-zinc-600">
 					{ __( 'Forma' ) }
@@ -626,26 +625,12 @@ function PanelTemplates( { profile }: { profile: Profile } ) {
 	const count = Object.keys( presets ).length;
 	return (
 		<Section title={ __( 'Plantillas' ) } description={ __( 'La estructura del panel: cómo se abre y cómo se navega. Se ven con tus colores; los menús no cambian.' ) }>
-			<div className="imm:grid imm:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] imm:gap-3 imm:px-5 imm:py-4">
-				{ PANEL_TEMPLATES.map( ( tpl ) => {
-					const on = d.submenu_mode === tpl.d.submenu_mode && d.side === tpl.d.side && d.width === tpl.d.width && d.close_position === tpl.d.close_position;
-					return (
-						<button
-							key={ tpl.id }
-							type="button"
-							aria-pressed={ on }
-							onClick={ () => apply( tpl.d ) }
-							className={ cn( 'imm:flex imm:flex-col imm:gap-2 imm:rounded-xl imm:border imm:p-2 imm:text-left imm:transition', on ? 'imm:border-zinc-900 imm:ring-2 imm:ring-zinc-900/10' : 'imm:border-zinc-200 imm:hover:border-zinc-300' ) }
-						>
-							<PanelMock profile={ profile } shape={ tpl.d } />
-							<span className="imm:px-1">
-								<span className="imm:block imm:text-[13px] imm:font-medium imm:text-zinc-800">{ tpl.name }</span>
-								<span className="imm:block imm:text-[11px] imm:leading-snug imm:text-zinc-500">{ tpl.hint }</span>
-							</span>
-						</button>
-					);
-				} ) }
-			</div>
+			<Gallery
+				items={ PANEL_TEMPLATES }
+				isOn={ ( tpl ) => d.submenu_mode === tpl.d.submenu_mode && d.side === tpl.d.side && d.width === tpl.d.width && d.close_position === tpl.d.close_position }
+				onPick={ ( tpl ) => apply( tpl.d ) }
+				art={ ( tpl ) => <PanelMock profile={ profile } shape={ tpl.d } /> }
+			/>
 			<div className="imm:flex imm:flex-wrap imm:items-center imm:justify-between imm:gap-3 imm:px-5 imm:py-3">
 				<div className="imm:flex imm:min-w-0 imm:items-center imm:gap-3">
 					{ current?.thumb && <img src={ current.thumb } alt="" className="imm:h-14 imm:w-7 imm:shrink-0 imm:rounded imm:border imm:border-zinc-200 imm:object-cover imm:object-top" /> }

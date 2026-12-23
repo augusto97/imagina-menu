@@ -372,11 +372,14 @@ export interface CompileState {
 	ok?: boolean;
 	time?: number;
 	hash?: string;
-	sizes?: { critical: number; css: number; html: number; items: number };
+	/** Bytes; `*_gz`: comprimido, como viaja al celular (0 si el servidor no puede calcularlo). */
+	sizes?: { critical: number; css: number; html: number; items: number; css_gz?: number; html_gz?: number };
 	warnings?: string[];
 	error?: string;
 	purged?: string[];
 	languages?: string[];
+	/** Otra publicación estaba en curso: esta sale en cuanto termine. */
+	queued?: boolean;
 }
 
 export interface Env {
@@ -386,7 +389,7 @@ export interface Env {
 	sample_category?: string;
 	catalog_page?: CatalogPage | null;
 	wp_menus: { id: number; name: string; count: number }[];
-	theme: { name: string; template: string; selectors: string[]; header?: string[] };
+	theme: { name: string; template: string; selectors: string[]; header?: string[]; /** El tema está en la lista de los conocidos: sus selectores son seguros. */ header_known?: boolean };
 	optimizers: { name: string; advice: string }[];
 	imagina_turbo: boolean;
 	/** Plugin de favoritos activo: YITH o TI Wishlist. */
@@ -433,7 +436,21 @@ export interface State {
 	defaults: { item: MenuItem; bottom_item: BottomItem; profile: Profile };
 	compile: CompileState;
 	dirty: boolean;
+	/** Huella de cada documento («menu:12»): se envía al guardar para no pisar a otra persona. */
+	revs?: Record<string, string>;
+	pending?: boolean;
+	health?: Health;
 	env: Env;
+}
+
+/** missing: faltan los archivos compilados; css: falta la hoja; home: cambió el dominio; version: actualización a medias. */
+export type Health = '' | 'missing' | 'css' | 'home' | 'version';
+
+export interface PublishResult {
+	compile: CompileState;
+	pending: boolean;
+	health: Health;
+	message: string;
 }
 
 export interface SearchResult {

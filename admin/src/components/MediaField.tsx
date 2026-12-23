@@ -26,7 +26,7 @@ export function MediaField( { value, onChange, size = 'thumbnail', wide = false 
 			{ value.url ? (
 				<img src={ value.url } alt="" className={ wide ? 'imm:h-12 imm:w-24 imm:rounded-lg imm:border imm:border-zinc-200 imm:object-cover' : 'imm:size-12 imm:rounded-lg imm:border imm:border-zinc-200 imm:object-cover' } />
 			) : (
-				<div className={ wide ? 'imm:flex imm:h-12 imm:w-24 imm:items-center imm:justify-center imm:rounded-lg imm:border imm:border-dashed imm:border-zinc-300 imm:text-zinc-400' : 'imm:flex imm:size-12 imm:items-center imm:justify-center imm:rounded-lg imm:border imm:border-dashed imm:border-zinc-300 imm:text-zinc-400' }>
+				<div className={ wide ? 'imm:flex imm:h-12 imm:w-24 imm:items-center imm:justify-center imm:rounded-lg imm:border imm:border-dashed imm:border-zinc-300 imm:text-zinc-500' : 'imm:flex imm:size-12 imm:items-center imm:justify-center imm:rounded-lg imm:border imm:border-dashed imm:border-zinc-300 imm:text-zinc-500' }>
 					<ImagePlus className="imm:size-5" aria-hidden />
 				</div>
 			) }

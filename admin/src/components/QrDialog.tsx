@@ -25,6 +25,7 @@ export function QrButton( { path = '/' }: { path?: string } ) {
 }
 
 export function QrDialog( { open, onOpenChange, path }: { open: boolean; onOpenChange: ( open: boolean ) => void; path: string } ) {
+	const profile = useStore( ( s ) => s.activeProfileId );
 	const [ url, setUrl ] = useState( '' );
 	const [ error, setError ] = useState( '' );
 	const [ copied, setCopied ] = useState( false );
@@ -40,7 +41,7 @@ export function QrDialog( { open, onOpenChange, path }: { open: boolean; onOpenC
 		useStore
 			.getState()
 			.flush()
-			.then( () => api<{ url: string }>( 'preview', 'POST', { path } ) )
+			.then( () => api<{ url: string }>( 'preview', 'POST', { path, profile } ) )
 			.then(
 				( r ) => alive && setUrl( r.url ),
 				( e: Error ) => alive && setError( e.message )
@@ -48,7 +49,7 @@ export function QrDialog( { open, onOpenChange, path }: { open: boolean; onOpenC
 		return () => {
 			alive = false;
 		};
-	}, [ open, path ] );
+	}, [ open, path, profile ] );
 
 	const local = /^https?:\/\/(localhost|127\.|\[::1\]|[^/]+\.(local|test))/i.test( url );
 
@@ -71,9 +72,9 @@ export function QrDialog( { open, onOpenChange, path }: { open: boolean; onOpenC
 						</DialogPrimitive.Close>
 					</div>
 					<div className="imm:mt-5 imm:flex imm:aspect-square imm:items-center imm:justify-center imm:rounded-lg imm:border imm:border-zinc-100 imm:bg-white imm:p-3">
-						{ url ? <QrSvg value={ url } /> : error ? null : <Loader2 className="imm:size-6 imm:animate-spin imm:text-zinc-400" aria-label={ __( 'Generando…' ) } /> }
+						{ url ? <QrSvg value={ url } /> : error ? null : <Loader2 className="imm:size-6 imm:animate-spin imm:text-zinc-500" aria-label={ __( 'Generando…' ) } /> }
 					</div>
-					{ error && <Notice level="error" className="imm:mt-3">{ error }</Notice> }
+					{ error && <Notice level="error" className="imm:mt-3 imm:break-all">{ error }</Notice> }
 					{ local && <Notice level="warning" className="imm:mt-3">{ __( 'Esta dirección es local: tu celular solo podrá abrirla si está en la misma red y puede resolverla.' ) }</Notice> }
 					<div className="imm:mt-4 imm:flex imm:gap-2">
 						<Button
@@ -81,9 +82,13 @@ export function QrDialog( { open, onOpenChange, path }: { open: boolean; onOpenC
 							className="imm:flex-1"
 							disabled={ ! url }
 							onClick={ async () => {
-								await navigator.clipboard.writeText( url );
-								setCopied( true );
-								window.setTimeout( () => setCopied( false ), 2000 );
+								// Sin HTTPS el navegador no da acceso al portapapeles.
+								if ( await navigator.clipboard?.writeText( url ).then( () => true, () => false ) ) {
+									setCopied( true );
+									window.setTimeout( () => setCopied( false ), 2000 );
+								} else {
+									setError( __( 'El navegador no permitió copiar. Copia la dirección a mano:' ) + ' ' + url );
+								}
 							} }
 						>
 							{ copied ? <Check aria-hidden /> : <Copy aria-hidden /> }

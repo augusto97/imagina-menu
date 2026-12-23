@@ -67,10 +67,24 @@ export function withoutDescendants( flat: FlatItem[], id: string ): FlatItem[] {
 }
 
 export const INDENT = 24;
+/** Profundidad del último nivel que se guarda (6 niveles, contando desde 0). El servidor descarta lo que pase de ahí. */
 export const MAX_DEPTH = 5;
+
+/** Niveles que cuelgan de un ítem (0 si no tiene hijos). */
+export function levelsBelow( item: MenuItem ): number {
+	return item.children.reduce( ( max, child ) => Math.max( max, 1 + levelsBelow( child ) ), 0 );
+}
+
+/** ¿Se puede sangrar? Necesita un hermano anterior que admita hijos y que su rama quepa un nivel más abajo. */
+export function canIndent( items: MenuItem[], entry: FlatItem ): 'ok' | 'first' | 'parent' | 'depth' {
+	const siblings = entry.parentId ? findItem( items, entry.parentId )?.children ?? [] : items;
+	const previous = siblings[ entry.index - 1 ];
+	return ! previous ? 'first' : ! canHaveChildren( previous ) ? 'parent' : entry.depth + 1 + levelsBelow( entry.item ) > MAX_DEPTH ? 'depth' : 'ok';
+}
 
 /**
  * Dónde caería el ítem: posición (overId) y profundidad según cuánto se arrastró en horizontal.
+ * null si ahí no cabe con todo lo que cuelga de él.
  */
 export function project( flat: FlatItem[], activeId: string, overId: string, offsetX: number ): { depth: number; parentId: string | null } | null {
 	const overIndex = flat.findIndex( ( f ) => f.id === overId );
@@ -86,7 +100,11 @@ export function project( flat: FlatItem[], activeId: string, overId: string, off
 	const projected = active.depth + dragDepth;
 	const maxDepth = previous ? ( canHaveChildren( previous.item ) ? previous.depth + 1 : previous.depth ) : 0;
 	const minDepth = next ? next.depth : 0;
-	const depth = Math.max( minDepth, Math.min( projected, maxDepth, MAX_DEPTH ) );
+	const limit = MAX_DEPTH - levelsBelow( active.item );
+	if ( minDepth > limit ) {
+		return null;
+	}
+	const depth = Math.max( minDepth, Math.min( projected, maxDepth, limit ) );
 
 	let parentId: string | null = null;
 	if ( depth > 0 && previous ) {

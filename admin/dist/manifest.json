@@ -1,4 +1,102 @@
 {
+  "_Design-BdoJv3yu.js": {
+    "file": "assets/Design-BdoJv3yu.js",
+    "name": "Design",
+    "isDynamicEntry": true,
+    "imports": [
+      "_boot-BnADHdCm.js",
+      "_MediaField-DliIKxOJ.js",
+      "_chevron-right-By_T-raW.js"
+    ]
+  },
+  "_IconPicker-CkHIpeGP.js": {
+    "file": "assets/IconPicker-CkHIpeGP.js",
+    "name": "IconPicker",
+    "imports": [
+      "_boot-BnADHdCm.js",
+      "_IconView-ZahaH5ue.js"
+    ]
+  },
+  "_IconView-ZahaH5ue.js": {
+    "file": "assets/IconView-ZahaH5ue.js",
+    "name": "IconView",
+    "imports": [
+      "_boot-BnADHdCm.js"
+    ]
+  },
+  "_MediaField-DliIKxOJ.js": {
+    "file": "assets/MediaField-DliIKxOJ.js",
+    "name": "MediaField",
+    "imports": [
+      "_boot-BnADHdCm.js"
+    ]
+  },
+  "_ObjectSearch-wZPjyAwL.js": {
+    "file": "assets/ObjectSearch-wZPjyAwL.js",
+    "name": "ObjectSearch",
+    "imports": [
+      "_boot-BnADHdCm.js"
+    ]
+  },
+  "_arrow-up-gUYw5YRO.js": {
+    "file": "assets/arrow-up-gUYw5YRO.js",
+    "name": "arrow-up",
+    "imports": [
+      "_boot-BnADHdCm.js"
+    ]
+  },
+  "_boot-BnADHdCm.js": {
+    "file": "assets/boot-BnADHdCm.js",
+    "name": "boot",
+    "isDynamicEntry": true,
+    "imports": [
+      "src/main.tsx"
+    ],
+    "dynamicImports": [
+      "src/screens/Menus.tsx",
+      "src/screens/Builder.tsx",
+      "src/screens/Profiles.tsx",
+      "src/screens/Drawer.tsx",
+      "src/screens/BottomBar.tsx",
+      "src/screens/Product.tsx",
+      "src/screens/Listing.tsx",
+      "src/screens/Catalog.tsx",
+      "src/screens/Search.tsx",
+      "src/screens/AppBar.tsx",
+      "src/screens/Desktop.tsx",
+      "_Design-BdoJv3yu.js",
+      "src/screens/Analytics.tsx",
+      "src/screens/Settings.tsx"
+    ]
+  },
+  "_chevron-right-By_T-raW.js": {
+    "file": "assets/chevron-right-By_T-raW.js",
+    "name": "chevron-right",
+    "imports": [
+      "_boot-BnADHdCm.js"
+    ]
+  },
+  "_dnd-DAOLN2DC.js": {
+    "file": "assets/dnd-DAOLN2DC.js",
+    "name": "dnd",
+    "imports": [
+      "_boot-BnADHdCm.js"
+    ]
+  },
+  "_grip-vertical-ColHB_Lg.js": {
+    "file": "assets/grip-vertical-ColHB_Lg.js",
+    "name": "grip-vertical",
+    "imports": [
+      "_boot-BnADHdCm.js"
+    ]
+  },
+  "_mouse-pointer-click-Eqf4lOUj.js": {
+    "file": "assets/mouse-pointer-click-Eqf4lOUj.js",
+    "name": "mouse-pointer-click",
+    "imports": [
+      "_boot-BnADHdCm.js"
+    ]
+  },
   "node_modules/@fontsource-variable/inter/files/inter-cyrillic-ext-wght-normal.woff2": {
     "file": "assets/inter-cyrillic-ext-wght-normal-BOeWTOD4.woff2",
     "src": "node_modules/@fontsource-variable/inter/files/inter-cyrillic-ext-wght-normal.woff2"
@@ -28,12 +126,15 @@
     "src": "node_modules/@fontsource-variable/inter/files/inter-vietnamese-wght-normal.woff2"
   },
   "src/main.tsx": {
-    "file": "assets/main-z1n9w0yz.js",
+    "file": "assets/main-Duh1XdFB.js",
     "name": "main",
     "src": "src/main.tsx",
     "isEntry": true,
+    "dynamicImports": [
+      "_boot-BnADHdCm.js"
+    ],
     "css": [
-      "assets/main-DUOMfAwt.css"
+      "assets/main-D3z9_NAO.css"
     ],
     "assets": [
       "assets/inter-cyrillic-ext-wght-normal-BOeWTOD4.woff2",
@@ -43,6 +144,173 @@
       "assets/inter-vietnamese-wght-normal-CBcvBZtf.woff2",
       "assets/inter-latin-ext-wght-normal-DO1Apj_S.woff2",
       "assets/inter-latin-wght-normal-Dx4kXJAl.woff2"
+    ]
+  },
+  "src/screens/Analytics.tsx": {
+    "file": "assets/Analytics-GMujkkBQ.js",
+    "name": "Analytics",
+    "src": "src/screens/Analytics.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_boot-BnADHdCm.js",
+      "_mouse-pointer-click-Eqf4lOUj.js",
+      "src/main.tsx"
+    ]
+  },
+  "src/screens/AppBar.tsx": {
+    "file": "assets/AppBar-B-qWYJs9.js",
+    "name": "AppBar",
+    "src": "src/screens/AppBar.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_boot-BnADHdCm.js",
+      "_Design-BdoJv3yu.js",
+      "_IconPicker-CkHIpeGP.js",
+      "_IconView-ZahaH5ue.js",
+      "_MediaField-DliIKxOJ.js",
+      "_ObjectSearch-wZPjyAwL.js",
+      "src/screens/Drawer.tsx",
+      "_arrow-up-gUYw5YRO.js",
+      "src/main.tsx",
+      "_chevron-right-By_T-raW.js"
+    ]
+  },
+  "src/screens/BottomBar.tsx": {
+    "file": "assets/BottomBar-C_3xg-Dp.js",
+    "name": "BottomBar",
+    "src": "src/screens/BottomBar.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_boot-BnADHdCm.js",
+      "_Design-BdoJv3yu.js",
+      "_IconPicker-CkHIpeGP.js",
+      "_IconView-ZahaH5ue.js",
+      "_dnd-DAOLN2DC.js",
+      "src/main.tsx",
+      "_MediaField-DliIKxOJ.js",
+      "_chevron-right-By_T-raW.js"
+    ]
+  },
+  "src/screens/Builder.tsx": {
+    "file": "assets/Builder-BbydDznK.js",
+    "name": "Builder",
+    "src": "src/screens/Builder.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_boot-BnADHdCm.js",
+      "_IconPicker-CkHIpeGP.js",
+      "_MediaField-DliIKxOJ.js",
+      "_ObjectSearch-wZPjyAwL.js",
+      "_IconView-ZahaH5ue.js",
+      "_dnd-DAOLN2DC.js",
+      "_grip-vertical-ColHB_Lg.js",
+      "_chevron-right-By_T-raW.js",
+      "_arrow-up-gUYw5YRO.js",
+      "_mouse-pointer-click-Eqf4lOUj.js",
+      "src/main.tsx"
+    ]
+  },
+  "src/screens/Catalog.tsx": {
+    "file": "assets/Catalog-C-DQIyEb.js",
+    "name": "Catalog",
+    "src": "src/screens/Catalog.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_boot-BnADHdCm.js",
+      "src/main.tsx"
+    ]
+  },
+  "src/screens/Desktop.tsx": {
+    "file": "assets/Desktop-DUlVA7Qm.js",
+    "name": "Desktop",
+    "src": "src/screens/Desktop.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_boot-BnADHdCm.js",
+      "src/main.tsx"
+    ]
+  },
+  "src/screens/Drawer.tsx": {
+    "file": "assets/Drawer-DgAsS7Kd.js",
+    "name": "Drawer",
+    "src": "src/screens/Drawer.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_boot-BnADHdCm.js",
+      "_IconPicker-CkHIpeGP.js",
+      "_IconView-ZahaH5ue.js",
+      "_MediaField-DliIKxOJ.js",
+      "_arrow-up-gUYw5YRO.js",
+      "src/main.tsx"
+    ]
+  },
+  "src/screens/Listing.tsx": {
+    "file": "assets/Listing-BSW36iYS.js",
+    "name": "Listing",
+    "src": "src/screens/Listing.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_boot-BnADHdCm.js",
+      "src/main.tsx"
+    ]
+  },
+  "src/screens/Menus.tsx": {
+    "file": "assets/Menus-CPU6tSL_.js",
+    "name": "Menus",
+    "src": "src/screens/Menus.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_boot-BnADHdCm.js",
+      "src/main.tsx"
+    ]
+  },
+  "src/screens/Product.tsx": {
+    "file": "assets/Product-C975CSaZ.js",
+    "name": "Product",
+    "src": "src/screens/Product.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_boot-BnADHdCm.js",
+      "_Design-BdoJv3yu.js",
+      "_IconView-ZahaH5ue.js",
+      "src/main.tsx",
+      "_MediaField-DliIKxOJ.js",
+      "_chevron-right-By_T-raW.js"
+    ]
+  },
+  "src/screens/Profiles.tsx": {
+    "file": "assets/Profiles-DbHG4dry.js",
+    "name": "Profiles",
+    "src": "src/screens/Profiles.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_boot-BnADHdCm.js",
+      "_dnd-DAOLN2DC.js",
+      "_ObjectSearch-wZPjyAwL.js",
+      "_grip-vertical-ColHB_Lg.js",
+      "src/main.tsx"
+    ]
+  },
+  "src/screens/Search.tsx": {
+    "file": "assets/Search-BCJKKaB4.js",
+    "name": "Search",
+    "src": "src/screens/Search.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_boot-BnADHdCm.js",
+      "_IconView-ZahaH5ue.js",
+      "src/main.tsx"
+    ]
+  },
+  "src/screens/Settings.tsx": {
+    "file": "assets/Settings-BKmKbP39.js",
+    "name": "Settings",
+    "src": "src/screens/Settings.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_boot-BnADHdCm.js",
+      "_ObjectSearch-wZPjyAwL.js",
+      "src/main.tsx"
     ]
   }
 }

@@ -142,7 +142,7 @@ export function AnalyticsScreen() {
 											const share = Math.round( ( row.count / sum ) * 100 );
 											return (
 												<li key={ row.id } className="imm:flex imm:items-center imm:gap-3 imm:px-5 imm:py-2.5">
-													<span className="imm:w-5 imm:text-right imm:text-xs imm:text-zinc-400 imm:tabular-nums">{ i + 1 }</span>
+													<span className="imm:w-5 imm:text-right imm:text-xs imm:text-zinc-500 imm:tabular-nums">{ i + 1 }</span>
 													<div className="imm:min-w-0 imm:flex-1">
 														<div className="imm:flex imm:items-baseline imm:justify-between imm:gap-3">
 															<span className="imm:truncate imm:text-[13px] imm:font-medium">{ row.label || row.id }</span>
@@ -182,7 +182,7 @@ export function AnalyticsScreen() {
 						</div>
 					</>
 				) }
-				{ query.isFetching && ! query.isLoading && <Loader2 className="imm:size-4 imm:animate-spin imm:text-zinc-400" aria-label={ __( 'Actualizando…' ) } /> }
+				{ query.isFetching && ! query.isLoading && <Loader2 className="imm:size-4 imm:animate-spin imm:text-zinc-500" aria-label={ __( 'Actualizando…' ) } /> }
 
 				<div className="imm:rounded-xl imm:border imm:border-zinc-200 imm:bg-white imm:p-5 imm:text-[13px] imm:shadow-xs">
 					<h2 className="imm:text-sm imm:font-semibold">Google Analytics 4</h2>
@@ -242,7 +242,7 @@ function DayChart( { days }: { days: StatsDay[] } ) {
 			</div>
 			<div className="imm:mt-1.5 imm:flex imm:gap-[2px]">
 				{ days.map( ( d, i ) => (
-					<span key={ d.day } className="imm:min-w-0 imm:flex-1 imm:overflow-visible imm:text-center imm:text-[10px] imm:whitespace-nowrap imm:text-zinc-400">
+					<span key={ d.day } className="imm:min-w-0 imm:flex-1 imm:overflow-visible imm:text-center imm:text-[10px] imm:whitespace-nowrap imm:text-zinc-500">
 						{ i % every === 0 ? label( d.day ) : '' }
 					</span>
 				) ) }

@@ -6,6 +6,7 @@ import { Input } from './ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { __ } from '@/lib/i18n';
 import { useIcons } from '@/lib/icons';
+import { useLabel } from '@/lib/label';
 import { cn } from '@/lib/utils';
 
 // Atajos en español: el buscador también entiende estas palabras.
@@ -75,16 +76,18 @@ export function IconPicker( { value, onChange, allowEmpty = true, brands = true 
 			<PopoverTrigger asChild>
 				<button
 					type="button"
+					{ ...useLabel( {} ) }
+					title={ value || undefined }
 					className="imm:flex imm:h-9 imm:w-full imm:items-center imm:gap-2 imm:rounded-md imm:border imm:border-zinc-200 imm:bg-white imm:px-3 imm:text-left imm:text-sm imm:shadow-xs imm:hover:bg-zinc-50"
 				>
 					{ value ? <IconView name={ value } className="imm:size-4 imm:text-zinc-800" /> : <ImageOff className="imm:size-4 imm:text-zinc-300" aria-hidden /> }
-					<span className={ cn( 'imm:flex-1 imm:truncate', ! value && 'imm:text-zinc-400' ) }>{ value || __( 'Sin icono' ) }</span>
+					<span className={ cn( 'imm:flex-1 imm:truncate', ! value && 'imm:text-zinc-500' ) }>{ value ? __( 'Cambiar' ) : __( 'Elegir' ) }</span>
 				</button>
 			</PopoverTrigger>
 			<PopoverContent className="imm:w-80">
 				<div className="imm:relative">
-					<Search className="imm:pointer-events-none imm:absolute imm:top-2.5 imm:left-2.5 imm:size-4 imm:text-zinc-400" aria-hidden />
-					<Input autoFocus value={ query } onChange={ ( e ) => setQuery( e.target.value ) } placeholder={ __( 'Buscar icono (carrito, casa, heart…)' ) } className="imm:pl-8" />
+					<Search className="imm:pointer-events-none imm:absolute imm:top-2.5 imm:left-2.5 imm:size-4 imm:text-zinc-500" aria-hidden />
+					<Input autoFocus aria-label={ __( 'Buscar icono' ) } value={ query } onChange={ ( e ) => setQuery( e.target.value ) } placeholder={ __( 'Buscar icono (carrito, casa, heart…)' ) } className="imm:pl-8" />
 				</div>
 				<div className="imm:mt-2 imm:grid imm:max-h-64 imm:grid-cols-8 imm:gap-0.5 imm:overflow-y-auto">
 					{ ! lib && <p className="imm:col-span-8 imm:py-6 imm:text-center imm:text-xs imm:text-zinc-500">{ __( 'Cargando iconos…' ) }</p> }
@@ -93,6 +96,8 @@ export function IconPicker( { value, onChange, allowEmpty = true, brands = true 
 							key={ name }
 							type="button"
 							title={ name }
+							aria-label={ name }
+							aria-pressed={ value === name }
 							onClick={ () => {
 								onChange( name );
 								setOpen( false );

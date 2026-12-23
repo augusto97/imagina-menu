@@ -1,5 +1,5 @@
-import { Database, FileSearch, FileText, Heading, Link, ListPlus, Minus, MousePointerClick, Plus, ShoppingBag, Tags } from 'lucide-react';
-import { useState } from 'react';
+import { ChevronLeft, Database, FileSearch, FileText, Heading, Link, ListPlus, Minus, MousePointerClick, Plus, ShoppingBag, Tags } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { Empty, PageHeader } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -8,11 +8,13 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { __ } from '@/lib/i18n';
 import { useRouter } from '@/lib/router';
 import { makeItem, newId, useActiveMenu, useStore } from '@/lib/store';
+import { toast } from '@/lib/toast';
 import type { MenuItem, SearchResult } from '@/lib/types';
+import { cn } from '@/lib/utils';
 import { ItemEditor } from './builder/ItemEditor';
 import { ObjectSearch } from './builder/ObjectSearch';
-import { Tree, type TreeActions } from './builder/Tree';
-import { cloneWithIds, countItems, findItem, indent, insertAfter, moveItem, outdent, removeItem, shift, updateItem } from './builder/tree';
+import { itemTitle, Tree, type TreeActions } from './builder/Tree';
+import { cloneWithIds, countItems, findItem, flatten, indent, insertAfter, moveItem, outdent, removeItem, shift, updateItem } from './builder/tree';
 
 export function Builder() {
 	const menus = useStore( ( s ) => s.menus );
@@ -23,6 +25,21 @@ export function Builder() {
 	const go = useRouter( ( s ) => s.go );
 	const [ adding, setAdding ] = useState( false );
 	const [ searching, setSearching ] = useState( false );
+	const editor = useRef<HTMLElement>( null );
+	const selectedItem = menu && selected ? findItem( menu.items, selected ) : undefined;
+	const editing = !! selectedItem;
+
+	// Sin espacio para dos columnas, el editor reemplaza a la lista: se muestra desde arriba.
+	useEffect( () => {
+		const el = editor.current;
+		if ( editing && el && el.getBoundingClientRect().top < 100 && window.getComputedStyle( el ).position !== 'sticky' ) {
+			el.scrollIntoView( { block: 'start' } );
+		}
+		// La lista quedó oculta con el botón que tenía el foco.
+		if ( editing && document.activeElement === document.body ) {
+			el?.querySelector<HTMLElement>( 'button' )?.focus( { preventScroll: true } );
+		}
+	}, [ editing, selected ] );
 
 	if ( ! menu ) {
 		return (
@@ -44,7 +61,6 @@ export function Builder() {
 		select( item.id );
 		setAdding( false );
 	};
-	const selectedItem = selected ? findItem( menu.items, selected ) : undefined;
 	const usedBy = profiles.filter( ( p ) => p.drawer.menu_id === menu.id );
 
 	const actions: TreeActions = {
@@ -61,9 +77,19 @@ export function Builder() {
 			}
 		},
 		onRemove: ( id ) => {
+			const item = findItem( menu.items, id );
+			const list = flatten( menu.items );
+			const at = list.findIndex( ( f ) => f.id === id );
+			const inside = item ? countItems( item.children ) : 0;
+			const next = list[ at + 1 + inside ] ?? list[ at - 1 ];
 			update( ( items ) => removeItem( items, id ) );
-			if ( selected === id ) {
+			if ( item && ( selected === id || findItem( item.children, selected ) ) ) {
 				select( '' );
+			}
+			// El botón que tenía el foco ya no existe: sigue en el ítem vecino.
+			window.setTimeout( () => document.querySelector<HTMLElement>( `[data-imm-item="${ next?.id ?? '' }"]` )?.focus(), 50 );
+			if ( item ) {
+				toast( `«${ itemTitle( item ) }» ${ inside ? `${ __( 'y su submenú' ) } (${ inside }) ` : '' }${ __( 'fuera del menú.' ) }`, 'green', { label: __( 'Deshacer' ), run: () => useStore.getState().undo() } );
 			}
 		},
 		onSelect: select,
@@ -116,10 +142,18 @@ export function Builder() {
 		<>
 			<PageHeader
 				title={ __( 'Constructor' ) }
-				description={ __( 'Arrastra para ordenar; arrastra a la derecha para convertir un ítem en submenú. Los cambios se guardan como borrador y se ven al instante en la vista previa.' ) }
+				description={ __( 'Toca un ítem para editarlo. Arrástralo para ordenarlo, o hacia la derecha para meterlo en el de arriba; en «⋯» están las mismas acciones. Todo se guarda como borrador y se ve al instante en la vista previa.' ) }
 			/>
 			<div className="imm:mb-4 imm:flex imm:flex-wrap imm:items-center imm:gap-2">
-				<Select value={ menu.id } onChange={ ( e ) => useStore.getState().setActiveMenu( Number( e.target.value ) ) } className="imm:w-60" aria-label={ __( 'Menú' ) }>
+				<Select value={ menu.id } onChange={ ( e ) => {
+						const id = Number( e.target.value );
+						useStore.getState().setActiveMenu( id );
+						// La vista previa sigue al menú: si lo usa otro perfil, se pasa a ese.
+						const users = profiles.filter( ( p ) => p.drawer.menu_id === id );
+						if ( users[ 0 ] && ! users.some( ( p ) => p.id === useStore.getState().activeProfileId ) ) {
+							useStore.getState().setActiveProfile( users[ 0 ].id );
+						}
+					} } className="imm:w-60" aria-label={ __( 'Menú' ) }>
 					{ menus.map( ( m ) => (
 						<option key={ m.id } value={ m.id }>
 							{ m.title }
@@ -162,8 +196,8 @@ export function Builder() {
 				</Popover>
 			</div>
 
-			<div className="imm:grid imm:gap-5 imm:@[620px]:grid-cols-[minmax(0,1fr)_300px]">
-				<div>
+			<div className="imm:grid imm:gap-5 imm:@[530px]:grid-cols-[minmax(0,1fr)_264px] imm:@[680px]:grid-cols-[minmax(0,1fr)_300px]">
+				<div className={ cn( editing && 'imm:hidden imm:@[530px]:block' ) }>
 					{ menu.items.length ? (
 						<Tree items={ menu.items } selected={ selected } actions={ actions } />
 					) : (
@@ -172,7 +206,25 @@ export function Builder() {
 						</Empty>
 					) }
 				</div>
-				<aside className="imm:self-start imm:rounded-xl imm:border imm:border-zinc-200 imm:bg-white imm:p-4 imm:shadow-xs imm:@[620px]:sticky imm:@[620px]:top-[92px] imm:@[620px]:max-h-[calc(100vh-120px)] imm:@[620px]:overflow-y-auto">
+				<aside ref={ editor } aria-label={ __( 'Editar el ítem' ) } className={ cn( ! editing && 'imm:hidden imm:@[530px]:block', 'imm:scroll-mt-40 imm:self-start imm:rounded-xl imm:border imm:border-zinc-200 imm:bg-white imm:p-4 imm:shadow-xs imm:@[530px]:sticky imm:@[530px]:top-[92px] imm:@[530px]:max-h-[calc(100vh-120px)] imm:@[530px]:overflow-y-auto' ) }>
+					{ editing && (
+						<Button
+							size="sm"
+							variant="outline"
+							className="imm:mb-4 imm:@[530px]:hidden"
+							onClick={ () => {
+								select( '' );
+								window.setTimeout( () => {
+									const row = document.querySelector<HTMLElement>( `[data-imm-item="${ selected }"]` );
+									row?.scrollIntoView( { block: 'center' } );
+									row?.focus( { preventScroll: true } );
+								}, 0 );
+							} }
+						>
+							<ChevronLeft aria-hidden />
+							{ __( 'Volver a la lista' ) }
+						</Button>
+					) }
 					{ selectedItem ? (
 						<ItemEditor
 							key={ selectedItem.id }

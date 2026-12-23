@@ -14,14 +14,18 @@ import {
 } from '@dnd-kit/core';
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { ArrowDown, ArrowUp, ChevronRight, Copy, Database, GripVertical, IndentDecrease, IndentIncrease, Minus, Trash2, Type } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { ArrowDown, ArrowUp, ChevronRight, Copy, Database, GripVertical, IndentDecrease, IndentIncrease, Minus, MoreHorizontal, Trash2, Type } from 'lucide-react';
+import { useMemo, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { IconView } from '@/components/IconView';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { dndAccessibility } from '@/lib/dnd';
 import { __ } from '@/lib/i18n';
+import { useStore } from '@/lib/store';
+import { toast } from '@/lib/toast';
 import type { MenuItem } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { flatten, INDENT, project, withoutDescendants, type FlatItem } from './tree';
+import { canIndent, findItem, flatten, INDENT, project, withoutDescendants, type FlatItem } from './tree';
 
 export interface TreeActions {
 	onMove: ( activeId: string, overId: string, projection: { depth: number; parentId: string | null } ) => void;
@@ -36,7 +40,7 @@ export interface TreeActions {
 const SOURCE_LABEL: Record<string, string> = {
 	woo_categories: __( 'Categorías de WooCommerce' ),
 	wp_menu: __( 'Menú de WordPress' ),
-	taxonomy: __( 'Taxonomía' ),
+	taxonomy: __( 'Categorías o etiquetas' ),
 	posts: __( 'Contenido' ),
 };
 
@@ -46,11 +50,31 @@ export function itemTitle( item: MenuItem ): string {
 	}
 	if ( item.type === 'source' ) {
 		const base = SOURCE_LABEL[ item.source.kind ] ?? __( 'Fuente dinámica' );
-		// Taxonomía y contenido: con su nombre interno, para distinguir varias fuentes del mismo tipo.
-		const detail = item.source.kind === 'taxonomy' ? item.source.taxonomy : item.source.kind === 'posts' ? item.source.post_type : '';
+		// Con el nombre de la taxonomía, del contenido o del menú, para distinguir varias fuentes del mismo tipo.
+		const { kind } = item.source;
+		const env = useStore.getState().env;
+		const detail =
+			kind === 'taxonomy'
+				? env?.taxonomies?.find( ( x ) => x.slug === item.source.taxonomy )?.label ?? item.source.taxonomy
+				: kind === 'posts'
+				? env?.post_types?.find( ( x ) => x.slug === item.source.post_type )?.label ?? item.source.post_type
+				: kind === 'wp_menu'
+				? env?.wp_menus.find( ( x ) => x.id === item.source.menu_id )?.name ?? ''
+				: '';
 		return detail ? `${ base } · ${ detail }` : base;
 	}
 	return item.label || __( '(sin etiqueta)' );
+}
+
+/** «/producto/camiseta/» de un enlace, o el nombre del contenido vinculado si ya no tiene dirección. */
+export function linkText( item: MenuItem ): string {
+	const path = item.url.replace( /^https?:\/\/[^/]+/, '' );
+	if ( path || ! item.object.kind ) {
+		return path;
+	}
+	const env = useStore.getState().env;
+	const type = item.object.kind === 'term' ? env?.taxonomies?.find( ( x ) => x.slug === item.object.type )?.label : env?.post_types?.find( ( x ) => x.slug === item.object.type )?.label;
+	return ( type ? type + ': ' : '' ) + __( 'ya no existe o no es público' );
 }
 
 export function Tree( { items, selected, actions }: { items: MenuItem[]; selected: string; actions: TreeActions } ) {
@@ -67,6 +91,10 @@ export function Tree( { items, selected, actions }: { items: MenuItem[]; selecte
 	const projection = activeId && overId ? project( flat, activeId, overId, offsetX ) : null;
 	const sensors = useSensors( useSensor( PointerSensor, { activationConstraint: { distance: 4 } } ), useSensor( KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates } ) );
 	const active = activeId ? flat.find( ( f ) => f.id === activeId ) : null;
+	const nameOf = ( id: string | number ) => {
+		const item = findItem( items, String( id ) );
+		return item ? `«${ itemTitle( item ) }»` : '';
+	};
 
 	const reset = () => {
 		setActiveId( null );
@@ -77,6 +105,7 @@ export function Tree( { items, selected, actions }: { items: MenuItem[]; selecte
 	return (
 		<DndContext
 			sensors={ sensors }
+			accessibility={ dndAccessibility( nameOf ) }
 			collisionDetection={ closestCenter }
 			measuring={ { droppable: { strategy: MeasuringStrategy.Always } } }
 			onDragStart={ ( e: DragStartEvent ) => {
@@ -88,17 +117,20 @@ export function Tree( { items, selected, actions }: { items: MenuItem[]; selecte
 			onDragEnd={ ( e: DragEndEvent ) => {
 				if ( projection && e.over ) {
 					actions.onMove( String( e.active.id ), String( e.over.id ), projection );
+				} else if ( e.over && e.over.id !== e.active.id ) {
+					toast( `${ nameOf( e.active.id ) } ${ __( 'no cabe ahí con sus submenús: un menú admite hasta 6 niveles.' ) }`, 'amber' );
 				}
 				reset();
 			} }
 			onDragCancel={ reset }
 		>
 			<SortableContext items={ flat.map( ( f ) => f.id ) } strategy={ verticalListSortingStrategy }>
-				<ul className="imm:flex imm:flex-col imm:gap-1" role="tree" aria-label={ __( 'Ítems del menú' ) }>
+				<ul className="imm:flex imm:flex-col imm:gap-1" aria-label={ __( 'Ítems del menú' ) }>
 					{ flat.map( ( f ) => (
 						<Row
 							key={ f.id }
 							entry={ f }
+							items={ items }
 							depth={ f.id === activeId && projection ? projection.depth : f.depth }
 							selected={ selected === f.id }
 							collapsed={ collapsed.has( f.id ) }
@@ -132,19 +164,17 @@ export function Tree( { items, selected, actions }: { items: MenuItem[]; selecte
 	);
 }
 
-function Row( { entry, depth, selected, collapsed, onToggle, actions }: { entry: FlatItem; depth: number; selected: boolean; collapsed: boolean; onToggle: () => void; actions: TreeActions } ) {
+function Row( { entry, items, depth, selected, collapsed, onToggle, actions }: { entry: FlatItem; items: MenuItem[]; depth: number; selected: boolean; collapsed: boolean; onToggle: () => void; actions: TreeActions } ) {
 	const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable( { id: entry.id } );
 	return (
 		<li
 			ref={ setNodeRef }
-			role="treeitem"
-			aria-selected={ selected }
-			aria-level={ depth + 1 }
 			style={ { transform: CSS.Translate.toString( transform ), transition, paddingLeft: depth * INDENT } }
 			className={ cn( 'imm:relative', isDragging && 'imm:opacity-40' ) }
 		>
 			<RowBody
 				entry={ entry }
+				items={ items }
 				selected={ selected }
 				collapsed={ collapsed }
 				onToggle={ onToggle }
@@ -155,8 +185,9 @@ function Row( { entry, depth, selected, collapsed, onToggle, actions }: { entry:
 						ref={ setActivatorNodeRef }
 						{ ...attributes }
 						{ ...listeners }
-						aria-label={ __( 'Arrastrar para mover' ) }
-						className="imm:flex imm:h-8 imm:w-5 imm:shrink-0 imm:cursor-grab imm:items-center imm:justify-center imm:rounded imm:text-zinc-400 imm:hover:text-zinc-700 imm:active:cursor-grabbing"
+						aria-label={ `${ __( 'Arrastrar' ) } «${ itemTitle( entry.item ) }»` }
+						title={ __( 'Arrastrar para mover' ) }
+						className="imm:flex imm:h-11 imm:w-7 imm:shrink-0 imm:cursor-grab imm:touch-none imm:items-center imm:justify-center imm:rounded imm:text-zinc-500 imm:hover:text-zinc-700 imm:active:cursor-grabbing"
 					>
 						<GripVertical className="imm:size-4" aria-hidden />
 					</button>
@@ -168,6 +199,7 @@ function Row( { entry, depth, selected, collapsed, onToggle, actions }: { entry:
 
 function RowBody( {
 	entry,
+	items,
 	selected = false,
 	collapsed = false,
 	onToggle,
@@ -176,6 +208,7 @@ function RowBody( {
 	overlay = false,
 }: {
 	entry: FlatItem;
+	items?: MenuItem[];
 	selected?: boolean;
 	collapsed?: boolean;
 	onToggle?: () => void;
@@ -189,30 +222,50 @@ function RowBody( {
 	const source = item.type === 'source';
 	const divider = item.type === 'divider';
 
+	/** Alt + flechas: subir, bajar, sangrar y quitar sangría sin arrastrar. */
+	const onKeyDown = ( event: KeyboardEvent ) => {
+		if ( ! event.altKey || ! actions || ! items ) {
+			return;
+		}
+		const run: Record<string, () => void> = {
+			ArrowUp: () => actions.onShift( item.id, -1 ),
+			ArrowDown: () => actions.onShift( item.id, 1 ),
+			ArrowLeft: () => entry.depth > 0 && actions.onOutdent( item.id ),
+			ArrowRight: () => canIndent( items, entry ) === 'ok' && actions.onIndent( item.id ),
+		};
+		if ( run[ event.key ] ) {
+			event.preventDefault();
+			run[ event.key ]!();
+			const el = event.currentTarget as HTMLElement;
+			window.setTimeout( () => el.focus(), 0 ); // Mover la fila en la lista le quita el foco.
+		}
+	};
+
 	return (
 		<div
-			onClick={ () => actions?.onSelect( item.id ) }
 			className={ cn(
-				'imm:group imm:relative imm:flex imm:min-h-11 imm:cursor-pointer imm:items-center imm:gap-1.5 imm:rounded-lg imm:border imm:bg-white imm:pr-1.5 imm:pl-1 imm:transition-colors',
+				'imm:relative imm:flex imm:min-h-11 imm:cursor-pointer imm:items-center imm:gap-1.5 imm:rounded-lg imm:border imm:bg-white imm:pr-1.5 imm:pl-1 imm:transition-colors',
 				selected ? 'imm:border-zinc-900 imm:ring-1 imm:ring-zinc-900' : 'imm:border-zinc-200 imm:hover:border-zinc-300',
 				heading && ! selected && 'imm:bg-zinc-50',
 				source && ! selected && 'imm:border-dashed imm:border-violet-300 imm:bg-violet-50/50',
 				overlay && 'imm:shadow-xl imm:ring-1 imm:ring-zinc-900'
 			) }
 		>
-			{ handle ?? <span className="imm:w-5" /> }
-			<button
-				type="button"
-				onClick={ ( e ) => {
-					e.stopPropagation();
-					onToggle?.();
-				} }
-				aria-label={ collapsed ? __( 'Expandir' ) : __( 'Contraer' ) }
-				aria-expanded={ hasChildren ? ! collapsed : undefined }
-				className={ cn( 'imm:flex imm:size-5 imm:shrink-0 imm:items-center imm:justify-center imm:rounded imm:text-zinc-400 imm:hover:bg-zinc-100', ! hasChildren && 'imm:invisible' ) }
-			>
-				<ChevronRight className={ cn( 'imm:size-3.5 imm:transition-transform', ! collapsed && 'imm:rotate-90' ) } aria-hidden />
-			</button>
+			{ handle ?? <span className="imm:w-7" /> }
+			{ hasChildren ? (
+				<button
+					type="button"
+					onClick={ onToggle }
+					aria-label={ `${ __( 'Submenú de' ) } «${ itemTitle( item ) }»` }
+					aria-expanded={ ! collapsed }
+					className="imm:relative imm:z-10 imm:flex imm:h-9 imm:w-6 imm:shrink-0 imm:items-center imm:justify-center imm:rounded imm:text-zinc-500 imm:hover:bg-zinc-100"
+				>
+					<ChevronRight className={ cn( 'imm:size-3.5 imm:transition-transform', ! collapsed && 'imm:rotate-90' ) } aria-hidden />
+				</button>
+			) : (
+				// El hueco de la flecha solo si algún ítem la tiene: así los nombres quedan alineados.
+				items?.some( ( i ) => i.children.length > 0 ) && <span className="imm:w-6 imm:shrink-0" />
+			) }
 			<span className={ cn( 'imm:flex imm:size-7 imm:shrink-0 imm:items-center imm:justify-center imm:overflow-hidden imm:rounded-md', source ? 'imm:bg-violet-100 imm:text-violet-700' : 'imm:bg-zinc-100 imm:text-zinc-600' ) }>
 				{ source ? (
 					<Database className="imm:size-3.5" aria-hidden />
@@ -228,63 +281,95 @@ function RowBody( {
 					<span className="imm:size-1.5 imm:rounded-full imm:bg-zinc-400" />
 				) }
 			</span>
-			<span className="imm:min-w-0 imm:flex-1 imm:py-1.5">
-				<span className={ cn( 'imm:block imm:truncate imm:text-[13px]', heading ? 'imm:text-[11px] imm:font-semibold imm:tracking-wide imm:text-zinc-500 imm:uppercase' : 'imm:font-medium imm:text-zinc-900', divider && 'imm:text-zinc-400' ) }>
+			{ /* Botón real: se abre con Enter. Su área (after) cubre toda la fila, así que el clic vale en cualquier parte. */ }
+			<button
+				type="button"
+				disabled={ ! actions }
+				data-imm-item={ item.id }
+				aria-pressed={ selected }
+				onClick={ () => actions?.onSelect( item.id ) }
+				onKeyDown={ onKeyDown }
+				className="imm:min-w-0 imm:flex-1 imm:px-0 imm:py-1.5 imm:text-left imm:after:absolute imm:after:inset-0 imm:after:rounded-lg imm:after:content-[''] imm:focus-visible:outline-none imm:focus-visible:after:outline-2 imm:focus-visible:after:outline-offset-1 imm:focus-visible:after:outline-zinc-900"
+			>
+				<span className={ cn( 'imm:block imm:truncate imm:text-[13px]', heading ? 'imm:text-[11px] imm:font-semibold imm:tracking-wide imm:text-zinc-500 imm:uppercase' : 'imm:font-medium imm:text-zinc-900', divider && 'imm:text-zinc-500' ) }>
 					{ itemTitle( item ) }
 				</span>
 				{ ! heading && ! divider && (
-					<span className="imm:block imm:truncate imm:text-[11px] imm:text-zinc-400">
+					<span className={ cn( 'imm:block imm:truncate imm:text-[11px]', ! source && item.object.kind && ! item.url ? 'imm:font-medium imm:text-amber-700' : 'imm:text-zinc-500' ) }>
 						{ source
 							? item.source.kind === 'wp_menu'
 								? __( 'Se sincroniza con el menú elegido' )
-								: `${ __( 'Profundidad' ) } ${ item.source.depth } · ${ item.source.with_images ? __( 'con imágenes' ) : __( 'sin imágenes' ) }`
-							: item.object.kind
-							? `${ item.object.type } #${ item.object.id }`
-							: item.url.replace( /^https?:\/\/[^/]+/, '' ) || __( 'Sin enlace' ) }
+								: `${ item.source.depth === 1 ? __( '1 nivel' ) : `${ item.source.depth } ${ __( 'niveles' ) }` } · ${ item.source.with_images ? __( 'con imágenes' ) : __( 'sin imágenes' ) }`
+							: linkText( item ) || ( hasChildren ? __( 'Abre su submenú' ) : __( 'Sin enlace' ) ) }
 					</span>
 				) }
-			</span>
+			</button>
 			{ item.badge.text && <span className="imm:rounded-full imm:bg-rose-500 imm:px-1.5 imm:py-0.5 imm:text-[10px] imm:font-semibold imm:text-white">{ item.badge.text }</span> }
 			{ item.highlight && <span className="imm:size-1.5 imm:rounded-full imm:bg-orange-500" title={ __( 'Destacado' ) } /> }
 			{ item.visibility !== 'any' && <span className="imm:rounded imm:bg-sky-50 imm:px-1.5 imm:py-0.5 imm:text-[10px] imm:font-medium imm:text-sky-700">{ item.visibility === 'logged_in' ? __( 'Conectados' ) : __( 'Visitantes' ) }</span> }
-			{ hasChildren && <span className="imm:text-[11px] imm:text-zinc-400 imm:tabular-nums">{ item.children.length }</span> }
-			{ actions && (
-				<span className="imm:absolute imm:top-1/2 imm:right-1.5 imm:hidden imm:-translate-y-1/2 imm:items-center imm:rounded-md imm:border imm:border-zinc-200 imm:bg-white imm:p-0.5 imm:shadow-sm imm:group-hover:flex imm:group-focus-within:flex" onClick={ ( e ) => e.stopPropagation() }>
-					<IconButton label={ __( 'Subir' ) } onClick={ () => actions.onShift( item.id, -1 ) }>
-						<ArrowUp aria-hidden />
-					</IconButton>
-					<IconButton label={ __( 'Bajar' ) } onClick={ () => actions.onShift( item.id, 1 ) }>
-						<ArrowDown aria-hidden />
-					</IconButton>
-					<IconButton label={ __( 'Quitar sangría' ) } onClick={ () => actions.onOutdent( item.id ) } disabled={ entry.depth === 0 }>
-						<IndentDecrease aria-hidden />
-					</IconButton>
-					<IconButton label={ __( 'Sangrar (convertir en hijo del anterior)' ) } onClick={ () => actions.onIndent( item.id ) }>
-						<IndentIncrease aria-hidden />
-					</IconButton>
-					<IconButton label={ __( 'Duplicar' ) } onClick={ () => actions.onDuplicate( item.id ) }>
-						<Copy aria-hidden />
-					</IconButton>
-					<IconButton label={ __( 'Eliminar' ) } onClick={ () => actions.onRemove( item.id ) } danger>
-						<Trash2 aria-hidden />
-					</IconButton>
-				</span>
-			) }
+			{ hasChildren && <span className="imm:text-[11px] imm:text-zinc-500 imm:tabular-nums" title={ __( 'Ítems en su submenú' ) }>{ item.children.length }</span> }
+			{ actions && items && <RowMenu entry={ entry } items={ items } actions={ actions } /> }
 		</div>
 	);
 }
 
-function IconButton( { label, onClick, children, disabled, danger }: { label: string; onClick: () => void; children: React.ReactNode; disabled?: boolean; danger?: boolean } ) {
+/** Acciones de un ítem: siempre a la vista (también en tableta y con teclado), con su nombre escrito. */
+function RowMenu( { entry, items, actions }: { entry: FlatItem; items: MenuItem[]; actions: TreeActions } ) {
+	const [ open, setOpen ] = useState( false );
+	const { item } = entry;
+	const siblings = entry.parentId ? findItem( items, entry.parentId )?.children ?? [] : items;
+	const previous = siblings[ entry.index - 1 ];
+	const indentable = canIndent( items, entry );
+	const act = ( fn: () => void, close = true ) => () => {
+		fn();
+		if ( close ) {
+			setOpen( false );
+		}
+	};
+	return (
+		<Popover open={ open } onOpenChange={ setOpen }>
+			<PopoverTrigger asChild>
+				<button type="button" aria-label={ `${ __( 'Acciones de' ) } «${ itemTitle( item ) }»` } title={ __( 'Mover, duplicar o eliminar' ) } className="imm:relative imm:z-10 imm:flex imm:size-9 imm:shrink-0 imm:items-center imm:justify-center imm:rounded-md imm:text-zinc-500 imm:hover:bg-zinc-100 imm:hover:text-zinc-900 imm:aria-expanded:bg-zinc-100 imm:aria-expanded:text-zinc-900">
+					<MoreHorizontal className="imm:size-4" aria-hidden />
+				</button>
+			</PopoverTrigger>
+			<PopoverContent align="end" className="imm:w-64 imm:p-1.5" aria-label={ `${ __( 'Acciones de' ) } «${ itemTitle( item ) }»` }>
+				<MenuButton icon={ ArrowUp } label={ __( 'Subir' ) } keys="Alt ↑" disabled={ entry.index === 0 } onClick={ act( () => actions.onShift( item.id, -1 ), false ) } />
+				<MenuButton icon={ ArrowDown } label={ __( 'Bajar' ) } keys="Alt ↓" disabled={ entry.index >= siblings.length - 1 } onClick={ act( () => actions.onShift( item.id, 1 ), false ) } />
+				<MenuButton
+					icon={ IndentIncrease }
+					label={ previous && indentable !== 'parent' ? `${ __( 'Meter en' ) } «${ itemTitle( previous ) }»` : __( 'Meter en el ítem anterior' ) }
+					keys="Alt →"
+					disabled={ indentable !== 'ok' }
+					hint={ indentable === 'depth' ? __( 'Ya no cabe: un menú admite 6 niveles.' ) : indentable === 'parent' ? __( 'El ítem anterior no admite submenú.' ) : undefined }
+					onClick={ act( () => actions.onIndent( item.id ) ) }
+				/>
+				<MenuButton icon={ IndentDecrease } label={ __( 'Sacar de su submenú' ) } keys="Alt ←" disabled={ entry.depth === 0 } onClick={ act( () => actions.onOutdent( item.id ) ) } />
+				<div className="imm:my-1 imm:h-px imm:bg-zinc-100" />
+				<MenuButton icon={ Copy } label={ __( 'Duplicar' ) } onClick={ act( () => actions.onDuplicate( item.id ) ) } />
+				<MenuButton icon={ Trash2 } label={ item.children.length ? __( 'Eliminar con su submenú' ) : __( 'Eliminar' ) } danger onClick={ act( () => actions.onRemove( item.id ) ) } />
+			</PopoverContent>
+		</Popover>
+	);
+}
+
+function MenuButton( { icon: Icon, label, keys, hint, onClick, disabled, danger }: { icon: typeof ArrowUp; label: string; keys?: string; hint?: string; onClick: () => void; disabled?: boolean; danger?: boolean } ) {
 	return (
 		<button
 			type="button"
-			title={ label }
-			aria-label={ label }
 			disabled={ disabled }
 			onClick={ onClick }
-			className={ cn( 'imm:flex imm:size-7 imm:items-center imm:justify-center imm:rounded-md imm:text-zinc-500 imm:hover:bg-zinc-100 imm:hover:text-zinc-900 imm:disabled:opacity-30 imm:[&_svg]:size-3.5', danger && 'imm:hover:bg-red-50 imm:hover:text-red-600' ) }
+			className={ cn(
+				'imm:flex imm:min-h-9 imm:w-full imm:items-center imm:gap-2.5 imm:rounded-md imm:px-2.5 imm:py-1.5 imm:text-left imm:text-[13px] imm:text-zinc-800 imm:hover:bg-zinc-100 imm:disabled:cursor-default imm:disabled:text-zinc-400 imm:disabled:hover:bg-transparent imm:[&_svg]:size-4 imm:[&_svg]:shrink-0',
+				danger && 'imm:text-red-700 imm:hover:bg-red-50'
+			) }
 		>
-			{ children }
+			<Icon aria-hidden />
+			<span className="imm:min-w-0 imm:flex-1">
+				<span className="imm:block imm:truncate">{ label }</span>
+				{ hint && <span className="imm:block imm:text-[11px] imm:text-zinc-500">{ hint }</span> }
+			</span>
+			{ keys && <kbd className="imm:hidden imm:font-sans imm:text-[11px] imm:text-zinc-500 imm:sm:block">{ keys }</kbd> }
 		</button>
 	);
 }

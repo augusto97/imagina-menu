@@ -1,4 +1,4 @@
-import { ExternalLink, Menu as MenuIcon, Monitor, RotateCw, Search, Smartphone } from 'lucide-react';
+import { ExternalLink, Menu as MenuIcon, Monitor, RotateCw, Search, Smartphone, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { QrButton } from './QrDialog';
 import { Button } from './ui/button';
@@ -54,14 +54,16 @@ async function keepFocus( frame: HTMLIFrameElement | null, task: () => Promise<v
 }
 
 // El token de vista previa dura 30 min; se renueva a los 20.
-let cached: { url: string; at: number; path: string } | null = null;
+let cached: { url: string; at: number; key: string } | null = null;
 
-async function previewUrl( path: string ): Promise<string> {
-	if ( cached && cached.path === path && Date.now() - cached.at < 20 * 60_000 ) {
+/** Página del sitio con el borrador y con el perfil que se está editando, aunque ahí le toque a otro. */
+async function previewUrl( path: string, profile: number ): Promise<string> {
+	const key = profile + path;
+	if ( cached && cached.key === key && Date.now() - cached.at < 20 * 60_000 ) {
 		return cached.url;
 	}
-	const { url } = await api<{ url: string }>( 'preview', 'POST', { path } );
-	cached = { url, at: Date.now(), path };
+	const { url } = await api<{ url: string }>( 'preview', 'POST', { path, profile } );
+	cached = { url, at: Date.now(), key };
 	return url;
 }
 
@@ -73,7 +75,8 @@ async function previewUrl( path: string ): Promise<string> {
  * panel abierto en el mismo nivel y sin quitarle el foco al campo que se está editando aquí.
  * Solo se recarga entera al cambiar de ruta, con «Recargar» o si el script no responde.
  */
-export function Preview() {
+export function Preview( { onClose }: { onClose?: () => void } ) {
+	const profile = useStore( ( s ) => s.activeProfileId );
 	const nonce = useStore( ( s ) => s.previewNonce );
 	const saving = useStore( ( s ) => s.saving );
 	const pending = useStore( ( s ) => Object.keys( s.pending ).length > 0 );
@@ -109,7 +112,7 @@ export function Preview() {
 	// Carga completa: al entrar, al cambiar de ruta o con «Recargar».
 	useEffect( () => {
 		let alive = true;
-		previewUrl( path ).then(
+		previewUrl( path, profile ).then(
 			( url ) => {
 				if ( alive ) {
 					setError( '' );
@@ -124,7 +127,7 @@ export function Preview() {
 		return () => {
 			alive = false;
 		};
-	}, [ path, hard ] );
+	}, [ path, hard, profile ] );
 
 	/** Aplica el borrador guardado sin recargar (o recarga si el script de la vista previa no está). */
 	const refresh = () => {
@@ -142,7 +145,7 @@ export function Preview() {
 		}
 		shown.current = target;
 		setUpdating( true );
-		previewUrl( path )
+		previewUrl( path, profile )
 			.then( ( url ) => keepFocus( frame.current, () => agent.refresh( tokenOf( url ) ) ) )
 			.catch( () => setHard( ( h ) => h + 1 ) )
 			.finally( () => setUpdating( false ) );
@@ -253,9 +256,8 @@ export function Preview() {
 				const link = ( event.target as HTMLElement ).closest?.( 'a[href]' ) as HTMLAnchorElement | null;
 				if ( link && link.origin === window.location.origin && ! link.href.includes( 'imm_preview' ) && cached ) {
 					event.preventDefault();
-					const token = new URL( cached.url ).searchParams.get( 'imm_preview' ) ?? '';
 					const next = new URL( link.href );
-					next.searchParams.set( 'imm_preview', token );
+					new URL( cached.url ).searchParams.forEach( ( value, name ) => name.startsWith( 'imm_' ) && next.searchParams.set( name, value ) );
 					link.ownerDocument.location.href = next.toString();
 				}
 			} );
@@ -297,13 +299,18 @@ export function Preview() {
 							label: d === 'desktop' ? <Monitor aria-label={ __( 'Escritorio' ) } /> : DEVICES[ d ].label,
 						} ) ) }
 					/>
-					<Button size="icon" variant="ghost" title={ __( 'Recargar' ) } onClick={ () => setHard( ( h ) => h + 1 ) }>
+					<Button size="icon" variant="ghost" title={ __( 'Recargar' ) } aria-label={ __( 'Recargar la vista previa' ) } onClick={ () => setHard( ( h ) => h + 1 ) }>
 						<RotateCw aria-hidden />
 					</Button>
 					<QrButton path={ path } />
-					<Button size="icon" variant="ghost" title={ __( 'Abrir en una pestaña nueva' ) } disabled={ ! src } onClick={ () => window.open( src, '_blank', 'noopener' ) }>
+					<Button size="icon" variant="ghost" title={ __( 'Abrir en una pestaña nueva' ) } aria-label={ __( 'Abrir en una pestaña nueva' ) } disabled={ ! src } onClick={ () => window.open( src, '_blank', 'noopener' ) }>
 						<ExternalLink aria-hidden />
 					</Button>
+					{ onClose && (
+						<Button size="icon" variant="ghost" title={ __( 'Cerrar la vista previa' ) } aria-label={ __( 'Cerrar la vista previa' ) } onClick={ onClose }>
+							<X aria-hidden />
+						</Button>
+					) }
 				</div>
 			</div>
 			<div className="imm:flex imm:items-center imm:gap-2">

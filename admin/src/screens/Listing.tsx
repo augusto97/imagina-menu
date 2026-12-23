@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { PageHeader, Row, Section, Segmented, ToggleRow } from '@/components/common';
+import { Gallery, PageHeader, Row, Section, Segmented, StartWith, ToggleRow } from '@/components/common';
 import { Notice } from '@/components/ui/feedback';
 import { Input } from '@/components/ui/input';
 import { __ } from '@/lib/i18n';
@@ -102,29 +102,28 @@ export function ListingScreen() {
 						</>
 					) }
 				</Section>
+				{ ! l.enabled && (
+					<StartWith>
+						<Gallery
+							items={ TEMPLATES }
+							isOn={ () => false }
+							onPick={ ( tpl ) => {
+								apply( tpl.d );
+								set( 'enabled', true );
+							} }
+							art={ ( tpl ) => <ListingMock profile={ profile } look={ tpl.d } /> }
+						/>
+					</StartWith>
+				) }
 				{ l.enabled && (
 					<>
 						<Section title={ __( 'Plantillas' ) } description={ __( 'Un diseño completo de un clic. Después puedes cambiar cada parte abajo.' ) }>
-							<div className="imm:grid imm:grid-cols-[repeat(auto-fill,minmax(176px,1fr))] imm:gap-3 imm:px-5 imm:py-4">
-								{ TEMPLATES.map( ( tpl ) => {
-									const on = l.subcats && l.style === tpl.d.style && l.bar === tpl.d.bar;
-									return (
-										<button
-											key={ tpl.id }
-											type="button"
-											aria-pressed={ on }
-											onClick={ () => apply( tpl.d ) }
-											className={ cn( 'imm:flex imm:flex-col imm:gap-2 imm:rounded-xl imm:border imm:p-2 imm:text-left imm:transition', on ? 'imm:border-zinc-900 imm:ring-2 imm:ring-zinc-900/10' : 'imm:border-zinc-200 imm:hover:border-zinc-300' ) }
-										>
-											<ListingMock profile={ profile } look={ tpl.d } />
-											<span className="imm:px-1">
-												<span className="imm:block imm:text-[13px] imm:font-medium imm:text-zinc-800">{ tpl.name }</span>
-												<span className="imm:block imm:text-[11px] imm:leading-snug imm:text-zinc-500">{ tpl.hint }</span>
-											</span>
-										</button>
-									);
-								} ) }
-							</div>
+							<Gallery
+								items={ TEMPLATES }
+								isOn={ ( tpl ) => l.subcats && l.style === tpl.d.style && l.bar === tpl.d.bar }
+								onPick={ ( tpl ) => apply( tpl.d ) }
+								art={ ( tpl ) => <ListingMock profile={ profile } look={ tpl.d } /> }
+							/>
 						</Section>
 
 						<Section title={ __( 'Subcategorías' ) } description={ __( 'Las de la categoría que se ve, con su foto (la que pusiste en Productos → Categorías). Se desplazan de lado.' ) }>

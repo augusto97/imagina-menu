@@ -1,4 +1,4 @@
-import { CopyCode, PageHeader, Range, Row, Section, Segmented, ToggleRow } from '@/components/common';
+import { CopyCode, Gallery, PageHeader, Range, Row, Section, Segmented, StartWith, ToggleRow } from '@/components/common';
 import { Notice } from '@/components/ui/feedback';
 import { Input } from '@/components/ui/input';
 import { __ } from '@/lib/i18n';
@@ -8,6 +8,11 @@ import type { Profile } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
 type Layout = Profile[ 'desktop' ][ 'layout' ];
+
+const LAYOUTS: { value: Profile[ 'desktop' ][ 'layout' ]; title: string; brands: string; text: string }[] = [
+	{ value: 'panel', title: __( 'Panel' ), brands: 'Amazon, Walmart', text: __( 'El mismo panel del celular, con su ancho de escritorio. Los submenús se deslizan con la flecha de regreso.' ) },
+	{ value: 'cascade', title: __( 'Cascada' ), brands: 'Falabella, Mercado Libre', text: __( 'Las categorías quedan a la izquierda y, al pasar el mouse, sus subcategorías se abren en una columna ancha a la derecha, agrupadas.' ) },
+];
 
 /**
  * Escritorio: el mismo menú en computadores. Amazon y Walmart abren el mismo panel del celular con un
@@ -45,27 +50,30 @@ export function DesktopScreen() {
 					/>
 				</Section>
 
+				{ ! k.enabled && (
+					<StartWith>
+						<div className="imm:grid imm:gap-3 imm:px-5 imm:py-4 imm:sm:grid-cols-2">
+							{ LAYOUTS.map( ( l ) => (
+								<LayoutCard
+									key={ l.value }
+									{ ...l }
+									disabled={ l.value === 'cascade' && ! cascadeOk }
+									onPick={ ( v ) => {
+										set( [ 'layout' ], v );
+										set( [ 'enabled' ], true );
+									} }
+								/>
+							) ) }
+						</div>
+					</StartWith>
+				) }
 				{ k.enabled && (
 					<>
 						<Section title={ __( 'Estilo' ) } description={ __( 'Cómo se ve el panel en pantallas grandes. En el celular no cambia nada.' ) }>
 							<div className="imm:grid imm:gap-3 imm:px-5 imm:py-4 imm:sm:grid-cols-2">
-								<LayoutCard
-									value="panel"
-									current={ k.layout }
-									title={ __( 'Panel' ) }
-									brands="Amazon, Walmart"
-									text={ __( 'El mismo panel del celular, con su ancho de escritorio. Los submenús se deslizan con la flecha de regreso.' ) }
-									onPick={ ( v ) => set( [ 'layout' ], v ) }
-								/>
-								<LayoutCard
-									value="cascade"
-									current={ k.layout }
-									title={ __( 'Cascada' ) }
-									brands="Falabella, Mercado Libre"
-									text={ __( 'Las categorías quedan a la izquierda y, al pasar el mouse, sus subcategorías se abren en una columna ancha a la derecha, agrupadas.' ) }
-									onPick={ ( v ) => set( [ 'layout' ], v ) }
-									disabled={ ! cascadeOk }
-								/>
+								{ LAYOUTS.map( ( l ) => (
+									<LayoutCard key={ l.value } { ...l } current={ k.layout } onPick={ ( v ) => set( [ 'layout' ], v ) } disabled={ l.value === 'cascade' && ! cascadeOk } />
+								) ) }
 							</div>
 							{ columns && (
 								<div className="imm:px-5 imm:pb-4">
@@ -129,7 +137,7 @@ export function DesktopScreen() {
 	);
 }
 
-function LayoutCard( { value, current, title, brands, text, onPick, disabled = false }: { value: Layout; current: Layout; title: string; brands: string; text: string; onPick: ( v: Layout ) => void; disabled?: boolean } ) {
+function LayoutCard( { value, current, title, brands, text, onPick, disabled = false }: { value: Layout; current?: Layout; title: string; brands: string; text: string; onPick: ( v: Layout ) => void; disabled?: boolean } ) {
 	const on = value === current;
 	return (
 		<button
@@ -211,26 +219,12 @@ function CascadeDesign( { profile }: { profile: Profile } ) {
 	};
 	return (
 		<Section title={ __( 'Diseño de la cascada' ) } description={ __( 'La columna de subcategorías: un mega menú con el nombre de la categoría, «Ver todo» y los grupos con sus enlaces. Se ven con tus colores.' ) }>
-			<div className="imm:grid imm:grid-cols-[repeat(auto-fill,minmax(200px,1fr))] imm:gap-3 imm:px-5 imm:py-4">
-				{ CASCADE_TEMPLATES.map( ( tpl ) => {
-					const on = sameLook( k, tpl.d );
-					return (
-						<button
-							key={ tpl.id }
-							type="button"
-							aria-pressed={ on }
-							onClick={ () => apply( tpl.d ) }
-							className={ cn( 'imm:flex imm:flex-col imm:gap-2 imm:rounded-xl imm:border imm:p-2 imm:text-left imm:transition', on ? 'imm:border-zinc-900 imm:ring-2 imm:ring-zinc-900/10' : 'imm:border-zinc-200 imm:hover:border-zinc-300' ) }
-						>
-							<CascadeMock profile={ profile } look={ tpl.d } />
-							<span className="imm:px-1">
-								<span className="imm:block imm:text-[13px] imm:font-medium imm:text-zinc-800">{ tpl.name }</span>
-								<span className="imm:block imm:text-[11px] imm:leading-snug imm:text-zinc-500">{ tpl.hint }</span>
-							</span>
-						</button>
-					);
-				} ) }
-			</div>
+			<Gallery
+				items={ CASCADE_TEMPLATES }
+				isOn={ ( tpl ) => sameLook( k, tpl.d ) }
+				onPick={ ( tpl ) => apply( tpl.d ) }
+				art={ ( tpl ) => <CascadeMock profile={ profile } look={ tpl.d } /> }
+			/>
 			<Row label={ __( 'Columnas' ) } hint={ __( 'Automáticas: tantas como quepan en el ancho de la columna.' ) }>
 				<Segmented value={ k.columns } onChange={ ( v ) => set( 'columns', v ) } options={ [ { value: 'auto', label: __( 'Automáticas' ) }, { value: '2', label: '2' }, { value: '3', label: '3' }, { value: '4', label: '4' } ] } />
 			</Row>
@@ -269,7 +263,7 @@ function CascadeMock( { profile, look }: { profile: Profile; look: CascadeLook }
 					const bg = on ? ( look.active === 'solid' ? accent : c( 'hover_bg', '#f4f5f7' ) ) : undefined;
 					return (
 						<span key={ i } className="imm:flex imm:h-3 imm:items-center imm:px-2" style={ { background: bg, boxShadow: on && look.active === 'bar' ? `inset 2px 0 0 ${ accent }` : undefined } }>
-							<span className="imm:h-1 imm:rounded-full" style={ { width: `${ 60 - ( i % 3 ) * 12 }%`, background: on ? ( look.active === 'solid' ? c( 'accent_fg', '#ffffff' ) : accent ) : muted } } />
+							<span className="imm:h-1 imm:rounded-full" style={ { width: `${ 60 - ( i % 3 ) * 12 }%`, background: on ? ( look.active === 'solid' ? c( 'accent_fg', '#18181b' ) : accent ) : muted } } />
 						</span>
 					);
 				} ) }

@@ -10,7 +10,8 @@ import { ConfirmDialog } from '@/components/ui/dialog';
 import { Notice } from '@/components/ui/feedback';
 import { Input, Select } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
-import { api } from '@/lib/api';
+import { createProfile, deleteProfile } from '@/lib/actions';
+import { dndAccessibility } from '@/lib/dnd';
 import { __ } from '@/lib/i18n';
 import { useRouter } from '@/lib/router';
 import { useStore } from '@/lib/store';
@@ -121,13 +122,10 @@ export function ProfilesScreen() {
 
 	const create = async () => {
 		setCreating( true );
-		try {
-			const { profile } = await api<{ profile: Profile }>( 'profiles', 'POST', { title } );
-			useStore.getState().addProfile( profile );
+		if ( await createProfile( title ) ) {
 			setTitle( '' );
-		} finally {
-			setCreating( false );
 		}
+		setCreating( false );
 	};
 
 	const onDragEnd = ( e: DragEndEvent ) => {
@@ -171,7 +169,7 @@ export function ProfilesScreen() {
 					<Notice level="info">{ __( 'Hay más de un perfil general activo: solo se usa el primero de la lista. Agrégale reglas a los demás o apágalos.' ) }</Notice>
 				) }
 
-				<DndContext sensors={ sensors } collisionDetection={ closestCenter } onDragEnd={ onDragEnd }>
+				<DndContext sensors={ sensors } accessibility={ dndAccessibility( ( id ) => `«${ profiles.find( ( p ) => p.id === id )?.title ?? '' }»` ) } collisionDetection={ closestCenter } onDragEnd={ onDragEnd }>
 					<SortableContext items={ profiles.map( ( p ) => p.id ) } strategy={ verticalListSortingStrategy }>
 						<ul className="imm:flex imm:flex-col imm:gap-3">
 							{ profiles.map( ( p ) => (
@@ -207,8 +205,7 @@ export function ProfilesScreen() {
 				destructive
 				onConfirm={ async () => {
 					if ( remove ) {
-						await api( `profiles/${ remove.id }`, 'DELETE' );
-						useStore.getState().removeProfile( remove.id );
+						await deleteProfile( remove );
 					}
 					setRemove( null );
 				} }
@@ -234,10 +231,10 @@ function ProfileCard( { profile, env, isGeneral, order, canDelete, onDelete }: {
 			className={ cn( 'imm:rounded-xl imm:border imm:bg-white imm:shadow-xs', isDragging ? 'imm:z-10 imm:border-zinc-400 imm:shadow-lg' : 'imm:border-zinc-200', ! profile.enabled && 'imm:opacity-70' ) }
 		>
 			<div className="imm:flex imm:items-center imm:gap-3 imm:px-3 imm:py-3">
-				<button type="button" className="imm:cursor-grab imm:rounded imm:p-1 imm:text-zinc-400 imm:hover:bg-zinc-100 imm:hover:text-zinc-700" aria-label={ __( 'Arrastrar para ordenar' ) } { ...attributes } { ...listeners }>
+				<button type="button" className="imm:flex imm:size-8 imm:cursor-grab imm:touch-none imm:items-center imm:justify-center imm:rounded imm:text-zinc-500 imm:hover:bg-zinc-100 imm:hover:text-zinc-700" aria-label={ `${ __( 'Ordenar' ) } «${ profile.title }»` } { ...attributes } { ...listeners }>
 					<GripVertical className="imm:size-4" aria-hidden />
 				</button>
-				<Switch checked={ profile.enabled } onCheckedChange={ ( v ) => update( ( p ) => ( { ...p, enabled: v } ) ) } aria-label={ __( 'Activar el perfil' ) } />
+				<Switch checked={ profile.enabled } onCheckedChange={ ( v ) => update( ( p ) => ( { ...p, enabled: v } ) ) } aria-label={ `${ __( 'Activar el perfil' ) } «${ profile.title }»` } />
 				<input
 					value={ profile.title }
 					onChange={ ( e ) => update( ( p ) => ( { ...p, title: e.target.value } ) ) }
@@ -262,7 +259,7 @@ function ProfileCard( { profile, env, isGeneral, order, canDelete, onDelete }: {
 					<ArrowRight aria-hidden />
 				</Button>
 				{ canDelete && (
-					<Button size="icon" variant="ghost" onClick={ onDelete } aria-label={ __( 'Eliminar perfil' ) } className="imm:text-zinc-400 imm:hover:bg-red-50 imm:hover:text-red-600">
+					<Button size="icon" variant="ghost" onClick={ onDelete } aria-label={ `${ __( 'Eliminar perfil' ) } «${ profile.title }»` } className="imm:text-zinc-500 imm:hover:bg-red-50 imm:hover:text-red-600">
 						<Trash2 aria-hidden />
 					</Button>
 				) }
@@ -270,7 +267,7 @@ function ProfileCard( { profile, env, isGeneral, order, canDelete, onDelete }: {
 
 			<div className="imm:border-t imm:border-zinc-100 imm:px-4 imm:py-3">
 				<button type="button" onClick={ () => setOpen( ! open ) } aria-expanded={ open } className="imm:flex imm:w-full imm:items-center imm:gap-2 imm:text-left imm:text-[13px] imm:text-zinc-600">
-					<Filter className="imm:size-3.5 imm:text-zinc-400" aria-hidden />
+					<Filter className="imm:size-3.5 imm:text-zinc-500" aria-hidden />
 					<span className="imm:min-w-0 imm:flex-1 imm:truncate">
 						{ hasRules
 							? __( 'Se muestra cuando' ) + ' ' + rules.conditions.map( ( c ) => describe( c, env ) ).join( rules.match === 'all' ? ' ' + __( 'y' ) + ' ' : ' ' + __( 'o' ) + ' ' )
@@ -301,7 +298,7 @@ function RuleBuilder( { rules, env, onChange }: { rules: ProfileRules; env: Env 
 			<ul className="imm:flex imm:flex-col imm:gap-2">
 				{ rules.conditions.map( ( c, i ) => (
 					<li key={ i } className="imm:flex imm:flex-wrap imm:items-start imm:gap-2 imm:rounded-lg imm:border imm:border-zinc-200 imm:bg-zinc-50 imm:p-2.5">
-						{ i > 0 && <span className="imm:mt-2 imm:w-full imm:text-[11px] imm:font-medium imm:tracking-wide imm:text-zinc-400 imm:uppercase imm:sm:w-auto">{ rules.match === 'all' ? __( 'y' ) : __( 'o' ) }</span> }
+						{ i > 0 && <span className="imm:mt-2 imm:w-full imm:text-[11px] imm:font-medium imm:tracking-wide imm:text-zinc-500 imm:uppercase imm:sm:w-auto">{ rules.match === 'all' ? __( 'y' ) : __( 'o' ) }</span> }
 						<Segmented size="sm" value={ c.not ? 'not' : 'is' } onChange={ ( v ) => setCondition( i, { not: v === 'not' } ) } options={ [ { value: 'is', label: __( 'es' ) }, { value: 'not', label: __( 'no es' ) } ] } />
 						<Select value={ c.type } onChange={ ( e ) => setCondition( i, defaultCondition( e.target.value as RuleType, env ) ) } className="imm:h-8 imm:w-48 imm:text-[13px]" aria-label={ __( 'Tipo de condición' ) }>
 							{ types.map( ( t ) => (
@@ -339,7 +336,7 @@ function ConditionValue( { condition: c, env, onChange }: { condition: RuleCondi
 			{ c.ids.map( ( id ) => (
 				<span key={ id } className="imm:inline-flex imm:items-center imm:gap-1 imm:rounded-full imm:border imm:border-zinc-200 imm:bg-white imm:py-0.5 imm:pr-1 imm:pl-2.5 imm:text-xs imm:text-zinc-700">
 					{ labelCache.get( `${ prefix }:${ id }` ) ?? `#${ id }` }
-					<button type="button" aria-label={ __( 'Quitar' ) } onClick={ () => onChange( { ids: c.ids.filter( ( x ) => x !== id ) } ) } className="imm:rounded-full imm:p-0.5 imm:text-zinc-400 imm:hover:bg-zinc-100 imm:hover:text-zinc-700">
+					<button type="button" aria-label={ __( 'Quitar' ) } onClick={ () => onChange( { ids: c.ids.filter( ( x ) => x !== id ) } ) } className="imm:rounded-full imm:p-0.5 imm:text-zinc-500 imm:hover:bg-zinc-100 imm:hover:text-zinc-700">
 						<X className="imm:size-3" aria-hidden />
 					</button>
 				</span>

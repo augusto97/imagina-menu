@@ -4,13 +4,15 @@ import { ColorField } from '@/components/ColorField';
 import { IconPicker } from '@/components/IconPicker';
 import { IconView } from '@/components/IconView';
 import { MediaField } from '@/components/MediaField';
-import { MockPage, PageHeader, Range, Row, Section, Segmented, ToggleRow } from '@/components/common';
+import { Gallery, MockPage, PageHeader, Range, Row, Section, Segmented, StartWith, ToggleRow } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { Notice } from '@/components/ui/feedback';
 import { __ } from '@/lib/i18n';
+import { useRouter } from '@/lib/router';
 import { newId, setProfile, useActiveProfile, useStore } from '@/lib/store';
+import { toast } from '@/lib/toast';
 import type { AppBarAction, AppBarActionType, AppBarField, AppBarLayout, AppBarShape, Env, Profile } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { ObjectSearch } from './builder/ObjectSearch';
@@ -31,6 +33,16 @@ export function AppBarScreen() {
 	const set = ( key: keyof typeof a, value: unknown ) => setProfile( [ 'app_bar', key ], value );
 	const inline = a.search && a.layout === 'inline';
 
+	/** Al encenderla por primera vez en un tema conocido, oculta la cabecera del tema: si no, se ven dos. */
+	const enable = () => {
+		set( 'enabled', true );
+		if ( a.hide_header || ! env?.theme.header_known || env.can_edit_css === false ) {
+			return;
+		}
+		set( 'hide_header', ( env.theme.header ?? [] ).join( ', ' ) );
+		toast( `${ __( 'La cabecera de' ) } ${ env.theme.name } ${ __( 'se oculta en celulares para no tener dos. Se cambia en «Cabecera del tema».' ) }`, 'green', { label: __( 'Ver' ), run: () => useRouter.getState().go( 'barra-superior', 'cabecera' ) } );
+	};
+
 	return (
 		<>
 			<PageHeader
@@ -39,8 +51,23 @@ export function AppBarScreen() {
 			/>
 			<div className="imm:flex imm:flex-col imm:gap-5">
 				<Section title={ __( 'Barra superior móvil' ) }>
-					<ToggleRow label={ __( 'Activar' ) } hint={ __( 'Se ve en el primer pintado, con su alto reservado (no mueve la página). Solo en celulares y tablets.' ) } checked={ a.enabled } onChange={ ( v ) => set( 'enabled', v ) } />
+					<ToggleRow label={ __( 'Activar' ) } hint={ __( 'Se ve en el primer pintado, con su alto reservado (no mueve la página). Solo en celulares y tablets.' ) } checked={ a.enabled } onChange={ ( v ) => ( v ? enable() : set( 'enabled', false ) ) } />
 				</Section>
+				{ ! a.enabled && (
+					<StartWith>
+						<Gallery
+							items={ TEMPLATES }
+							isOn={ () => false }
+							onPick={ ( tpl ) => {
+								for ( const [ key, value ] of Object.entries( tpl.d ) ) {
+									set( key as keyof typeof a, value );
+								}
+								enable();
+							} }
+							art={ ( tpl ) => <BarMock profile={ profile } design={ tpl.d } /> }
+						/>
+					</StartWith>
+				) }
 				{ a.enabled && (
 					<>
 						<DesignSection profile={ profile } />
@@ -48,7 +75,7 @@ export function AppBarScreen() {
 							<ToggleRow label={ __( 'Buscador siempre visible' ) } hint={ __( 'Un campo que abre el buscador a pantalla completa (con Imagina Search, si está activo): debajo de la barra o en la misma fila, según el diseño.' ) } checked={ a.search } onChange={ ( v ) => set( 'search', v ) } />
 						</Section>
 						<Actions profile={ profile } env={ env } />
-						<Section title={ __( 'Logo' ) } description={ __( 'Su tamaño es fijo: aunque el tema o un plugin de imágenes intente agrandarlo, no se sale de la barra.' ) }>
+						<Section fold="closed" summary={ a.logo ? `${ __( 'A la vista' ) } · ${ a.logo_height } px` : __( 'Apagado: se muestra el nombre del sitio.' ) } title={ __( 'Logo' ) } description={ __( 'Su tamaño es fijo: aunque el tema o un plugin de imágenes intente agrandarlo, no se sale de la barra.' ) }>
 							<ToggleRow
 								label={ __( 'Mostrar logo' ) }
 								hint={ ! a.logo ? __( 'Apagado: se muestra el nombre del sitio.' ) : env?.has_logo || a.logo_image.url ? undefined : __( 'Tu tema no tiene logo configurado: elige una imagen abajo o se muestra el nombre del sitio.' ) }
@@ -80,7 +107,7 @@ export function AppBarScreen() {
 							) }
 						</Section>
 						<Colors profile={ profile } />
-						<Section title={ __( 'Al bajar por la página' ) }>
+						<Section fold="closed" summary={ a.hide_on_scroll === 'none' ? __( 'La barra queda fija.' ) : a.hide_on_scroll === 'all' || inline ? __( 'Se oculta toda la barra y reaparece al subir.' ) : __( 'Queda solo el buscador.' ) } title={ __( 'Al bajar por la página' ) }>
 							<Row
 								label={ __( 'Ocultar' ) }
 								hint={ a.hide_on_scroll === 'top' && a.search && ! inline ? __( 'Al bajar queda solo el buscador, con un margen arriba; al subir vuelve la barra completa.' ) : inline ? __( 'En una fila no hay fila de arriba que esconder: se oculta toda la barra.' ) : undefined }
@@ -96,7 +123,7 @@ export function AppBarScreen() {
 								/>
 							</Row>
 						</Section>
-						<Section title={ __( 'Cabecera del tema' ) } description={ __( 'Para no tener dos cabeceras, la del tema se oculta en celulares y esta barra la reemplaza. En escritorio la del tema sigue igual.' ) }>
+						<Section id="cabecera" fold={ a.hide_header ? 'closed' : 'open' } summary={ a.hide_header ? `${ __( 'Oculta en celulares:' ) } ${ a.hide_header }` : undefined } title={ __( 'Cabecera del tema' ) } description={ __( 'Para no tener dos cabeceras, la del tema se oculta en celulares y esta barra la reemplaza. En escritorio la del tema sigue igual.' ) }>
 							<Row label={ __( 'Selector de la cabecera del tema' ) } hint={ __( 'Se oculta solo en celulares y solo mientras esta barra esté activa. Si la apagas, vuelve la del tema.' ) } stacked>
 								<Input value={ a.hide_header } disabled={ env?.can_edit_css === false } onChange={ ( e ) => set( 'hide_header', e.target.value ) } placeholder=".site-header" className="imm:font-mono imm:text-xs" />
 								{ env?.can_edit_css !== false && <Suggestions values={ env?.theme.header ?? [] } theme={ env?.theme.name ?? '' } onPick={ ( v ) => set( 'hide_header', v ) } /> }
@@ -152,7 +179,7 @@ function Colors( { profile }: { profile: Profile } ) {
 		{ label: __( 'Como el panel' ) },
 		{ label: __( 'Clara' ), colors: { bg: '#ffffff', bg2: '', fg: '#18181b', search_bg: '#f1f3f5', search_fg: '#52525b', badge_bg: tk( 'badge_bg', '#e11d48' ), badge_fg: tk( 'badge_fg', '#ffffff' ), cta_bg: '#18181b', cta_fg: '#ffffff' } },
 		{ label: __( 'Oscura' ), colors: { bg: '#111827', bg2: '', fg: '#ffffff', search_bg: '#ffffff', search_fg: '#52525b', badge_bg: tk( 'badge_bg', '#e11d48' ), badge_fg: tk( 'badge_fg', '#ffffff' ), cta_bg: '#ffffff', cta_fg: '#111827' } },
-		{ label: __( 'Con el acento' ), colors: { bg: tk( 'accent', '#f97316' ), bg2: '', fg: tk( 'accent_fg', '#ffffff' ), search_bg: '#ffffff', search_fg: '#52525b', badge_bg: '#111827', badge_fg: '#ffffff', cta_bg: tk( 'accent_fg', '#ffffff' ), cta_fg: tk( 'accent', '#f97316' ) } },
+		{ label: __( 'Con el acento' ), colors: { bg: tk( 'accent', '#f97316' ), bg2: '', fg: tk( 'accent_fg', '#18181b' ), search_bg: '#ffffff', search_fg: '#52525b', badge_bg: '#111827', badge_fg: '#ffffff', cta_bg: tk( 'accent_fg', '#18181b' ), cta_fg: tk( 'accent', '#f97316' ) } },
 		{ label: __( 'Degradado' ), colors: { bg: tk( 'head_bg', '#0f172a' ), bg2: tk( 'accent', '#f97316' ), fg: '#ffffff', search_bg: '#ffffff', search_fg: '#52525b', badge_bg: tk( 'badge_bg', '#e11d48' ), badge_fg: tk( 'badge_fg', '#ffffff' ), cta_bg: '#ffffff', cta_fg: tk( 'head_bg', '#0f172a' ) } },
 	];
 	const applyPalette = ( colors?: Colors ) => {
@@ -162,7 +189,7 @@ function Colors( { profile }: { profile: Profile } ) {
 		setProfile( [ 'app_bar', 'custom_colors' ], !! colors );
 	};
 	return (
-		<Section title={ __( 'Colores' ) } description={ __( 'Por defecto la barra usa los colores de la cabecera del panel (Diseño). Con colores propios puede tener los de la cabecera de tu sitio.' ) }>
+		<Section fold="closed" summary={ a.custom_colors ? __( 'Colores propios.' ) : __( 'Los de la cabecera del panel.' ) } title={ __( 'Colores' ) } description={ __( 'Por defecto la barra usa los colores de la cabecera del panel (Diseño). Con colores propios puede tener los de la cabecera de tu sitio.' ) }>
 			<div className="imm:flex imm:flex-wrap imm:items-center imm:gap-1.5 imm:px-5 imm:py-3">
 				<span className="imm:mr-1 imm:text-xs imm:text-zinc-500">{ __( 'Paletas:' ) }</span>
 				{ palettes.map( ( p ) => (
@@ -206,11 +233,11 @@ function Colors( { profile }: { profile: Profile } ) {
 					) }
 					<div className="imm:flex imm:flex-col imm:gap-2 imm:rounded-lg imm:border imm:border-zinc-200 imm:p-3">
 						<p className="imm:text-xs imm:font-medium imm:text-zinc-700">{ __( 'Contraste (WCAG AA pide 4,5:1)' ) }</p>
-						<ContrastRow label={ __( 'Iconos sobre el fondo' ) } fg={ c.fg } bg={ c.bg } />
-						{ '' !== c.bg2 && <ContrastRow label={ __( 'Iconos sobre el segundo color' ) } fg={ c.fg } bg={ c.bg2 } /> }
-						{ a.search && <ContrastRow label={ __( 'Texto del buscador' ) } fg={ c.search_fg } bg={ c.search_bg } /> }
-						{ hasCounter && <ContrastRow label={ __( 'Contador' ) } fg={ c.badge_fg } bg={ c.badge_bg } /> }
-						{ hasButton && <ContrastRow label={ __( 'Texto del botón' ) } fg={ c.cta_fg } bg={ c.cta_bg } /> }
+						<ContrastRow label={ __( 'Iconos sobre el fondo' ) } fg={ c.fg } bg={ c.bg } onFix={ ( v ) => set( 'fg', v ) } />
+						{ '' !== c.bg2 && <ContrastRow label={ __( 'Iconos sobre el segundo color' ) } fg={ c.fg } bg={ c.bg2 } onFix={ ( v ) => set( 'fg', v ) } /> }
+						{ a.search && <ContrastRow label={ __( 'Texto del buscador' ) } fg={ c.search_fg } bg={ c.search_bg } onFix={ ( v ) => set( 'search_fg', v ) } /> }
+						{ hasCounter && <ContrastRow label={ __( 'Contador' ) } fg={ c.badge_fg } bg={ c.badge_bg } onFix={ ( v ) => set( 'badge_fg', v ) } /> }
+						{ hasButton && <ContrastRow label={ __( 'Texto del botón' ) } fg={ c.cta_fg } bg={ c.cta_bg } onFix={ ( v ) => set( 'cta_fg', v ) } /> }
 					</div>
 				</div>
 			) }
@@ -490,27 +517,13 @@ function DesignSection( { profile }: { profile: Profile } ) {
 	const list = a.search ? TEMPLATES : TEMPLATES.filter( ( x ) => x.d.layout === 'stacked' );
 	return (
 		<Section title={ __( 'Diseño' ) } description={ __( 'Elige una plantilla y ajusta los detalles abajo. Se ven con tus colores y tus botones; los colores se cambian en «Colores».' ) }>
-			<div className="imm:grid imm:grid-cols-[repeat(auto-fill,minmax(176px,1fr))] imm:gap-3 imm:px-5 imm:py-4">
-				{ list.map( ( tpl ) => {
-					// Sin buscador, la distribución y el campo no se ven: cuentan la forma y el vidrio.
-					const on = a.search ? same( current, tpl.d ) : current.shape === tpl.d.shape && current.glass === tpl.d.glass;
-					return (
-						<button
-							key={ tpl.id }
-							type="button"
-							aria-pressed={ on }
-							onClick={ () => apply( tpl.d ) }
-							className={ cn( 'imm:flex imm:flex-col imm:gap-2 imm:rounded-xl imm:border imm:p-2 imm:text-left imm:transition', on ? 'imm:border-zinc-900 imm:ring-2 imm:ring-zinc-900/10' : 'imm:border-zinc-200 imm:hover:border-zinc-300' ) }
-						>
-							<BarMock profile={ profile } design={ tpl.d } />
-							<span className="imm:px-1">
-								<span className="imm:block imm:text-[13px] imm:font-medium imm:text-zinc-800">{ tpl.name }</span>
-								<span className="imm:block imm:text-[11px] imm:leading-snug imm:text-zinc-500">{ tpl.hint }</span>
-							</span>
-						</button>
-					);
-				} ) }
-			</div>
+			<Gallery
+				items={ list }
+				// Sin buscador, la distribución y el campo no se ven: cuentan la forma y el vidrio.
+				isOn={ ( tpl ) => a.search ? same( current, tpl.d ) : current.shape === tpl.d.shape && current.glass === tpl.d.glass }
+				onPick={ ( tpl ) => apply( tpl.d ) }
+				art={ ( tpl ) => <BarMock profile={ profile } design={ tpl.d } /> }
+			/>
 			{ a.search && (
 				<Row label={ __( 'Distribución' ) }>
 					<Segmented value={ a.layout } onChange={ ( v ) => set( 'layout', v ) } options={ [ { value: 'stacked', label: __( 'Buscador debajo' ) }, { value: 'inline', label: __( 'Todo en una fila' ) } ] } />

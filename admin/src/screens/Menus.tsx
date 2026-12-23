@@ -42,8 +42,8 @@ export function Menus() {
 
 	const create = () =>
 		run( 'create', async () => {
-			const { menu } = await api<{ menu: Menu }>( 'menus', 'POST', { title, from, wp_menu_id: wpMenu } );
-			useStore.getState().addMenu( menu );
+			const { menu, rev } = await api<{ menu: Menu; rev: string }>( 'menus', 'POST', { title, from, wp_menu_id: wpMenu } );
+			useStore.getState().addMenu( menu, rev );
 			setTitle( '' );
 			go( 'constructor' );
 		} );
@@ -66,9 +66,9 @@ export function Menus() {
 						] }
 					/>
 					<div className="imm:flex imm:flex-wrap imm:gap-2">
-						<Input value={ title } onChange={ ( e ) => setTitle( e.target.value ) } placeholder={ __( 'Nombre (ej.: Menú tienda)' ) } className="imm:w-64" />
+						<Input value={ title } onChange={ ( e ) => setTitle( e.target.value ) } aria-label={ __( 'Nombre del menú nuevo' ) } placeholder={ __( 'Nombre (ej.: Menú tienda)' ) } className="imm:w-64" />
 						{ from === 'wp_menu' && (
-							<Select value={ wpMenu } onChange={ ( e ) => setWpMenu( Number( e.target.value ) ) } className="imm:w-56">
+							<Select aria-label={ __( 'Menú de WordPress' ) } value={ wpMenu } onChange={ ( e ) => setWpMenu( Number( e.target.value ) ) } className="imm:w-56">
 								{ env?.wp_menus.map( ( m ) => (
 									<option key={ m.id } value={ m.id }>
 										{ m.name } ({ m.count })
@@ -88,12 +88,19 @@ export function Menus() {
 			{ ! menus.length && <Empty icon={ <ListTree /> } title={ __( 'Aún no hay menús' ) } /> }
 			<ul className="imm:grid imm:gap-3 imm:sm:grid-cols-2">
 				{ menus.map( ( menu ) => {
-					const used = profiles.filter( ( p ) => p.drawer.menu_id === menu.id );
+					const used = profiles.filter( ( p ) => p.drawer.menu_id === menu.id || Object.values( p.drawer.menu_by_lang ).map( Number ).includes( menu.id ) );
 					return (
 						<li key={ menu.id } className="imm:flex imm:flex-col imm:gap-3 imm:rounded-xl imm:border imm:border-zinc-200 imm:bg-white imm:p-4 imm:shadow-xs">
 							<div className="imm:flex imm:items-start imm:justify-between imm:gap-2">
-								<div className="imm:min-w-0">
-									<p className="imm:truncate imm:text-sm imm:font-semibold imm:text-zinc-900">{ menu.title }</p>
+								<div className="imm:min-w-0 imm:flex-1">
+									<input
+										value={ menu.title }
+										maxLength={ 80 }
+										aria-label={ __( 'Nombre del menú' ) }
+										title={ __( 'Toca para cambiar el nombre' ) }
+										onChange={ ( e ) => useStore.getState().updateMenu( menu.id, ( m ) => ( { ...m, title: e.target.value } ) ) }
+										className="imm:-ml-2 imm:w-full imm:truncate imm:rounded-md imm:border imm:border-transparent imm:bg-transparent imm:px-2 imm:py-0.5 imm:text-sm imm:font-semibold imm:text-zinc-900 imm:hover:border-zinc-300 imm:focus:border-zinc-400 imm:focus:bg-white imm:focus:outline-none"
+									/>
 									<p className="imm:text-xs imm:text-zinc-500">
 										{ countItems( menu.items ) } { __( 'ítems en total' ) }
 									</p>
@@ -126,17 +133,18 @@ export function Menus() {
 									size="icon"
 									variant="ghost"
 									title={ __( 'Duplicar' ) }
+									aria-label={ `${ __( 'Duplicar' ) } «${ menu.title }»` }
 									disabled={ busy === 'dup' + menu.id }
 									onClick={ () =>
 										run( 'dup' + menu.id, async () => {
-											const { menu: copy } = await api<{ menu: Menu }>( `menus/${ menu.id }/duplicate`, 'POST' );
-											useStore.getState().addMenu( copy );
+											const { menu: copy, rev } = await api<{ menu: Menu; rev: string }>( `menus/${ menu.id }/duplicate`, 'POST' );
+											useStore.getState().addMenu( copy, rev );
 										} )
 									}
 								>
 									<Copy aria-hidden />
 								</Button>
-								<Button size="icon" variant="ghost" title={ __( 'Eliminar' ) } className="imm:hover:bg-red-50 imm:hover:text-red-600" onClick={ () => setRemove( menu ) }>
+								<Button size="icon" variant="ghost" title={ __( 'Eliminar' ) } aria-label={ `${ __( 'Eliminar' ) } «${ menu.title }»` } className="imm:hover:bg-red-50 imm:hover:text-red-600" onClick={ () => setRemove( menu ) }>
 									<Trash2 aria-hidden />
 								</Button>
 							</div>

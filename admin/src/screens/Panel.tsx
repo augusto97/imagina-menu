@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowRight, CheckCircle2, Circle, ExternalLink, Gauge, KeyRound, Puzzle } from 'lucide-react';
+import { AlertTriangle, ArrowRight, CheckCircle2, Circle, ExternalLink, Gauge, KeyRound, Puzzle, RefreshCw } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { PageHeader, StatusDot } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
@@ -7,30 +7,30 @@ import { Notice } from '@/components/ui/feedback';
 import { config } from '@/lib/config';
 import { __ } from '@/lib/i18n';
 import { type Route, useRouter } from '@/lib/router';
-import { useActiveProfile, useStore } from '@/lib/store';
+import { isUnpublished, useActiveProfile, useStore } from '@/lib/store';
+import type { CompileState, Health } from '@/lib/types';
 import { cn, formatBytes, formatDate } from '@/lib/utils';
 import { countItems } from './builder/tree';
 
 /** Presupuesto (docs/03): CSS crítico inline ≤ 1,7 KB gzip (≈ 5,5 KB sin comprimir con los tokens); CSS completo ≤ ~20 KB sin comprimir (≈ 6 KB gzip). */
-const BUDGET = { critical: 5632, css: 20480 };
 
 export function Panel() {
 	const compile = useStore( ( s ) => s.compile );
 	const env = useStore( ( s ) => s.env );
-	const drafts = useStore( ( s ) => s.serverDrafts );
-	const pending = useStore( ( s ) => Object.keys( s.pending ).length );
+	const unpublished = useStore( isUnpublished );
+	const health = useStore( ( s ) => s.health );
 	const menus = useStore( ( s ) => s.menus );
 	const profile = useActiveProfile();
 	const go = useRouter( ( s ) => s.go );
 	const menu = menus.find( ( m ) => m.id === profile?.drawer.menu_id );
 	const sizes = compile.sizes;
 
-	const steps: { done: boolean; label: string; route: Route }[] = [
+	const steps: { done: boolean; label: string; route: Route; param?: string }[] = [
 		{ done: !! menu && menu.items.length > 0, label: __( 'Arma el menú con tus categorías y páginas' ), route: 'constructor' },
-		{ done: profile?.trigger.mode !== 'floating' || !! profile?.hide_theme_selector, label: __( 'Decide cómo se abre (botón del tema o flotante)' ), route: 'panel-lateral' },
+		{ done: profile?.trigger.mode !== 'floating' || !! profile?.hide_theme_selector, label: __( 'Decide cómo se abre (botón del tema o flotante)' ), route: 'panel-lateral', param: 'abrir' },
 		{ done: !! profile?.bottom_bar.enabled, label: __( 'Activa la barra inferior tipo app' ), route: 'barra' },
-		{ done: profile?.design.preset !== 'marketplace' || profile?.design.tokens.accent !== '#f97316', label: __( 'Ajusta el diseño a tu marca' ), route: 'diseno' },
-		{ done: drafts === 0 && pending === 0 && !! compile.ok, label: __( 'Publica los cambios' ), route: 'panel' },
+		{ done: profile?.design.preset !== 'marketplace' || ! [ '#f97316', '#c2410c' ].includes( String( profile?.design.tokens.accent ) ), label: __( 'Ajusta el diseño a tu marca' ), route: 'diseno' },
+		{ done: ! unpublished && !! compile.ok, label: __( 'Publica los cambios' ), route: 'panel' },
 	];
 
 	return (
@@ -48,31 +48,26 @@ export function Panel() {
 				}
 			/>
 			<div className="imm:flex imm:flex-col imm:gap-5">
-				{ compile.error && <Notice level="error">{ compile.error }</Notice> }
+				<HealthNotice />
+				{ compile.error && ! health && <Notice level="error">{ compile.error }</Notice> }
 				{ ! env?.writable && <Notice level="warning">{ __( 'wp-content no es escribible: el menú no puede guardar su configuración compilada.' ) }</Notice> }
 				{ compile.warnings?.map( ( w ) => (
 					<Notice key={ w } level="warning">
-						{ w }
+						<Linked text={ w } />
 					</Notice>
 				) ) }
 
 				<div className="imm:grid imm:gap-4 imm:md:grid-cols-2">
-					<Card title={ __( 'Estado' ) } icon={ <StatusDot tone={ compile.error ? 'red' : drafts || pending ? 'amber' : 'green' } /> }>
+					<Card title={ __( 'Estado' ) } icon={ <StatusDot tone={ compile.error || health ? 'red' : unpublished ? 'amber' : 'green' } /> }>
 						<dl className="imm:flex imm:flex-col imm:gap-2 imm:text-[13px]">
 							<Line label={ __( 'Última publicación' ) }>{ compile.time ? formatDate( compile.time, config.locale ) : '—' }</Line>
 							<Line label={ __( 'Perfil en el sitio' ) }>{ profile?.title ?? '—' }</Line>
 							<Line label={ __( 'Ítems del menú' ) }>{ sizes?.items ?? ( menu ? countItems( menu.items ) : 0 ) }</Line>
-							<Line label={ __( 'Cambios sin publicar' ) }>{ drafts || pending ? <Badge tone="amber">{ __( 'Sí' ) }</Badge> : <Badge tone="green">{ __( 'No' ) }</Badge> }</Line>
+							<Line label={ __( 'Cambios sin publicar' ) }>{ unpublished ? <Badge tone="amber">{ __( 'Sí' ) }</Badge> : <Badge tone="green">{ __( 'No' ) }</Badge> }</Line>
 						</dl>
 					</Card>
 					<Card title={ __( 'Peso en cada página' ) } icon={ <Gauge className="imm:size-4 imm:text-zinc-500" aria-hidden /> }>
-						<div className="imm:flex imm:flex-col imm:gap-3">
-							<Meter label={ __( 'CSS crítico (inline)' ) } value={ sizes?.critical ?? 0 } max={ BUDGET.critical } />
-							<Meter label={ __( 'CSS del panel (archivo, no bloquea)' ) } value={ sizes?.css ?? 0 } max={ BUDGET.css } />
-							<p className="imm:text-xs imm:text-zinc-500">
-								{ __( 'HTML del menú:' ) } { formatBytes( sizes?.html ?? 0, config.locale ) } · { __( 'JS: ~4 KB diferido, 0 jQuery, 0 consultas en el frontend.' ) }
-							</p>
-						</div>
+						<Weight sizes={ sizes } />
 					</Card>
 				</div>
 
@@ -80,7 +75,7 @@ export function Panel() {
 					<ul className="imm:flex imm:flex-col imm:divide-y imm:divide-zinc-100">
 						{ steps.map( ( s ) => (
 							<li key={ s.label }>
-								<button type="button" onClick={ () => go( s.route ) } className="imm:group imm:flex imm:w-full imm:items-center imm:gap-3 imm:py-2.5 imm:text-left">
+								<button type="button" onClick={ () => go( s.route, s.param ) } className="imm:group imm:flex imm:w-full imm:items-center imm:gap-3 imm:py-2.5 imm:text-left">
 									{ s.done ? <CheckCircle2 className="imm:size-4 imm:text-emerald-600" aria-hidden /> : <Circle className="imm:size-4 imm:text-zinc-300" aria-hidden /> }
 									<span className={ cn( 'imm:flex-1 imm:text-[13px]', s.done ? 'imm:text-zinc-500 imm:line-through' : 'imm:font-medium imm:text-zinc-800' ) }>{ s.label }</span>
 									<ArrowRight className="imm:size-4 imm:text-zinc-300 imm:transition-transform imm:group-hover:translate-x-0.5 imm:group-hover:text-zinc-600" aria-hidden />
@@ -119,6 +114,58 @@ export function Panel() {
 				) }
 			</div>
 		</>
+	);
+}
+
+/** Los avisos del compilador nombran la pantalla donde se arreglan: ese texto es un enlace. */
+const PLACES: [ string, string ][] = [
+	[ __( 'Barra superior → Cabecera del tema' ), '#/barra-superior/cabecera' ],
+	[ __( 'botón del tema' ), '#/panel-lateral/abrir' ],
+	[ __( 'barra inferior' ), '#/barra' ],
+	[ __( 'su menú está vacío' ), '#/constructor' ],
+];
+
+function Linked( { text }: { text: string } ) {
+	const place = PLACES.find( ( [ words ] ) => text.includes( words ) );
+	if ( ! place ) {
+		return text;
+	}
+	const at = text.indexOf( place[ 0 ] );
+	return (
+		<>
+			{ text.slice( 0, at ) }
+			<a href={ place[ 1 ] } className="imm:font-medium imm:underline imm:underline-offset-2">
+				{ place[ 0 ] }
+			</a>
+			{ text.slice( at + place[ 0 ].length ) }
+		</>
+	);
+}
+
+const HEALTH: Record<Exclude<Health, ''>, string> = {
+	missing: __( 'Faltan los archivos del menú (pasa al restaurar solo la base de datos o si el hosting limpió wp-content). Se vuelven a generar solos en la próxima visita; también puedes hacerlo ahora.' ),
+	css: __( 'Falta la hoja de estilos del menú en uploads: el panel se ve sin diseño.' ),
+	home: __( 'El dominio del sitio cambió desde la última publicación. Los enlaces ya se corrigen al vuelo; recompila para dejarlo listo.' ),
+	version: __( 'El plugin se actualizó y el menú todavía es el de la versión anterior.' ),
+};
+
+/** Por qué el sitio no muestra lo publicado, y el botón para arreglarlo. */
+function HealthNotice() {
+	const health = useStore( ( s ) => s.health );
+	const busy = useStore( ( s ) => s.busy );
+	const error = useStore( ( s ) => s.compile.error );
+	if ( ! health ) {
+		return null;
+	}
+	return (
+		<Notice level="error">
+			<p>{ HEALTH[ health ] }</p>
+			{ error && <p className="imm:mt-1">{ error }</p> }
+			<Button size="sm" className="imm:mt-2.5" disabled={ !! busy } onClick={ () => void useStore.getState().recompile() }>
+				<RefreshCw className={ cn( busy === 'recompile' && 'imm:animate-spin' ) } aria-hidden />
+				{ busy === 'recompile' ? __( 'Recompilando…' ) : __( 'Recompilar el menú' ) }
+			</Button>
+		</Notice>
 	);
 }
 
@@ -164,21 +211,27 @@ function Line( { label, children }: { label: string; children: ReactNode } ) {
 	);
 }
 
-function Meter( { label, value, max }: { label: string; value: number; max: number } ) {
-	const ratio = ( value / max ) * 100;
-	const pct = Math.min( 100, ratio );
-	const tone = ratio > 100 ? 'imm:bg-red-500' : ratio > 80 ? 'imm:bg-amber-500' : 'imm:bg-emerald-500';
+/** Lo que suma el menú a cada página, comprimido (como viaja al celular), con una referencia que cualquiera entiende. */
+function Weight( { sizes }: { sizes: CompileState[ 'sizes' ] } ) {
+	const css = sizes?.css_gz ?? 0;
+	const html = sizes?.html_gz ?? 0;
+	const total = css + html + 4096;
+	const kb = ( n: number ) => ( n ? formatBytes( n, config.locale ) : '—' );
+	const heavy = html > 40 * 1024;
 	return (
-		<div>
-			<div className="imm:mb-1 imm:flex imm:justify-between imm:text-xs">
-				<span className="imm:text-zinc-600">{ label }</span>
-				<span className={ cn( 'imm:font-mono imm:tabular-nums', ratio > 100 ? 'imm:text-red-700' : 'imm:text-zinc-900' ) }>
-					{ formatBytes( value, config.locale ) } / { formatBytes( max, config.locale ) }
-				</span>
-			</div>
-			<div className="imm:h-1.5 imm:overflow-hidden imm:rounded-full imm:bg-zinc-100">
-				<div className={ cn( 'imm:h-full imm:rounded-full', tone ) } style={ { width: `${ Math.max( 2, pct ) }%` } } />
-			</div>
-		</div>
+		<>
+			<dl className="imm:flex imm:flex-col imm:gap-2 imm:text-[13px]">
+				<Line label={ __( 'Enlaces del menú' ) }>{ kb( html ) }</Line>
+				<Line label={ __( 'Estilos' ) }>{ kb( css ) }</Line>
+				<Line label={ __( 'Código' ) }>~4 KB</Line>
+			</dl>
+			{ css > 0 && html > 0 && (
+				<p className="imm:mt-3 imm:border-t imm:border-zinc-100 imm:pt-3 imm:text-xs imm:text-zinc-500">
+					{ heavy
+						? __( 'El menú tiene muchísimos enlaces y hace más pesada cada página. En las fuentes automáticas baja los niveles o el máximo de ítems.' )
+						: `${ __( 'En total' ) } ${ kb( total ) }: ${ __( 'menos que una sola foto de producto. No bloquea la carga de la página.' ) }` }
+				</p>
+			) }
+		</>
 	);
 }

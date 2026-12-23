@@ -1,14 +1,13 @@
 import { Plus, X } from 'lucide-react';
 import { useState } from 'react';
 import { IconView } from '@/components/IconView';
-import { MockPage, PageHeader, Row, Section, Segmented, ToggleRow } from '@/components/common';
+import { Gallery, MockPage, PageHeader, Row, Section, Segmented, ToggleRow } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/feedback';
 import { Input } from '@/components/ui/input';
 import { __ } from '@/lib/i18n';
 import { setProfile, useActiveProfile, useStore } from '@/lib/store';
 import type { Profile } from '@/lib/types';
-import { cn } from '@/lib/utils';
 
 export function SearchScreen() {
 	const profile = useActiveProfile();
@@ -84,9 +83,9 @@ export function SearchScreen() {
 						</div>
 						<div className="imm:flex imm:flex-wrap imm:gap-2">
 							{ s.popular.map( ( p ) => (
-								<span key={ p } className="imm:inline-flex imm:items-center imm:gap-1 imm:rounded-full imm:border imm:border-zinc-200 imm:bg-zinc-50 imm:py-1 imm:pr-1 imm:pl-3 imm:text-[13px]">
+								<span key={ p } className="imm:inline-flex imm:items-center imm:gap-1 imm:rounded-full imm:border imm:border-zinc-200 imm:bg-zinc-50 imm:py-0.5 imm:pr-1 imm:pl-3 imm:text-[13px] imm:leading-6">
 									{ p }
-									<button type="button" aria-label={ __( 'Quitar' ) } onClick={ () => setProfile( [ 'search', 'popular' ], s.popular.filter( ( x ) => x !== p ) ) } className="imm:rounded-full imm:p-0.5 imm:text-zinc-400 imm:hover:bg-zinc-200 imm:hover:text-zinc-700">
+									<button type="button" aria-label={ `${ __( 'Quitar' ) } «${ p }»` } onClick={ () => setProfile( [ 'search', 'popular' ], s.popular.filter( ( x ) => x !== p ) ) } className="imm:flex imm:size-6 imm:items-center imm:justify-center imm:rounded-full imm:text-zinc-500 imm:hover:bg-zinc-200 imm:hover:text-zinc-700">
 										<X className="imm:size-3.5" aria-hidden />
 									</button>
 								</span>
@@ -125,26 +124,12 @@ function SearchDesign( { profile }: { profile: Profile } ) {
 	const wss = !! env?.imagina_search && s.provider === 'auto';
 	return (
 		<Section title={ __( 'Diseño' ) } description={ __( 'Cómo se ve la pantalla del buscador. Se ve con tus colores.' ) }>
-			<div className="imm:grid imm:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] imm:gap-3 imm:px-5 imm:py-4">
-				{ SEARCH_TEMPLATES.map( ( tpl ) => {
-					const on = s.header === tpl.d.header && s.field === tpl.d.field && s.list === tpl.d.list && s.layout === tpl.d.layout;
-					return (
-						<button
-							key={ tpl.id }
-							type="button"
-							aria-pressed={ on }
-							onClick={ () => apply( tpl.d ) }
-							className={ cn( 'imm:flex imm:flex-col imm:gap-2 imm:rounded-xl imm:border imm:p-2 imm:text-left imm:transition', on ? 'imm:border-zinc-900 imm:ring-2 imm:ring-zinc-900/10' : 'imm:border-zinc-200 imm:hover:border-zinc-300' ) }
-						>
-							<SearchMock profile={ profile } look={ tpl.d } />
-							<span className="imm:px-1">
-								<span className="imm:block imm:text-[13px] imm:font-medium imm:text-zinc-800">{ tpl.name }</span>
-								<span className="imm:block imm:text-[11px] imm:leading-snug imm:text-zinc-500">{ tpl.hint }</span>
-							</span>
-						</button>
-					);
-				} ) }
-			</div>
+			<Gallery
+				items={ SEARCH_TEMPLATES }
+				isOn={ ( tpl ) => s.header === tpl.d.header && s.field === tpl.d.field && s.list === tpl.d.list && s.layout === tpl.d.layout }
+				onPick={ ( tpl ) => apply( tpl.d ) }
+				art={ ( tpl ) => <SearchMock profile={ profile } look={ tpl.d } /> }
+			/>
 			<Row label={ __( 'Cabecera' ) }>
 				<Segmented value={ s.header } onChange={ ( v ) => set( 'header', v ) } options={ [ { value: 'plain', label: __( 'Clara' ) }, { value: 'color', label: __( 'De color' ) } ] } />
 			</Row>
@@ -186,7 +171,7 @@ function SearchMock( { profile, look }: { profile: Profile; look: SearchLook } )
 				>
 					{ __( 'Buscar…' ) }
 				</span>
-				<span className="imm:flex imm:size-4 imm:shrink-0 imm:items-center imm:justify-center imm:rounded-full" style={ { background: c( 'accent', '#f97316' ), color: c( 'accent_fg', '#ffffff' ) } }>
+				<span className="imm:flex imm:size-4 imm:shrink-0 imm:items-center imm:justify-center imm:rounded-full" style={ { background: c( 'accent', '#f97316' ), color: c( 'accent_fg', '#18181b' ) } }>
 					<IconView name="search" className="imm:size-2" />
 				</span>
 			</span>

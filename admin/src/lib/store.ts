@@ -1,7 +1,9 @@
 import { create } from 'zustand';
-import { api } from './api';
-import type { Env, Menu, Preset, Profile, Settings, State, CompileState, MenuItem, BottomItem } from './types';
+import { api, ApiError, errorText } from './api';
+import { __ } from './i18n';
+import type { Env, Menu, Preset, Profile, Settings, State, CompileState, MenuItem, BottomItem, PublishResult, Health } from './types';
 import { fillStyle } from './style';
+import { toast } from './toast';
 
 interface Snapshot {
 	menus: Menu[];
@@ -43,6 +45,12 @@ function withSettingsDefaults( s: Settings ): Settings {
 	};
 }
 
+/** Otra persona (u otra pestaña) guardó el mismo documento: su versión, para que el usuario elija. */
+export interface Conflict {
+	doc: Menu | Profile;
+	rev: string;
+}
+
 /**
  * Copias de trabajo del admin. Cada cambio local marca su documento como pendiente; useAutosave
  * los guarda como borrador (PUT) con un retardo y recarga la vista previa. «Publicar» guarda lo
@@ -50,7 +58,10 @@ function withSettingsDefaults( s: Settings ): Settings {
  *
  * Las respuestas del servidor no reemplazan lo que el usuario está escribiendo (el servidor recorta
  * espacios y eso borraría el espacio que acabas de teclear): solo se hidrata al cargar, publicar o
- * descartar.
+ * descartar, y al publicar se respeta lo que se editó mientras tanto.
+ *
+ * Cada documento lleva la huella (rev) con la que se cargó. Si al guardar ya no coincide, el servidor
+ * responde 409 y aquí queda como conflicto: no se guarda ni se publica hasta que el usuario decida.
  */
 interface Store {
 	loaded: boolean;
@@ -62,18 +73,29 @@ interface Store {
 	env: Env | null;
 	compile: CompileState;
 	serverDrafts: number;
+	/** Cambios ya guardados sin borrador (ajustes, orden, un borrado) que el sitio aún no muestra. */
+	sitePending: boolean;
+	/** Por qué el sitio no muestra lo publicado ('' si todo está bien). */
+	health: Health;
+	busy: '' | 'publish' | 'discard' | 'recompile';
 	activeProfileId: number;
 	activeMenuId: number;
 	selectedItemId: string;
 	pending: Record<string, true>;
 	saving: boolean;
 	saveError: string;
+	/** El último error no se arregla reintentando solo (sesión, permisos, datos): espera al usuario. */
+	halted: boolean;
+	/** Intentos fallidos seguidos: cada uno espera más que el anterior. */
+	failures: number;
+	revs: Record<string, string>;
+	conflicts: Record<string, Conflict>;
 	previewNonce: number;
 	past: Snapshot[];
 	future: Snapshot[];
 	lastEdit: { key: string; at: number };
 
-	hydrate: ( state: State ) => void;
+	hydrate: ( state: State, since?: number ) => void;
 	setActiveProfile: ( id: number ) => void;
 	setActiveMenu: ( id: number ) => void;
 	selectItem: ( id: string ) => void;
@@ -84,13 +106,35 @@ interface Store {
 	redo: () => void;
 	updateMenu: ( id: number, fn: ( menu: Menu ) => Menu ) => void;
 	updateSettings: ( fn: ( settings: Settings ) => Settings ) => void;
-	addMenu: ( menu: Menu ) => void;
+	addMenu: ( menu: Menu, rev?: string ) => void;
 	removeMenu: ( id: number ) => void;
-	addProfile: ( profile: Profile ) => void;
+	addProfile: ( profile: Profile, rev?: string ) => void;
 	removeProfile: ( id: number ) => void;
-	flush: () => Promise<void>;
+	/** Una pasada de guardado (la usa el autoguardado). */
+	save: () => Promise<boolean>;
+	/** Guarda todo lo pendiente, incluido lo que se escriba mientras tanto. false si algo no se guardó. */
+	flush: () => Promise<boolean>;
+	retry: () => void;
+	/** Conflicto: quedarse con lo mío (se vuelve a guardar) o cargar lo que guardó la otra persona. */
+	resolve: ( key: string, mine: boolean ) => void;
+	publish: () => Promise<void>;
+	/** Vuelve a generar los archivos de lo publicado, sin tocar los borradores. */
+	recompile: () => Promise<void>;
+	discard: () => Promise<void>;
 	reloadPreview: () => void;
 }
+
+/** Lo que se está enviando ahora, cuándo se editó cada documento y la pasada de guardado en curso. */
+const sending = new Set<string>();
+const touched = new Map<string, number>();
+let clock = 0;
+let pass: Promise<boolean> | null = null;
+
+/** Texto estable de un documento (sin importar el orden de las claves) para comparar versiones. */
+const canon = ( value: unknown ): string =>
+	JSON.stringify( value, ( _, v: unknown ) => ( v && typeof v === 'object' && ! Array.isArray( v ) ? Object.fromEntries( Object.keys( v ).sort().map( ( k ) => [ k, ( v as Record<string, unknown> )[ k ] ] ) ) : v ) );
+
+const omit = <T,>( map: Record<string, T>, key: string ): Record<string, T> => Object.fromEntries( Object.entries( map ).filter( ( [ k ] ) => k !== key ) );
 
 export const useStore = create<Store>( ( set, get ) => ( {
 	loaded: false,
@@ -102,24 +146,60 @@ export const useStore = create<Store>( ( set, get ) => ( {
 	env: null,
 	compile: {},
 	serverDrafts: 0,
+	sitePending: false,
+	health: '',
+	busy: '',
 	activeProfileId: 0,
 	activeMenuId: 0,
 	selectedItemId: '',
 	pending: {},
 	saving: false,
 	saveError: '',
+	halted: false,
+	failures: 0,
+	revs: {},
+	conflicts: {},
 	previewNonce: 0,
 	past: [],
 	future: [],
 	lastEdit: { key: '', at: 0 },
 
-	hydrate: ( raw ) => {
+	hydrate: ( raw, since ) => {
 		const presets = raw.presets ?? {};
 		const state: State = { ...raw, settings: withSettingsDefaults( raw.settings ), profiles: raw.profiles.map( ( p ) => withProfileDefaults( p, presets ) ) };
 		if ( state.defaults?.profile ) {
 			state.defaults = { ...state.defaults, profile: withProfileDefaults( state.defaults.profile, presets ) };
 		}
 		const current = get();
+		// Al publicar se conserva lo que se editó después de guardar (`since`): eso no está en la respuesta.
+		const local = ( key: string ) => since !== undefined && ( key in current.pending || key in current.conflicts || sending.has( key ) || ( touched.get( key ) ?? 0 ) > since );
+		const swapped = new Map<unknown, unknown>();
+		const merge = <T extends Menu | Profile>( kind: string, next: T[], mine: T[] ): T[] =>
+			next.map( ( doc ) => {
+				const own = mine.find( ( x ) => x.id === doc.id );
+				if ( own && local( `${ kind }:${ doc.id }` ) ) {
+					return own;
+				}
+				if ( own ) {
+					swapped.set( own, doc );
+				}
+				return doc;
+			} );
+		state.menus = merge( 'menu', state.menus, current.menus );
+		state.profiles = merge( 'profile', state.profiles, current.profiles );
+		if ( current.settings && local( 'settings' ) ) {
+			state.settings = current.settings;
+		}
+		const swap = <T,>( doc: T ): T => ( swapped.get( doc ) as T | undefined ) ?? doc;
+		// Deshacer sigue funcionando después de publicar: el historial apunta a los documentos nuevos.
+		const history = ( list: Snapshot[] ): Snapshot[] => ( since === undefined ? [] : list.map( ( s ) => ( { menus: s.menus.map( swap ), profiles: s.profiles.map( swap ) } ) ) );
+		const revs: Record<string, string> = { ...( raw.revs ?? {} ) };
+		for ( const key of Object.keys( current.revs ) ) {
+			if ( key in revs && local( key ) ) {
+				revs[ key ] = current.revs[ key ]!;
+			}
+		}
+		const pending = since === undefined ? {} : current.pending;
 		const profileId = state.profiles.some( ( p ) => p.id === current.activeProfileId ) ? current.activeProfileId : state.profiles[ 0 ]?.id ?? 0;
 		const profile = state.profiles.find( ( p ) => p.id === profileId );
 		const menuId = state.menus.some( ( m ) => m.id === current.activeMenuId )
@@ -134,13 +214,18 @@ export const useStore = create<Store>( ( set, get ) => ( {
 			defaults: state.defaults,
 			env: state.env,
 			compile: state.compile,
-			serverDrafts: state.drafts,
+			serverDrafts: Math.max( state.drafts, since !== undefined && [ ...state.menus.map( ( m ) => `menu:${ m.id }` ), ...state.profiles.map( ( p ) => `profile:${ p.id }` ) ].some( local ) ? 1 : 0 ),
+			sitePending: !! state.pending,
+			health: state.health ?? '',
 			activeProfileId: profileId,
 			activeMenuId: menuId,
-			pending: {},
+			revs,
+			pending,
+			conflicts: since === undefined ? {} : current.conflicts,
+			...( Object.keys( pending ).length ? {} : { saveError: '', halted: false, failures: 0 } ),
 			previewNonce: current.previewNonce + 1,
-			past: [],
-			future: [],
+			past: history( current.past ),
+			future: history( current.future ),
 			lastEdit: { key: '', at: 0 },
 		} );
 	},
@@ -155,14 +240,14 @@ export const useStore = create<Store>( ( set, get ) => ( {
 		set( ( s ) => ( {
 			...record( s, `profile:${ id }` ),
 			profiles: s.profiles.map( ( p ) => ( p.id === id ? fn( p ) : p ) ),
-			pending: { ...s.pending, [ `profile:${ id }` ]: true },
+			...touch( s, [ `profile:${ id }` ] ),
 		} ) ),
 
 	updateMenu: ( id, fn ) =>
 		set( ( s ) => ( {
 			...record( s, `menu:${ id }` ),
 			menus: s.menus.map( ( m ) => ( m.id === id ? fn( m ) : m ) ),
-			pending: { ...s.pending, [ `menu:${ id }` ]: true },
+			...touch( s, [ `menu:${ id }` ] ),
 		} ) ),
 
 	reorderProfiles: async ( ids ) => {
@@ -172,9 +257,11 @@ export const useStore = create<Store>( ( set, get ) => ( {
 		set( { profiles: [ ...ordered, ...before.filter( ( p ) => ! ids.includes( p.id ) ) ] } );
 		try {
 			await api( 'profiles/order', 'PUT', { ids } );
-			set( ( s ) => ( { serverDrafts: Math.max( 1, s.serverDrafts ), previewNonce: s.previewNonce + 1 } ) );
+			set( ( s ) => ( { sitePending: true, previewNonce: s.previewNonce + 1 } ) );
 		} catch ( error ) {
-			set( { profiles: before, saveError: error instanceof Error ? error.message : String( error ) } );
+			// Solo se deshace el orden: lo editado mientras tanto se conserva.
+			set( ( s ) => ( { profiles: [ ...s.profiles ].sort( ( a, b ) => before.findIndex( ( p ) => p.id === a.id ) - before.findIndex( ( p ) => p.id === b.id ) ) } ) );
+			toast( __( 'No se pudo cambiar el orden:' ) + ' ' + errorText( error ), 'red' );
 		}
 	},
 
@@ -184,61 +271,232 @@ export const useStore = create<Store>( ( set, get ) => ( {
 	updateSettings: ( fn ) =>
 		set( ( s ) => ( {
 			settings: s.settings ? fn( s.settings ) : s.settings,
-			pending: { ...s.pending, settings: true },
+			...touch( s, [ 'settings' ] ),
 		} ) ),
 
-	addMenu: ( menu ) => set( ( s ) => ( { menus: [ ...s.menus, menu ], activeMenuId: menu.id, selectedItemId: '' } ) ),
+	addMenu: ( menu, rev = '' ) => set( ( s ) => ( { menus: [ ...s.menus, menu ], revs: { ...s.revs, [ `menu:${ menu.id }` ]: rev }, activeMenuId: menu.id, selectedItemId: '' } ) ),
 	removeMenu: ( id ) =>
 		set( ( s ) => {
 			const menus = s.menus.filter( ( m ) => m.id !== id );
-			return { menus, activeMenuId: s.activeMenuId === id ? menus[ 0 ]?.id ?? 0 : s.activeMenuId };
+			return { menus, ...forget( s, `menu:${ id }` ), activeMenuId: s.activeMenuId === id ? menus[ 0 ]?.id ?? 0 : s.activeMenuId };
 		} ),
-	addProfile: ( profile ) => set( ( s ) => ( { profiles: [ ...s.profiles, withProfileDefaults( profile, s.presets ) ], activeProfileId: profile.id } ) ),
+	addProfile: ( profile, rev = '' ) =>
+		set( ( s ) => ( { profiles: [ ...s.profiles, withProfileDefaults( profile, s.presets ) ], revs: { ...s.revs, [ `profile:${ profile.id }` ]: rev }, activeProfileId: profile.id, sitePending: true } ) ),
 	removeProfile: ( id ) =>
 		set( ( s ) => {
 			const profiles = s.profiles.filter( ( p ) => p.id !== id );
-			return { profiles, activeProfileId: s.activeProfileId === id ? profiles[ 0 ]?.id ?? 0 : s.activeProfileId };
+			return { profiles, ...forget( s, `profile:${ id }` ), activeProfileId: s.activeProfileId === id ? profiles[ 0 ]?.id ?? 0 : s.activeProfileId };
 		} ),
 
+	save: () => {
+		pass ??= savePass().finally( () => {
+			pass = null;
+		} );
+		return pass;
+	},
+
 	flush: async () => {
-		const { pending, saving } = get();
-		const keys = Object.keys( pending );
-		if ( saving || ! keys.length ) {
+		// Lo que se escribe durante una pasada queda para la siguiente. El tope evita quedarse aquí
+		// si alguien no para de escribir.
+		for ( let i = 0; i < 20; i++ ) {
+			if ( pass ) {
+				if ( ! ( await pass ) ) {
+					return false;
+				}
+			} else if ( Object.keys( get().pending ).length ) {
+				if ( ! ( await get().save() ) ) {
+					return false;
+				}
+			} else {
+				return ! Object.keys( get().conflicts ).length;
+			}
+		}
+		return false;
+	},
+
+	retry: () => {
+		set( { halted: false, failures: 0, saveError: '' } );
+		void get().save();
+	},
+
+	resolve: ( key, mine ) =>
+		set( ( s ) => {
+			const conflict = s.conflicts[ key ];
+			if ( ! conflict ) {
+				return {};
+			}
+			const conflicts = omit( s.conflicts, key );
+			const revs = { ...s.revs, [ key ]: conflict.rev };
+			if ( mine ) {
+				return { conflicts, revs, ...touch( s, [ key ] ) };
+			}
+			touched.delete( key );
+			return {
+				conflicts,
+				revs,
+				pending: omit( s.pending, key ),
+				serverDrafts: Math.max( 1, s.serverDrafts ),
+				previewNonce: s.previewNonce + 1,
+				...( key.startsWith( 'menu:' )
+					? { menus: s.menus.map( ( m ) => ( `menu:${ m.id }` === key ? ( conflict.doc as Menu ) : m ) ) }
+					: { profiles: s.profiles.map( ( p ) => ( `profile:${ p.id }` === key ? ( conflict.doc as Profile ) : p ) ) } ),
+				// El historial mezcla versiones de las dos personas: deshacer devolvería lo descartado.
+				past: [],
+				future: [],
+			};
+		} ),
+
+	publish: async () => {
+		if ( get().busy ) {
 			return;
 		}
-		set( { saving: true, pending: {}, saveError: '' } );
+		set( { busy: 'publish' } );
 		try {
-			for ( const key of keys ) {
-				const s = get();
-				const [ kind, rawId ] = key.split( ':' );
-				const id = Number( rawId );
-				if ( kind === 'settings' && s.settings ) {
-					await api( 'settings', 'PUT', { settings: s.settings } );
-				} else if ( kind === 'menu' ) {
-					const menu = s.menus.find( ( m ) => m.id === id );
-					if ( menu ) {
-						await api( `menus/${ id }`, 'PUT', { menu } );
-					}
-				} else if ( kind === 'profile' ) {
-					const profile = s.profiles.find( ( p ) => p.id === id );
-					if ( profile ) {
-						await api( `profiles/${ id }`, 'PUT', { profile } );
-					}
-				}
+			if ( ! ( await get().flush() ) ) {
+				toast( Object.keys( get().conflicts ).length ? __( 'No se publicó: primero elige qué versión conservar.' ) : __( 'No se publicó: tus últimos cambios todavía no se pudieron guardar.' ), 'red' );
+				return;
 			}
-			set( ( s ) => ( { saving: false, serverDrafts: Math.max( 1, s.serverDrafts ), previewNonce: s.previewNonce + 1 } ) );
+			await compileAndSync( 'publish' );
+		} finally {
+			set( { busy: '' } );
+		}
+	},
+
+	recompile: async () => {
+		if ( get().busy ) {
+			return;
+		}
+		set( { busy: 'recompile' } );
+		try {
+			await compileAndSync( 'recompile' );
+		} finally {
+			set( { busy: '' } );
+		}
+	},
+
+	discard: async () => {
+		if ( get().busy ) {
+			return;
+		}
+		set( { busy: 'discard' } );
+		try {
+			await pass;
+			const state = await api<State>( 'discard', 'POST' );
+			get().hydrate( state );
+			toast( __( 'Cambios descartados: volviste a lo publicado.' ) );
 		} catch ( error ) {
-			// Lo que no se guardó vuelve a quedar pendiente.
-			set( ( s ) => ( {
-				saving: false,
-				saveError: error instanceof Error ? error.message : String( error ),
-				pending: { ...Object.fromEntries( keys.map( ( k ) => [ k, true as const ] ) ), ...s.pending },
-			} ) );
+			toast( __( 'No se pudo descartar:' ) + ' ' + errorText( error ), 'red' );
+		} finally {
+			set( { busy: '' } );
 		}
 	},
 
 	reloadPreview: () => set( ( s ) => ( { previewNonce: s.previewNonce + 1 } ) ),
 } ) );
+
+/** Marca documentos como editados: quedan pendientes y un error anterior deja de frenar el guardado. */
+function touch( s: Store, keys: string[] ): Partial<Store> {
+	for ( const key of keys ) {
+		touched.set( key, ++clock );
+	}
+	return { pending: { ...s.pending, ...Object.fromEntries( keys.map( ( k ) => [ k, true as const ] ) ) }, halted: false };
+}
+
+/** Un documento eliminado ya no se guarda ni tiene conflictos. */
+function forget( s: Store, key: string ): Partial<Store> {
+	touched.delete( key );
+	return { pending: omit( s.pending, key ), conflicts: omit( s.conflicts, key ), sitePending: true };
+}
+
+/** Guarda una vez cada documento pendiente. Lo que se edite mientras se envía queda pendiente de nuevo. */
+async function savePass(): Promise<boolean> {
+	const { getState: get, setState: set } = useStore;
+	const keys = Object.keys( get().pending ).filter( ( key ) => ! ( key in get().conflicts ) );
+	if ( ! keys.length ) {
+		return ! Object.keys( get().conflicts ).length;
+	}
+	set( { saving: true } );
+	let failed: unknown = null;
+	let saved = false;
+	for ( const key of keys ) {
+		const s = get();
+		const [ kind, rawId ] = key.split( ':' );
+		const id = Number( rawId );
+		const doc = kind === 'settings' ? s.settings : kind === 'menu' ? s.menus.find( ( m ) => m.id === id ) : s.profiles.find( ( p ) => p.id === id );
+		set( { pending: omit( s.pending, key ) } );
+		if ( ! doc ) {
+			continue;
+		}
+		sending.add( key );
+		try {
+			if ( kind === 'settings' ) {
+				await api( 'settings', 'PUT', { settings: doc } );
+				set( { sitePending: true } );
+			} else {
+				const r = await api<{ rev: string; dropped?: number }>( `${ kind }s/${ id }`, 'PUT', { [ kind! ]: doc, rev: s.revs[ key ] ?? '' } );
+				set( ( n ) => ( { revs: { ...n.revs, [ key ]: r.rev }, serverDrafts: Math.max( 1, n.serverDrafts ) } ) );
+				if ( r.dropped ) {
+					toast( `${ r.dropped } ${ __( 'ítems no caben y no se guardaron: un menú admite 6 niveles y 1.500 ítems. Súbelos de nivel o repártelos.' ) }`, 'red' );
+				}
+			}
+			saved = true;
+		} catch ( error ) {
+			if ( error instanceof ApiError && error.code === 'imm_conflict' && error.data.doc ) {
+				const theirs = kind === 'profile' ? withProfileDefaults( error.data.doc as Profile, get().presets ) : ( error.data.doc as Menu );
+				const rev = String( error.data.rev ?? '' );
+				if ( canon( theirs ) === canon( doc ) ) {
+					// Era este mismo guardado: llegó, pero se perdió la respuesta.
+					set( ( n ) => ( { revs: { ...n.revs, [ key ]: rev } } ) );
+					saved = true;
+				} else {
+					set( ( n ) => ( { conflicts: { ...n.conflicts, [ key ]: { doc: theirs, rev } }, pending: { ...n.pending, [ key ]: true } } ) );
+				}
+			} else {
+				failed = error;
+				set( ( n ) => ( { pending: { ...n.pending, [ key ]: true } } ) ); // No se guardó: vuelve a quedar pendiente.
+				if ( ! ( error instanceof ApiError ) || error.temporary || error.code === 'session' ) {
+					sending.delete( key );
+					break; // Sin conexión o sin sesión, los demás fallarían igual.
+				}
+			}
+		}
+		sending.delete( key );
+	}
+	set( ( s ) => ( {
+		saving: false,
+		previewNonce: s.previewNonce + ( saved ? 1 : 0 ),
+		...( failed ? { saveError: errorText( failed ), failures: s.failures + 1, halted: failed instanceof ApiError && ! failed.temporary } : { saveError: '', failures: 0, halted: false } ),
+	} ) );
+	return ! failed && ! Object.keys( get().conflicts ).length;
+}
+
+/** Publica (o recompila) y trae el estado real del sitio, también si algo falló a mitad de camino. */
+async function compileAndSync( action: 'publish' | 'recompile' ): Promise<void> {
+	const since = clock;
+	let error = '';
+	let result: PublishResult | null = null;
+	try {
+		result = await api<PublishResult>( action, 'POST' );
+	} catch ( e ) {
+		error = errorText( e );
+	}
+	try {
+		useStore.getState().hydrate( await api<State>( 'state' ), since );
+	} catch ( e ) {
+		error ||= errorText( e );
+	}
+	if ( error ) {
+		toast( ( action === 'publish' ? __( 'No se pudo publicar:' ) : __( 'No se pudo recompilar:' ) ) + ' ' + error, 'red' );
+	} else if ( result?.compile.queued ) {
+		toast( __( 'Guardado. Otra publicación estaba en curso: la tuya saldrá en menos de un minuto.' ), 'amber' );
+	} else {
+		const purged = result?.compile.purged?.length ? ' · ' + __( 'Caché purgada:' ) + ' ' + result.compile.purged.join( ', ' ) : '';
+		toast( ( action === 'publish' ? __( 'Publicado.' ) : __( 'Menú recompilado: el sitio ya muestra lo publicado.' ) ) + purged );
+	}
+}
+
+/** ¿Hay algo guardado o por guardar que los visitantes todavía no ven? */
+export const isUnpublished = ( s: Store ): boolean => s.serverDrafts > 0 || s.sitePending || s.health !== '' || Object.keys( s.pending ).length > 0;
 
 /**
  * Historial para deshacer: guarda el estado anterior antes de cada cambio. Las ediciones seguidas
@@ -265,13 +523,13 @@ function travel( s: Store, direction: 'undo' | 'redo' ): Partial<Store> {
 		return {};
 	}
 	const current: Snapshot = { menus: s.menus, profiles: s.profiles };
-	const pending = { ...s.pending };
+	const changed: string[] = [];
 	const menuMap = new Map( target.menus.map( ( m ) => [ m.id, m ] ) );
 	const profileMap = new Map( target.profiles.map( ( p ) => [ p.id, p ] ) );
 	const menus = s.menus.map( ( m ) => {
 		const next = menuMap.get( m.id );
 		if ( next && next !== m ) {
-			pending[ `menu:${ m.id }` ] = true;
+			changed.push( `menu:${ m.id }` );
 			return next;
 		}
 		return m;
@@ -279,7 +537,7 @@ function travel( s: Store, direction: 'undo' | 'redo' ): Partial<Store> {
 	const profiles = s.profiles.map( ( p ) => {
 		const next = profileMap.get( p.id );
 		if ( next && next !== p ) {
-			pending[ `profile:${ p.id }` ] = true;
+			changed.push( `profile:${ p.id }` );
 			return next;
 		}
 		return p;
@@ -289,7 +547,7 @@ function travel( s: Store, direction: 'undo' | 'redo' ): Partial<Store> {
 	return {
 		menus,
 		profiles,
-		pending,
+		...touch( s, changed ),
 		lastEdit: { key: '', at: 0 },
 		...( direction === 'undo' ? { past: rest, future: other } : { future: rest, past: other } ),
 	};

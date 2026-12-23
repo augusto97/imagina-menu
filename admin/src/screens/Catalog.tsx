@@ -1,9 +1,9 @@
 import { ExternalLink, Loader2 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import { PageHeader, Section, ToggleRow } from '@/components/common';
+import { Gallery, PageHeader, Section, StartWith, ToggleRow } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/feedback';
-import { api } from '@/lib/api';
+import { api, errorText } from '@/lib/api';
 import { __ } from '@/lib/i18n';
 import { makeBottomItem, setProfile, useActiveProfile, useStore } from '@/lib/store';
 import type { CatalogPage, Profile } from '@/lib/types';
@@ -44,7 +44,7 @@ export function CatalogScreen() {
 			const created = await api<CatalogPage>( 'catalog-page', 'POST' );
 			useStore.setState( ( s ) => ( { env: s.env ? { ...s.env, catalog_page: created } : s.env } ) );
 		} catch ( e ) {
-			setError( e instanceof Error ? e.message : String( e ) );
+			setError( errorText( e ) );
 		} finally {
 			setBusy( false );
 		}
@@ -108,29 +108,28 @@ export function CatalogScreen() {
 						) }
 					</div>
 				</Section>
+				{ ! c.enabled && (
+					<StartWith>
+						<Gallery
+							items={ LAYOUTS }
+							isOn={ () => false }
+							onPick={ ( l ) => {
+								set( 'layout', l.id );
+								set( 'enabled', true );
+							} }
+							art={ ( l ) => <CatalogMock profile={ profile } layout={ l.id } /> }
+						/>
+					</StartWith>
+				) }
 				{ c.enabled && (
 					<>
 						<Section title={ __( 'Diseño' ) }>
-							<div className="imm:grid imm:grid-cols-[repeat(auto-fill,minmax(176px,1fr))] imm:gap-3 imm:px-5 imm:py-4">
-								{ LAYOUTS.map( ( l ) => {
-									const on = c.layout === l.id;
-									return (
-										<button
-											key={ l.id }
-											type="button"
-											aria-pressed={ on }
-											onClick={ () => set( 'layout', l.id ) }
-											className={ cn( 'imm:flex imm:flex-col imm:gap-2 imm:rounded-xl imm:border imm:p-2 imm:text-left imm:transition', on ? 'imm:border-zinc-900 imm:ring-2 imm:ring-zinc-900/10' : 'imm:border-zinc-200 imm:hover:border-zinc-300' ) }
-										>
-											<CatalogMock profile={ profile } layout={ l.id } />
-											<span className="imm:px-1">
-												<span className="imm:block imm:text-[13px] imm:font-medium imm:text-zinc-800">{ l.name }</span>
-												<span className="imm:block imm:text-[11px] imm:leading-snug imm:text-zinc-500">{ l.hint }</span>
-											</span>
-										</button>
-									);
-								} ) }
-							</div>
+							<Gallery
+								items={ LAYOUTS }
+								isOn={ ( l ) => c.layout === l.id }
+								onPick={ ( l ) => set( 'layout', l.id ) }
+								art={ ( l ) => <CatalogMock profile={ profile } layout={ l.id } /> }
+							/>
 						</Section>
 						<Section title={ __( 'Contenido' ) }>
 							{ c.layout !== 'circles' && c.layout !== 'tiles' && (
@@ -192,7 +191,7 @@ function CatalogMock( { profile, layout }: { profile: Profile; layout: Catalog[ 
 						<span key={ k } className="imm:flex imm:h-5 imm:items-center imm:gap-1.5 imm:border-b imm:border-zinc-100">
 							<span className="imm:size-3 imm:rounded imm:bg-zinc-300" />
 							<span className="imm:h-0.5 imm:w-10 imm:rounded-full imm:bg-zinc-300" />
-							<span className="imm:ml-auto imm:text-[7px] imm:text-zinc-400">›</span>
+							<span className="imm:ml-auto imm:text-[7px] imm:text-zinc-500">›</span>
 						</span>
 					) ) }
 				</span>

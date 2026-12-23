@@ -1,14 +1,15 @@
-import { Eye, EyeOff, Loader2, Wand2 } from 'lucide-react';
+import { Eye, EyeOff, FolderTree, Loader2, Wand2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
-import { api } from '@/lib/api';
+import { api, errorText } from '@/lib/api';
 import { __ } from '@/lib/i18n';
 import { makeItem, useStore } from '@/lib/store';
 import type { ItemSource, MenuItem, SourcePreviewItem } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { Field } from './ItemEditor';
+import { ObjectSearch } from './ObjectSearch';
 
 /** Configuración de una fuente dinámica y su vista previa en vivo. */
 export function SourceEditor( { item, onChange, onConvert }: { item: MenuItem; onChange: ( source: ItemSource ) => void; onConvert: ( items: MenuItem[] ) => void } ) {
@@ -16,17 +17,34 @@ export function SourceEditor( { item, onChange, onConvert }: { item: MenuItem; o
 	const source = item.source;
 	const [ preview, setPreview ] = useState<SourcePreviewItem[] | null>( null );
 	const [ loading, setLoading ] = useState( false );
+	const [ error, setError ] = useState( '' );
+	const [ parentLabel, setParentLabel ] = useState( '' );
+	const [ picking, setPicking ] = useState( false );
 	const set = <K extends keyof ItemSource>( key: K, value: ItemSource[ K ] ) => onChange( { ...source, [ key ]: value } );
 
 	useEffect( () => {
 		setLoading( true );
+		const abort = new AbortController();
 		const timer = window.setTimeout( () => {
-			api<{ items: SourcePreviewItem[] }>( 'source-preview', 'POST', { source } )
-				.then( ( r ) => setPreview( r.items ) )
-				.catch( () => setPreview( [] ) )
-				.finally( () => setLoading( false ) );
+			api<{ items: SourcePreviewItem[]; parent_label?: string }>( 'source-preview', 'POST', { source }, undefined, abort.signal )
+				.then( ( r ) => {
+					setPreview( r.items );
+					setParentLabel( r.parent_label ?? '' );
+					setError( '' );
+					setLoading( false );
+				} )
+				.catch( ( e: unknown ) => {
+					if ( ! abort.signal.aborted ) {
+						setPreview( [] );
+						setError( errorText( e ) );
+						setLoading( false );
+					}
+				} );
 		}, 400 );
-		return () => window.clearTimeout( timer );
+		return () => {
+			window.clearTimeout( timer );
+			abort.abort();
+		};
 	}, [ source ] );
 
 	const convert = () => {
@@ -70,13 +88,13 @@ export function SourceEditor( { item, onChange, onConvert }: { item: MenuItem; o
 				</Field>
 			) }
 			{ source.kind === 'taxonomy' && (
-				<Field label={ __( 'Taxonomía' ) } hint={ __( 'De entradas, productos o de cualquier tipo de contenido.' ) }>
+				<Field label={ __( 'Categorías o etiquetas de' ) } hint={ __( 'De entradas, productos o de cualquier tipo de contenido.' ) }>
 					<Select value={ source.taxonomy } onChange={ ( e ) => set( 'taxonomy', e.target.value ) }>
 						{ ! taxonomies.some( ( t ) => t.slug === source.taxonomy ) && <option value={ source.taxonomy }>{ source.taxonomy || __( 'Elige una taxonomía…' ) }</option> }
 						{ taxonomies.map( ( t ) => (
 							<option key={ t.slug } value={ t.slug }>
 								{ t.label }
-								{ t.types?.length ? ` — ${ t.types.join( ', ' ) }` : '' } ({ t.slug })
+								{ t.types?.length ? ` — ${ t.types.join( ', ' ) }` : '' }
 							</option>
 						) ) }
 					</Select>
@@ -88,7 +106,7 @@ export function SourceEditor( { item, onChange, onConvert }: { item: MenuItem; o
 						{ ! env?.post_types?.some( ( t ) => t.slug === source.post_type ) && <option value={ source.post_type }>{ source.post_type }</option> }
 						{ ( env?.post_types ?? [] ).map( ( t ) => (
 							<option key={ t.slug } value={ t.slug }>
-								{ t.label } ({ t.slug })
+								{ t.label }
 							</option>
 						) ) }
 					</Select>
@@ -123,8 +141,30 @@ export function SourceEditor( { item, onChange, onConvert }: { item: MenuItem; o
 						</Select>
 					</Field>
 					{ ( isTerms || hier ) && (
-						<Field label={ isPosts ? __( 'ID de la página padre' ) : __( 'ID del término padre' ) } hint={ __( '0 = desde la raíz. Úsalo para mostrar solo una rama.' ) }>
-							<Input type="number" min={ 0 } value={ source.parent } onChange={ ( e ) => set( 'parent', Number( e.target.value ) ) } />
+						<Field label={ isPosts ? __( 'Solo las páginas dentro de' ) : __( 'Solo lo que hay dentro de' ) } hint={ __( 'Para mostrar una sola rama. Si no eliges nada, salen todas.' ) }>
+							<div className="imm:flex imm:items-center imm:gap-1.5">
+								<Button size="sm" variant="outline" className="imm:h-9 imm:min-w-0 imm:flex-1 imm:justify-start" onClick={ () => setPicking( true ) }>
+									<FolderTree aria-hidden />
+									<span className="imm:truncate">{ source.parent ? parentLabel || `${ __( 'Elegida' ) } (${ source.parent })` : __( 'Todas' ) }</span>
+								</Button>
+								{ source.parent > 0 && (
+									<Button size="icon" variant="ghost" title={ __( 'Mostrar todas' ) } aria-label={ __( 'Mostrar todas' ) } onClick={ () => set( 'parent', 0 ) }>
+										<X aria-hidden />
+									</Button>
+								) }
+							</div>
+							<ObjectSearch
+								open={ picking }
+								onOpenChange={ setPicking }
+								kind={ isPosts ? 'post' : 'term' }
+								type={ isPosts ? source.post_type : source.kind === 'woo_categories' ? 'product_cat' : source.taxonomy }
+								title={ __( 'Elegir de dónde parte' ) }
+								placeholder={ __( 'Buscar por nombre…' ) }
+								onPick={ ( r ) => {
+									setParentLabel( r.label );
+									set( 'parent', r.id );
+								} }
+							/>
 						</Field>
 					) }
 					{ isTerms && (
@@ -148,7 +188,7 @@ export function SourceEditor( { item, onChange, onConvert }: { item: MenuItem; o
 					</span>
 				</div>
 				<div className="imm:max-h-72 imm:overflow-y-auto imm:p-2">
-					{ preview && preview.length ? <PreviewList items={ preview } depth={ 0 } onToggle={ terms ? toggle : undefined } /> : ! loading && <p className="imm:p-2 imm:text-xs imm:text-zinc-500">{ __( 'La fuente no devuelve ítems.' ) }</p> }
+					{ preview && preview.length ? <PreviewList items={ preview } depth={ 0 } onToggle={ terms ? toggle : undefined } /> : ! loading && <p className={ cn( 'imm:p-2 imm:text-xs', error ? 'imm:text-red-700' : 'imm:text-zinc-500' ) }>{ error || __( 'No hay nada para mostrar: revisa el origen o «Ocultar vacías».' ) }</p> }
 				</div>
 			</div>
 			{ terms && (
@@ -174,11 +214,11 @@ function PreviewList( { items, depth, onToggle, parentHidden = false }: { items:
 				const off = p.hidden || parentHidden;
 				return (
 					<li key={ p.label + i }>
-						<div className={ cn( 'imm:group imm:flex imm:items-center imm:gap-2 imm:rounded imm:py-1 imm:pr-1 imm:text-[13px] imm:hover:bg-white', off ? 'imm:text-zinc-400' : 'imm:text-zinc-700' ) } style={ { paddingLeft: depth * 14 } }>
+						<div className={ cn( 'imm:group imm:flex imm:items-center imm:gap-2 imm:rounded imm:py-1 imm:pr-1 imm:text-[13px] imm:hover:bg-white', off ? 'imm:text-zinc-500' : 'imm:text-zinc-700' ) } style={ { paddingLeft: depth * 14 } }>
 							{ p.image ? <img src={ p.image } alt="" className={ cn( 'imm:size-5 imm:rounded imm:object-cover', off && 'imm:opacity-40' ) } /> : <span className="imm:size-1 imm:rounded-full imm:bg-zinc-400" /> }
 							<span className={ cn( 'imm:min-w-0 imm:flex-1 imm:truncate', off && 'imm:line-through' ) }>{ p.label }</span>
 							{ p.hidden && <span className="imm:rounded imm:bg-zinc-200 imm:px-1.5 imm:text-[10px] imm:font-medium imm:text-zinc-600 imm:no-underline">{ __( 'Oculta' ) }</span> }
-							{ p.children.length > 0 && <span className="imm:text-[11px] imm:text-zinc-400">{ p.children.length }</span> }
+							{ p.children.length > 0 && <span className="imm:text-[11px] imm:text-zinc-500">{ p.children.length }</span> }
 							{ onToggle && p.term_id > 0 && ! parentHidden && (
 								<button
 									type="button"
@@ -186,7 +226,7 @@ function PreviewList( { items, depth, onToggle, parentHidden = false }: { items:
 									title={ p.hidden ? __( 'Mostrar en el menú' ) : __( 'Ocultar del menú' ) }
 									aria-label={ ( p.hidden ? __( 'Mostrar en el menú' ) : __( 'Ocultar del menú' ) ) + ': ' + p.label }
 									aria-pressed={ p.hidden }
-									className={ cn( 'imm:flex imm:size-6 imm:items-center imm:justify-center imm:rounded imm:text-zinc-500 imm:hover:bg-zinc-200 imm:hover:text-zinc-900 imm:focus-visible:opacity-100', p.hidden ? 'imm:opacity-100' : 'imm:opacity-0 imm:group-hover:opacity-100' ) }
+									className={ cn( 'imm:flex imm:size-6 imm:items-center imm:justify-center imm:rounded imm:text-zinc-500 imm:hover:bg-zinc-200 imm:hover:text-zinc-900 imm:focus-visible:opacity-100', ! p.hidden && 'imm:text-zinc-400 imm:group-hover:text-zinc-700' ) }
 								>
 									{ p.hidden ? <EyeOff className="imm:size-3.5" aria-hidden /> : <Eye className="imm:size-3.5" aria-hidden /> }
 								</button>

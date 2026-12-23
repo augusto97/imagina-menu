@@ -2,6 +2,7 @@ import { HexColorPicker } from 'react-colorful';
 import { useEffect, useState } from 'react';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { isHex } from '@/lib/color';
+import { __ } from '@/lib/i18n';
 
 export function ColorField( { value, onChange, label }: { value: string; onChange: ( value: string ) => void; label: string } ) {
 	const [ text, setText ] = useState( value );
@@ -12,7 +13,7 @@ export function ColorField( { value, onChange, label }: { value: string; onChang
 				<PopoverTrigger asChild>
 					<button
 						type="button"
-						aria-label={ label }
+						aria-label={ __( 'Elegir color:' ) + ' ' + label }
 						className="imm:size-8 imm:shrink-0 imm:rounded-md imm:border imm:border-zinc-200 imm:shadow-xs imm:ring-1 imm:ring-black/5 imm:ring-inset"
 						style={ { background: value } }
 					/>
