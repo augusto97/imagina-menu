@@ -9,6 +9,10 @@ defined( 'ABSPATH' ) || exit;
 final class Environment {
 
 	/** Selectores del botón del menú móvil en temas populares. */
+	/** En los temas de bloques, la cabecera y el botón los imprime WordPress: son iguales en todos. */
+	private const BLOCK_HEADER = 'header.wp-block-template-part';
+	private const BLOCK_TOGGLE = '.wp-block-navigation__responsive-container-open';
+
 	private const THEME_SELECTORS = array(
 		'astra'             => array( '.menu-toggle', '.ast-mobile-menu-trigger-minimal' ),
 		'generatepress'     => array( '.menu-toggle' ),
@@ -19,8 +23,8 @@ final class Environment {
 		'flatsome'          => array( '[data-open="#main-menu"]' ),
 		'oceanwp'           => array( '.oceanwp-mobile-menu-icon a' ),
 		'storefront'        => array( '.menu-toggle' ),
-		'twentytwentyfive'  => array( '.wp-block-navigation__responsive-container-open' ),
-		'twentytwentyfour'  => array( '.wp-block-navigation__responsive-container-open' ),
+		'twentytwentyfive'  => array( self::BLOCK_TOGGLE ),
+		'twentytwentyfour'  => array( self::BLOCK_TOGGLE ),
 	);
 
 	/** Cabecera de temas populares (para reemplazarla en celulares por la barra superior). */
@@ -34,8 +38,8 @@ final class Environment {
 		'flatsome'         => array( '#header' ),
 		'oceanwp'          => array( '#site-header' ),
 		'storefront'       => array( '#masthead' ),
-		'twentytwentyfive' => array( 'header.wp-block-template-part' ),
-		'twentytwentyfour' => array( 'header.wp-block-template-part' ),
+		'twentytwentyfive' => array( self::BLOCK_HEADER ),
+		'twentytwentyfour' => array( self::BLOCK_HEADER ),
 	);
 
 	/**
@@ -52,6 +56,7 @@ final class Environment {
 	public static function info(): array {
 		$theme    = wp_get_theme();
 		$template = (string) $theme->get_template();
+		$blocks   = wp_is_block_theme();
 		$menus    = array();
 		foreach ( wp_get_nav_menus() as $menu ) {
 			$menus[] = array(
@@ -66,9 +71,10 @@ final class Environment {
 			'theme'            => array(
 				'name'      => $theme->get( 'Name' ),
 				'template'  => $template,
-				'selectors' => self::THEME_SELECTORS[ $template ] ?? array( '.menu-toggle' ),
+				'selectors' => self::THEME_SELECTORS[ $template ] ?? array( $blocks ? self::BLOCK_TOGGLE : '.menu-toggle' ),
 				// Elementor Pro (constructor de temas) usa .elementor-location-header con cualquier tema.
-				'header'    => array_values( array_unique( array_merge( self::HEADER_SELECTORS[ $template ] ?? array( '.site-header' ), defined( 'ELEMENTOR_PRO_VERSION' ) ? array( '.elementor-location-header' ) : array() ) ) ),
+				'header_known' => $blocks || isset( self::HEADER_SELECTORS[ $template ] ),
+				'header'    => array_values( array_unique( array_merge( self::HEADER_SELECTORS[ $template ] ?? array( $blocks ? self::BLOCK_HEADER : '.site-header' ), defined( 'ELEMENTOR_PRO_VERSION' ) ? array( '.elementor-location-header' ) : array() ) ) ),
 			),
 			'optimizers'       => self::optimizers(),
 			'imagina_turbo'    => defined( 'ITB_VERSION' ),

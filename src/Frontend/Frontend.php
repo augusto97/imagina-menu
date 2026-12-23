@@ -54,6 +54,10 @@ final class Frontend {
 			return;
 		}
 		add_action( 'template_redirect', array( self::class, 'select' ), 1 );
+		if ( isset( $_GET['imm_preview'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- el token lleva su propia firma.
+			// Antes de template_redirect: ahí WordPress ya decide la barra y el espacio que le reserva arriba.
+			add_filter( 'show_admin_bar', array( Preview::class, 'admin_bar' ) );
+		}
 		add_shortcode( 'imagina_menu_toggle', array( Toggle::class, 'shortcode' ) );
 		add_shortcode( 'imagina_menu_subcats', array( self::class, 'listing' ) );
 		add_shortcode( 'imagina_menu_categories', array( self::class, 'catalog' ) );

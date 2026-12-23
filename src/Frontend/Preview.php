@@ -78,7 +78,13 @@ final class Preview {
 		return (string) preg_replace( '/^<([a-z]+)/', '<$1 data-imm-h="' . substr( md5( $html ), 0, 12 ) . '"', $html, 1 );
 	}
 
-	/** La vista previa nunca se guarda en caché ni muestra la barra de administración. */
+	/** Sin barra de administración en la vista previa: se ve lo mismo que ve un visitante. */
+	public static function admin_bar( mixed $show ): mixed {
+		$token = $_GET['imm_preview'] ?? ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput -- se valida con su firma.
+		return is_string( $token ) && self::verify( sanitize_text_field( wp_unslash( $token ) ) ) ? false : $show;
+	}
+
+	/** La vista previa nunca se guarda en caché. */
 	public static function prepare_request(): void {
 		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
 			define( 'DONOTCACHEPAGE', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- constante estándar de los plugins de caché.
@@ -87,7 +93,6 @@ final class Preview {
 		header( 'X-Robots-Tag: noindex, nofollow' );
 		// El token va en la URL: que no viaje a terceros en la cabecera Referer.
 		header( 'Referrer-Policy: no-referrer' );
-		add_filter( 'show_admin_bar', '__return_false' );
 		do_action( 'litespeed_control_set_nocache', 'imagina menu preview' );
 	}
 }

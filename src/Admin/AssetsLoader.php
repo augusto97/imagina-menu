@@ -56,7 +56,8 @@ final class AssetsLoader {
 				return;
 			}
 			$base = $this->pluginUrl . '/admin/dist/';
-			wp_enqueue_script( self::HANDLE, $base . $entry['file'], [ 'wp-i18n' ], IMM_VERSION, true );
+			// Sin «?ver=»: el nombre ya lleva una huella y las demás partes importan este archivo por su dirección exacta.
+			wp_enqueue_script( self::HANDLE, $base . $entry['file'], [ 'wp-i18n' ], null, true ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion
 			foreach ( is_array( $entry['css'] ?? null ) ? $entry['css'] : [] as $index => $css ) {
 				if ( is_string( $css ) ) {
 					wp_enqueue_style( self::HANDLE . '-' . $index, $base . $css, [], IMM_VERSION );

@@ -46,6 +46,19 @@ final class Routes {
 		return $profile;
 	}
 
+	/**
+	 * Un menú para el admin: los ítems vinculados llevan su dirección actual.
+	 *
+	 * @param array<string, mixed>|null $menu
+	 * @return array<string, mixed>|null
+	 */
+	private static function menu_out( ?array $menu ): ?array {
+		if ( $menu ) {
+			$menu['items'] = self::with_urls( $menu['items'] );
+		}
+		return $menu;
+	}
+
 	public static function register(): void {
 		$auth = array( self::class, 'can' );
 		$id   = array(
@@ -109,13 +122,7 @@ final class Routes {
 	public static function state(): WP_REST_Response {
 		$menus    = new MenuRepository();
 		$profiles = new ProfileRepository();
-		$all_m    = array_map(
-			static function ( array $m ): array {
-				$m['items'] = self::with_urls( $m['items'] );
-				return $m;
-			},
-			$menus->all( true )
-		);
+		$all_m    = array_map( array( self::class, 'menu_out' ), $menus->all( true ) );
 		$all_p    = array_map( array( self::class, 'out' ), $profiles->all( true ) );
 		$drafts   = 0;
 		$revs     = array(); // Huella de cada documento: al guardar se comprueba que nadie más lo cambió.
@@ -455,7 +462,7 @@ final class Routes {
 		if ( ! $id ) {
 			return new WP_Error( 'imm_create_failed', __( 'No se pudo crear el menú.', 'imagina-menu' ), array( 'status' => 500 ) );
 		}
-		return new WP_REST_Response( array( 'menu' => $repo->get( $id, true ), 'rev' => $repo->rev( $id ) ), 201 );
+		return new WP_REST_Response( array( 'menu' => self::menu_out( $repo->get( $id, true ) ), 'rev' => $repo->rev( $id ) ), 201 );
 	}
 
 	/**
@@ -530,7 +537,7 @@ final class Routes {
 		}
 		$rev = $repo->rev( $id );
 		if ( '' !== $rev && '' !== (string) ( $data['rev'] ?? '' ) && $rev !== $data['rev'] ) {
-			return self::conflict( $repo->get( $id, true ), $rev );
+			return self::conflict( self::menu_out( $repo->get( $id, true ) ), $rev );
 		}
 		if ( ! $repo->save_draft( $id, $data['menu'] ) ) {
 			return new WP_Error( 'imm_not_found', __( 'El menú no existe.', 'imagina-menu' ), array( 'status' => 404 ) );
@@ -567,7 +574,7 @@ final class Routes {
 		if ( ! $id ) {
 			return new WP_Error( 'imm_create_failed', __( 'No se pudo crear el menú.', 'imagina-menu' ), array( 'status' => 500 ) );
 		}
-		return new WP_REST_Response( array( 'menu' => $repo->get( $id, true ), 'rev' => $repo->rev( $id ) ), 201 );
+		return new WP_REST_Response( array( 'menu' => self::menu_out( $repo->get( $id, true ) ), 'rev' => $repo->rev( $id ) ), 201 );
 	}
 
 	public static function delete_menu( WP_REST_Request $request ): WP_REST_Response|WP_Error {
@@ -771,6 +778,23 @@ final class Routes {
 		return new WP_REST_Response( array( 'results' => $out ) );
 	}
 
+	/**
+	 * Nombre de la categoría o página de la que parte una fuente (el admin no muestra números de id).
+	 *
+	 * @param array<string, mixed> $source
+	 */
+	private static function parent_label( array $source ): string {
+		$id = (int) ( $source['parent'] ?? 0 );
+		if ( $id <= 0 ) {
+			return '';
+		}
+		if ( 'posts' === $source['kind'] ) {
+			return self::public_post( $id ) ? html_entity_decode( get_the_title( $id ), ENT_QUOTES, 'UTF-8' ) : '';
+		}
+		$term = get_term( $id );
+		return $term instanceof \WP_Term && is_taxonomy_viewable( $term->taxonomy ) ? html_entity_decode( $term->name, ENT_QUOTES, 'UTF-8' ) : '';
+	}
+
 	/** Cómo se verá una fuente dinámica (para el constructor). */
 	public static function source_preview( WP_REST_Request $request ): WP_REST_Response {
 		$data = $request->get_json_params();
@@ -799,7 +823,10 @@ final class Routes {
 				$list
 			);
 		};
-		return new WP_REST_Response( array( 'items' => $slim( $items ) ) );
+		return new WP_REST_Response( array(
+				'items'        => $slim( $items ),
+				'parent_label' => self::parent_label( $menu['items'][0]['source'] ?? array() ),
+			) );
 	}
 
 	// ── Exportar / importar ─────────────────────────────────────────────────────────────────────

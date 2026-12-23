@@ -78,7 +78,7 @@ final class Compiler {
 			$live = Storage::load();
 			// Si nada cambió (p. ej. se editó una categoría que no sale en el menú), no se reescribe ni se
 			// vacía la caché de todo el sitio.
-			$same = ( $previous['hash'] ?? '' ) === $config['hash'] && ! empty( $previous['ok'] ) && ( $live['hash'] ?? '' ) === $config['hash'];
+			$same = ( $previous['hash'] ?? '' ) === $config['hash'] && ! empty( $previous['ok'] ) && ( $live['hash'] ?? '' ) === $config['hash'] && ( $live['version'] ?? '' ) === IMM_VERSION;
 			// Lo que solo usa el admin no va al archivo que se carga en cada visita.
 			$ok = $same || Storage::write_config( array_diff_key( $config, array_flip( array( 'labels', 'strings', 'refs', 'warnings' ) ) ) );
 			$state  = array(
@@ -181,6 +181,8 @@ final class Compiler {
 			'css'      => 0,
 			'html'     => 0,
 			'items'    => 0,
+			'css_gz'   => 0,
+			'html_gz'  => 0,
 		);
 
 		foreach ( $this->profiles->all( $draft ) as $profile ) {
@@ -199,7 +201,11 @@ final class Compiler {
 			$sizes['css']      = max( $sizes['css'], $compiled['css_size'] );
 			$sizes['html']     = max( $sizes['html'], strlen( $compiled['sprite'] . implode( '', $compiled['parts'] ) ) );
 			$sizes['items']    = max( $sizes['items'], $compiled['item_count'] );
-			unset( $compiled['css_size'], $compiled['item_count'] );
+			if ( ! $draft ) {
+				$sizes['css_gz']  = max( $sizes['css_gz'], self::gz_size( $compiled['critical'] ) + $compiled['css_gz'] );
+				$sizes['html_gz'] = max( $sizes['html_gz'], self::gz_size( $compiled['sprite'] . implode( '', $compiled['parts'] ) ) );
+			}
+			unset( $compiled['css_size'], $compiled['css_gz'], $compiled['item_count'] );
 			if ( ! $profile['enabled'] ) {
 				$compiled['off'] = true;
 			}
@@ -372,6 +378,7 @@ final class Compiler {
 			'css_url'      => $css_url,
 			'css_inline'   => null === $css_url ? $css['full'] : '',
 			'css_size'     => strlen( $css['full'] ),
+			'css_gz'       => $draft ? 0 : self::gz_size( $css['full'] ),
 			'item_count'   => $count,
 			'bbar_hide_on' => $profile['bottom_bar']['hide_on'],
 			'trigger'      => array(
@@ -546,6 +553,11 @@ final class Compiler {
 			}
 		}
 		return false;
+	}
+
+	/** Tamaño comprimido, como viaja al celular (0 si el servidor no tiene zlib). */
+	private static function gz_size( string $text ): int {
+		return function_exists( 'gzencode' ) ? strlen( (string) gzencode( $text, 6 ) ) : 0;
 	}
 
 	/**
