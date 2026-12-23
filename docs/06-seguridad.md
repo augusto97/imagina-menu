@@ -45,6 +45,13 @@ Auditoría completa el 18-11-2026 (v0.3.1): revisión propia + dos revisores ind
 - Antirrelleno al agregar: por visitante anónimo (hash diario de IP + navegador; sin guardar la IP) 60 eventos/día y 3 por ítem; por IP 400/día y 50 por ítem (aunque se cambie de navegador). `CF-Connecting-IP` solo se cree si la conexión viene de los rangos de Cloudflare. Con APCu, además, freno de 120 peticiones/min por IP. Con la cola casi llena se muestrea en vez de perderlo todo.
 - Medido: 300 clics falsos → 0 (ids inventados); 150 clics de un mismo origen → 3; 120 cambiando de navegador → 50.
 
+**Resultados mientras se escribe (v0.10)**
+- El plugin no abre ningún endpoint: usa las API públicas de WooCommerce y WordPress, que solo devuelven contenido publicado y visible. `Rest\LiveSearch` se engancha solo a las peticiones con `imm=1` y solo cambia el texto buscado, el orden y el idioma; nunca quita condiciones de estado o visibilidad.
+- Las palabras (máximo 5) pasan por `$wpdb->esc_like` y `prepare`. La respuesta se lee como texto (`DOMParser` inerte, sin `innerHTML`); enlaces e imágenes que no sean `http(s)` se descartan.
+
+**Importar (v0.10)**
+- El archivo se trata como no confiable: menús, perfiles y ajustes pasan por `Normalizer`. Los identificadores de otro sitio nunca se conservan. Las imágenes del sitio de origen no se descargan desde el servidor (evita peticiones a direcciones elegidas por el archivo).
+
 **Frontend (JS)**
 - Configuración leída solo de los nodos propios (`dialog#imm-drawer.imm-drawer`…) y validada; la analítica solo se envía al mismo origen. Un `data-imm-cfg` o un `id="imm-drawer"` en una entrada no desvía ni rompe nada.
 - Cookies y localStorage se validan; cada parte del JS arranca aislada (un fallo no deja al resto sin funcionar) y el popover solo se intercepta cuando su JS está listo.

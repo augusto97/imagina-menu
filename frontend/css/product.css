@@ -197,6 +197,7 @@ span.imm-buy-b {
 /* Hay que elegir talla o color: el formulario de la ficha se resalta */
 form.cart.imm-pick .variations {
 	border-radius: 8px;
-	outline: 2px solid var(--imm-accent);
-	outline-offset: 6px;
+	/* Banda de color y no un borde: muchos temas recortan lo que sale de la columna. */
+	background: color-mix(in srgb, var(--imm-accent) 14%, transparent);
+	box-shadow: 0 0 0 8px color-mix(in srgb, var(--imm-accent) 14%, transparent);
 }

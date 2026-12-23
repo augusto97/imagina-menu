@@ -1,4 +1,5 @@
 import { CopyCode, Gallery, PageHeader, Range, Row, Section, Segmented, StartWith, ToggleRow } from '@/components/common';
+import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/feedback';
 import { Input } from '@/components/ui/input';
 import { __ } from '@/lib/i18n';
@@ -48,6 +49,16 @@ export function DesktopScreen() {
 						checked={ k.enabled }
 						onChange={ ( v ) => set( [ 'enabled' ], v ) }
 					/>
+					{ k.enabled && ! k.floating && ! k.selector && (
+						<div className="imm:flex imm:flex-col imm:items-start imm:gap-2 imm:px-5 imm:py-4">
+							<Notice level="warning">
+								{ __( 'Falta el botón que lo abre: en escritorio no aparece solo. Si ya pusiste el bloque, el shortcode o el widget de Elementor en tu cabecera, todo está listo; si no, usa el botón flotante o mira las opciones en «Botón para abrirlo».' ) }
+							</Notice>
+							<Button variant="outline" onClick={ () => set( [ 'floating' ], true ) }>
+								{ __( 'Usar el botón flotante' ) }
+							</Button>
+						</div>
+					) }
 				</Section>
 
 				{ ! k.enabled && (

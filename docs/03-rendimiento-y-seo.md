@@ -146,6 +146,11 @@ El plugin **detecta** estos plugins y, cuando es posible, añade las exclusiones
 - **Playwright** con emulación de Moto G Power y iPhone 13, CPU 4×, red 4G lenta: abrir/cerrar, drill-down, barra inferior, CLS, INP, conteo de nodos, axe.
 - **Sitios reales**: 3 sitios de clientes (WooCommerce grande, corporativo con Elementor, blog) con RUM de Imagina Turbo antes/después.
 
+### v0.10
+
+- `live.js` (resultados mientras se escribe): 2,8 KB gzip con su CSS dentro; se pide al abrir el buscador, no con la página. El CSS de las páginas no crece.
+- Las búsquedas las resuelve la API de WooCommerce o de WordPress solo cuando alguien escribe. Las visitas normales siguen con 0 consultas propias.
+
 ### v0.5
 
 - `core.js` baja a 3,69 KB gzip (de 3,99) al pasar a módulos bajo demanda los gestos (0,31 KB), las búsquedas recientes (0,51 KB) y el horario de WhatsApp (0,38 KB): ningún sitio paga por lo que no usa.

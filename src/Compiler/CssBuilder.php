@@ -325,7 +325,7 @@ final class CssBuilder {
 				$css .= '.imm-lbar{--imm-lst-bb:var(--imm-bb-h)}'; // Encima de la barra inferior.
 			}
 		}
-		$mobile = $bar && $l['hide_theme'] ? self::scope( $root, '.woocommerce-ordering,.woocommerce-result-count,.wp-block-woocommerce-catalog-sorting,.wp-block-woocommerce-product-results-count' ) . '{display:none!important}' : '';
+		$mobile = $bar && $l['hide_theme'] ? self::scope( $root, '.woocommerce-ordering,.woocommerce-result-count,.wp-block-woocommerce-catalog-sorting,.wp-block-woocommerce-product-results-count,.storefront-sorting .imm-lst~.woocommerce-pagination' ) . '{display:none!important}' : '';
 		$wide   = $l['subcats'] && $l['desktop'] ? '.imm-lbar-w{display:none!important}' : '.imm-lst{display:none!important}';
 		return $css . ( '' !== $mobile ? '@media (max-width:' . $bp . 'px){' . $mobile . '}' : '' ) . '@media (min-width:' . ( $bp + 1 ) . 'px){' . $wide . '}'
 			. ( '' !== $root ? '.imm-framed .imm-lst{display:none!important}' : '' );

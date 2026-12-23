@@ -162,7 +162,19 @@ Pendiente: barra superior móvil (M8), bloques Banner/Promo, Moneda y Vistos rec
 - Sitios sin tienda: al instalar no se activan cuenta ni carrito, el menú inicial usa el menú de WordPress o las páginas con sus subpáginas, y los enlaces de contacto solo aparecen si la página existe. «Ingresar o registrarse» dice «Ingresar» si no se permite el registro.
 - Logo: otra imagen solo para la cabecera del panel y, al instalar, cabecera clara si el logo no se lee sobre la oscura.
 
-Pendiente de decidir (función nueva): resultados en vivo en el buscador propio cuando no está Imagina Search.
+## Estado de la implementación (v0.10.0) — buscador en vivo y revisión de todos los módulos
+
+- **Buscador propio con resultados mientras se escribe** (M7): enlaces del menú al instante; productos o páginas, después. Activo por defecto; se apaga en Buscador → Campo de búsqueda.
+- **Idiomas**: enlaces escritos a mano y títulos de página pasan a su traducción; los archivos ya no reciben el prefijo del idioma; una traducción nueva en Polylang recompila el menú.
+- **Exportar e importar entre sitios**: páginas, categorías, menús y reglas se reencuentran por su ruta (antes viajaba el número interno, que en otro sitio es otra cosa). Avisos de lo que falta en el admin y en WP-CLI.
+- **WP-CLI** `import --enable`: avisa si otro perfil general tapa al importado.
+- **Caché**: nueve plugins más se vacían al publicar; si uno falla, no detiene la publicación.
+- **Escritorio**: aviso y botón de un clic cuando nada abre el menú en computadores.
+- **Ficha**: al faltar talla o color, el foco va a la opción pendiente y se resalta con una banda (el borde salía cortado en algunos temas).
+- **Listado**: en Storefront ya no queda la paginación repetida entre «Ordenar» y los productos.
+- **Desinstalar con «borrar todo»**: ya no quedan opciones ni vistas previas temporales; la página de categorías va a la papelera.
+
+Revisado en sitios de prueba reales, sin fallas: 14 reglas de perfil, campañas (ítems, banners y perfiles, con su cambio automático), analítica (clics reales, datos inventados, GA4 y GTM), horario de WhatsApp desde otra zona horaria, favoritos con YITH 4.22 y TI Wishlist, exclusiones, widget de Elementor, bloque y shortcode, visibilidad por usuario, saludo con nombre, fuentes automáticas, JavaScript al interactuar, reparación de archivos, convivencia con Imagina Turbo e Imagina Search. WPML no se pudo probar (es de pago).
 
 ## Estado de la implementación (v0.9.0) — estabilidad y facilidad de uso
 

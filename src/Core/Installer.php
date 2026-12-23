@@ -337,7 +337,12 @@ final class Installer {
 				wp_delete_post( (int) $id, true );
 			}
 		}
-		foreach ( array( SettingsRepository::OPTION, Compiler::STATE_OPTION, Compiler::DIRTY_OPTION, Compiler::REFS_OPTION, Compiler::PENDING_OPTION, self::VERSION_OPTION, 'imm_labels', 'imm_i18n_strings', Storage::POINTER_OPTION, 'imm_draft_rev', 'imm_upgrade_lock', 'imm_compile_lock', \ImaginaMenu\Integrations\OffersPage::OPTION ) as $option ) {
+		// La página de categorías solo tiene el shortcode del plugin: sin él mostraría «[imagina_menu_categories]».
+		$catalog = \ImaginaMenu\Integrations\CatalogPage::id();
+		if ( $catalog > 0 && \ImaginaMenu\Integrations\CatalogPage::SHORTCODE === trim( wp_strip_all_tags( (string) get_post_field( 'post_content', $catalog ) ) ) ) {
+			wp_trash_post( $catalog ); // A la papelera: se puede recuperar.
+		}
+		foreach ( array( SettingsRepository::OPTION, Compiler::STATE_OPTION, Compiler::DIRTY_OPTION, Compiler::REFS_OPTION, Compiler::PENDING_OPTION, self::VERSION_OPTION, 'imm_labels', 'imm_i18n_strings', Storage::POINTER_OPTION, 'imm_draft_rev', 'imm_upgrade_lock', 'imm_compile_lock', \ImaginaMenu\Integrations\OffersPage::OPTION, \ImaginaMenu\Integrations\CatalogPage::OPTION ) as $option ) {
 			delete_option( $option );
 		}
 		// La página «Ofertas» (si se creó) es contenido del sitio: se conserva.
@@ -345,6 +350,8 @@ final class Installer {
 			wp_clear_scheduled_hook( $hook );
 		}
 		global $wpdb;
+		// Vistas previas del admin que aún no vencían.
+		$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '\\_transient\\_imm\\_%' OR option_name LIKE '\\_transient\\_timeout\\_imm\\_%'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		$wpdb->query( 'DROP TABLE IF EXISTS ' . \ImaginaMenu\Analytics\Stats::table() ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuerySchemaChange
 		wp_clear_scheduled_hook( \ImaginaMenu\Analytics\Stats::CRON );
 		Health::clear();

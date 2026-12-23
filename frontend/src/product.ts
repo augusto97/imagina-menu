@@ -34,6 +34,8 @@ export function start(): void {
 		if ( ! button.disabled && ! /\b(disabled|wc-variation-selection-needed)\b/.test( button.className ) ) return false;
 		form.scrollIntoView( { behavior: matchMedia( '(prefers-reduced-motion: reduce)' ).matches ? 'auto' : 'smooth', block: 'center' } );
 		form.classList.add( 'imm-pick' );
+		// El foco en la primera opción sin elegir: se ve cuál falta y el lector de pantalla la dice.
+		[ ...form.querySelectorAll<HTMLSelectElement>( 'select' ) ].find( ( s ) => ! s.value )?.focus( { preventScroll: true } );
 		setTimeout( () => form.classList.remove( 'imm-pick' ), 1800 );
 		return true;
 	};
