@@ -181,6 +181,9 @@ final class Normalizer {
 		$out['trigger']['selector'] = self::selector( (string) $out['trigger']['selector'] );
 		$out['desktop']['selector'] = self::selector( (string) $out['desktop']['selector'] );
 
+		$out['bottom_bar']['hide_theme'] = self::selector( (string) $out['bottom_bar']['hide_theme'] );
+
+		$out['drawer']['logo_image']['url']  = self::url( (string) $out['drawer']['logo_image']['url'] );
 		$out['app_bar']['logo_image']['url'] = self::url( (string) $out['app_bar']['logo_image']['url'] );
 		$out['bottom_bar']['badge_bg']       = self::color( (string) $out['bottom_bar']['badge_bg'] ) ?? '#e11d48';
 		$out['bottom_bar']['badge_fg']       = self::color( (string) $out['bottom_bar']['badge_fg'] ) ?? '#ffffff';

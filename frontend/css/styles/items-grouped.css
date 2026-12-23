@@ -34,6 +34,18 @@
 	content: "";
 }
 
+/* Modo rejilla: tarjetas blancas sobre el fondo gris */
+.imm-drawer {
+	--imm-grid-bg: var(--imm-bg);
+}
+
+/* «Ver todo» es una fila más del grupo: la línea fina basta */
+.imm-level > .imm-all.imm-end {
+	margin-top: 0;
+	border-top: 0;
+	padding-top: 0;
+}
+
 .imm-level > .imm-head {
 	padding: 22px 16px 8px;
 }

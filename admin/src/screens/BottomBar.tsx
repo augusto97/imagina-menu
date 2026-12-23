@@ -12,10 +12,13 @@ import { Notice } from '@/components/ui/feedback';
 import { Input, Select } from '@/components/ui/input';
 import { dndAccessibility } from '@/lib/dnd';
 import { __ } from '@/lib/i18n';
+import { useRouter } from '@/lib/router';
 import { makeBottomItem, setProfile, useActiveProfile, useStore } from '@/lib/store';
+import { toast } from '@/lib/toast';
 import type { BottomAction, BottomItem, Env, Profile } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { ContrastRow } from './Design';
+import { Suggestions } from './Drawer';
 
 const ACTIONS: { value: BottomAction; label: string; hint: string; icon: string }[] = [
 	{ value: 'link', label: __( 'Enlace' ), hint: __( 'Va a una página.' ), icon: 'house' },
@@ -79,12 +82,17 @@ export function BottomBarScreen() {
 		setSelected( 0 );
 	};
 
-	/** Encender una barra sin accesos no mostraría nada: empieza con los sugeridos. */
+	/** Encender una barra sin accesos no mostraría nada: empieza con los sugeridos. Si el tema trae su propia barra inferior, se oculta: si no, se ven dos. */
 	const enable = () => {
 		if ( ! items.length ) {
 			suggested();
 		}
 		setProfile( [ 'bottom_bar', 'enabled' ], true );
+		if ( b.hide_theme || ! env?.theme.bar || env.can_edit_css === false ) {
+			return;
+		}
+		setProfile( [ 'bottom_bar', 'hide_theme' ], env.theme.bar );
+		toast( `${ __( 'La barra inferior de' ) } ${ env.theme.name } ${ __( 'se oculta en celulares para no tener dos. Se cambia en «Barra del tema».' ) }`, 'green', { label: __( 'Ver' ), run: () => useRouter.getState().go( 'barra', 'barra-tema' ) } );
 	};
 
 	return (
@@ -213,6 +221,16 @@ export function BottomBarScreen() {
 							</div>
 						</Row>
 					</Section>
+
+					{ ( env?.theme.bar || b.hide_theme ) && (
+						<Section id="barra-tema" fold={ b.hide_theme ? 'closed' : 'open' } summary={ b.hide_theme ? `${ __( 'Oculta en celulares:' ) } ${ b.hide_theme }` : undefined } title={ __( 'Barra del tema' ) } description={ __( 'Tu tema trae su propia barra inferior. Para no tener dos, se oculta en las páginas donde se ve esta.' ) }>
+							<Row label={ __( 'Selector CSS' ) } stacked>
+								<Input value={ b.hide_theme } disabled={ env?.can_edit_css === false } onChange={ ( e ) => setProfile( [ 'bottom_bar', 'hide_theme' ], e.target.value ) } placeholder=".wd-toolbar" className="imm:font-mono imm:text-xs" />
+								{ env?.can_edit_css !== false && <Suggestions values={ env?.theme.bar ? [ env.theme.bar ] : [] } theme={ env?.theme.name ?? '' } onPick={ ( v ) => setProfile( [ 'bottom_bar', 'hide_theme' ], v ) } /> }
+								{ env?.can_edit_css === false && <p className="imm:text-[12px] imm:text-amber-700">{ __( 'Solo un administrador puede cambiar esto: afecta a todo el sitio, igual que el «CSS adicional» de WordPress.' ) }</p> }
+							</Row>
+						</Section>
+					) }
 
 					<Section fold="closed" title={ __( 'Contador' ) } summary={ b.badge_custom ? __( 'Con colores propios.' ) : __( 'Con los colores de las insignias del diseño.' ) } description={ __( 'El número del carrito y de favoritos (y las insignias de texto fijo) en esta barra.' ) }>
 						<ToggleRow

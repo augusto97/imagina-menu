@@ -1,4 +1,8 @@
 /* Icono blanco en un cuadro del color de acento. */
+.imm-drawer {
+	--imm-grid-i: var(--imm-accent-fg);
+}
+
 .imm-a > .imm-i:first-child,
 .imm-tp-tab > .imm-i:first-child {
 	box-sizing: content-box;

@@ -427,14 +427,36 @@ final class Frontend {
 		if ( '' === $state || ' imm-pick-first' === $state ) {
 			$html = self::swap( $html, Renderer::P_OOS_ON, Renderer::P_OOS_OFF, '' );
 		}
+		$price = self::bar_price( $product, $html );
+		$html  = self::swap( $html, Renderer::P_FROM_ON, Renderer::P_FROM_OFF, '' );
 		$terms = get_the_terms( $id, 'product_cat' );
 		$back  = is_array( $terms ) && $terms ? get_term_link( $terms[0] ) : '';
 		$back  = is_string( $back ) && '' !== $back ? $back : (string) ( function_exists( 'wc_get_page_permalink' ) ? wc_get_page_permalink( 'shop' ) : home_url( '/' ) );
 		return str_replace(
 			array( Renderer::P_PRICE, Renderer::P_ADD, Renderer::P_BUY, Renderer::P_TITLE, Renderer::P_BACK, Renderer::P_STATE, Renderer::P_ADD_ON, Renderer::P_ADD_OFF, Renderer::P_BUY_ON, Renderer::P_BUY_OFF, Renderer::P_OOS_ON, Renderer::P_OOS_OFF ),
-			array( wp_kses_post( (string) $product->get_price_html() ), esc_url( $add ), esc_url( $buy ), esc_html( wp_strip_all_tags( $product->get_name() ) ), esc_url( $back ), $state, '', '', '', '', '', '' ),
+			array( $price, esc_url( $add ), esc_url( $buy ), esc_html( wp_strip_all_tags( $product->get_name() ) ), esc_url( $back ), $state, '', '', '', '', '', '' ),
 			$html
 		);
+	}
+
+	/**
+	 * Precio de la barra de compra. Con varios precios, «Desde $149.900»: el rango completo no deja sitio
+	 * a los botones en un celular. Solo si el precio que muestra la tienda contiene ese mínimo: así no se
+	 * salta a los plugins que ocultan o cambian precios (mayoristas, «inicia sesión para ver el precio»).
+	 */
+	private static function bar_price( \WC_Product $product, string $html ): string {
+		$price = wp_kses_post( (string) $product->get_price_html() );
+		$start = strpos( $html, Renderer::P_FROM_ON );
+		$end   = strpos( $html, Renderer::P_FROM_OFF );
+		if ( false === $start || false === $end || ! $product instanceof \WC_Product_Variable ) {
+			return $price;
+		}
+		$min  = wc_price( (float) $product->get_variation_price( 'min', true ) );
+		$from = substr( $html, $start + strlen( Renderer::P_FROM_ON ), $end - $start - strlen( Renderer::P_FROM_ON ) );
+		if ( $product->get_variation_price( 'min', true ) === $product->get_variation_price( 'max', true ) || ! str_contains( wp_strip_all_tags( $price ), wp_strip_all_tags( $min ) ) ) {
+			return $price;
+		}
+		return str_replace( '%s', wp_kses_post( $min ), $from );
 	}
 
 	private static function swap( string $html, string $start, string $end, string $with ): string {

@@ -78,6 +78,10 @@ final class Defaults {
 				'language_switcher' => true,
 				'close_position'   => 'outside', // outside | inside | none
 				'show_logo'        => true,
+				'logo_image'       => array( // otra imagen solo para el panel (vacía = el logo del sitio)
+					'id'  => 0,
+					'url' => '',
+				),
 				'title'            => '',
 				'account'          => true,
 				'search'           => true,
@@ -122,6 +126,8 @@ final class Defaults {
 				'shape'          => 'bar', // bar | floating (isla) | rounded (esquinas de arriba redondeadas)
 				'hide_on_scroll' => true,
 				'hide_on'        => array( 'checkout' ),
+				// Barra inferior del tema que se oculta en celulares cuando esta se muestra (selector CSS).
+				'hide_theme'     => '',
 				'blur'           => false,
 				// Contadores (carrito, favoritos, texto fijo) con colores propios; apagado: los de las
 				// insignias (Diseño → Acento e insignias).

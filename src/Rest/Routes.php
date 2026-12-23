@@ -641,13 +641,14 @@ final class Routes {
 			return $doc;
 		}
 		// JSON malformado ("design":"x") no debe provocar un error 500.
-		foreach ( array( 'design', 'trigger', 'desktop', 'app_bar', 'listing' ) as $key ) {
+		foreach ( array( 'design', 'trigger', 'desktop', 'app_bar', 'bottom_bar', 'listing' ) as $key ) {
 			$doc[ $key ] = is_array( $doc[ $key ] ?? null ) ? $doc[ $key ] : array();
 		}
 		$doc['design']['custom_css'] = $current['design']['custom_css'] ?? '';
 		$doc['hide_theme_selector']  = $current['hide_theme_selector'] ?? '';
 		$doc['trigger']['selector']  = $current['trigger']['selector'] ?? '';
 		$doc['desktop']['selector']  = $current['desktop']['selector'] ?? '';
+		$doc['bottom_bar']['hide_theme'] = $current['bottom_bar']['hide_theme'] ?? '';
 		$doc['app_bar']['hide_header'] = $current['app_bar']['hide_header'] ?? '';
 		// Dónde están los filtros de la tienda: el JS los mueve a un panel (cambia partes del tema).
 		$doc['listing']['filter_selector'] = $current['listing']['filter_selector'] ?? '';

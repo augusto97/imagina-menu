@@ -98,7 +98,9 @@ final class CssBuilder {
 		// Reserva el alto de la barra (sin saltos) y sube el botón flotante por encima de ella.
 		// scroll-padding: lo que se enfoca con el teclado o se enlaza con #ancla no queda tapado por las barras.
 		$gap        = 'floating' === $profile['bottom_bar']['shape'] ? 10 : 0;
-		$space      = ':root{--imm-fab-y:calc(var(--imm-bb-h) + ' . ( $gap + 16 ) . 'px)}' . $root . 'body{padding-bottom:calc(var(--imm-bb-h) + ' . $gap . 'px + env(safe-area-inset-bottom,0px))!important}' . ( trim( $root ) ?: 'html' ) . '{scroll-padding-bottom:' . ( 62 + $gap ) . 'px}';
+		// La barra inferior del tema se oculta solo donde se ve la nuestra (en el pago, por ejemplo, vuelve).
+		$theirs     = '' !== $profile['bottom_bar']['hide_theme'] ? self::scope( $root, $profile['bottom_bar']['hide_theme'] ) . '{display:none!important}' : '';
+		$space      = $theirs . ':root{--imm-fab-y:calc(var(--imm-bb-h) + ' . ( $gap + 16 ) . 'px)}' . $root . 'body{padding-bottom:calc(var(--imm-bb-h) + ' . $gap . 'px + env(safe-area-inset-bottom,0px))!important}' . ( trim( $root ) ?: 'html' ) . '{scroll-padding-bottom:' . ( 62 + $gap ) . 'px}';
 		$bbar_space = $mobile && ! ( $on && $desk['bottom_bar'] ) ? '@media (max-width:' . $bp . 'px){' . $space . '}' : $space;
 
 		$full = self::asset( 'drawer.css' );
@@ -120,6 +122,10 @@ final class CssBuilder {
 		}
 		$full .= self::search_design( $profile['search'], $bp );
 		$full .= self::style( $design['style'], $design['tokens'] );
+		if ( $profile['drawer']['width'] >= 100 && 'rounded' === $design['style']['panel'] && 'bottom' !== $profile['drawer']['side'] ) {
+			// A pantalla completa las esquinas redondeadas dejaban ver la página por detrás.
+			$full .= '@media (max-width:' . (int) $profile['drawer']['max_width'] . 'px){.imm-side-' . $profile['drawer']['side'] . '{border-radius:0}}';
+		}
 		if ( ! empty( $profile['drawer']['language_switcher'] ) ) {
 			$full .= '.imm-langs{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}.imm-langs a:not(#_){display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border:1px solid var(--imm-border);border-radius:999px;color:inherit;font-size:.85em;text-decoration:none}.imm-langs a[aria-current]:not(#_){border-color:var(--imm-accent);color:var(--imm-accent-text);font-weight:700}';
 		}
@@ -498,7 +504,7 @@ final class CssBuilder {
 	}
 
 	/** Contraste WCAG entre dos colores #rrggbb. */
-	private static function contrast( string $a, string $b ): float {
+	public static function contrast( string $a, string $b ): float {
 		$lum = static function ( string $hex ): float {
 			$sum = 0.0;
 			foreach ( array( 1 => 0.2126, 3 => 0.7152, 5 => 0.0722 ) as $i => $weight ) {

@@ -120,6 +120,12 @@
 	margin-top: 10px;
 }
 
+/* Sin logo ni título, la cuenta y el botón de cerrar comparten fila */
+.imm-d-top > .imm-account {
+	flex: 1;
+	min-width: 0;
+}
+
 /* Logo del panel: tamaño fijo con !important (temas y plugins de imágenes fuerzan «height: auto»). */
 .imm-logo img {
 	display: block !important;
@@ -208,7 +214,7 @@ button.imm-close {
 	height: 24px;
 }
 
-.imm-close--in {
+button.imm-close--in {
 	margin-inline: auto -10px;
 }
 
@@ -652,6 +658,13 @@ button.imm-back {
 	margin: 0;
 	padding: 0;
 	list-style: none;
+}
+
+/* Enlaces cortos en dos columnas: dejan más sitio a las categorías */
+.imm-links {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 136px), 1fr));
+	column-gap: 14px;
 }
 
 .imm-links a {

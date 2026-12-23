@@ -206,6 +206,8 @@ export interface Profile {
 		language_switcher: boolean;
 		close_position: 'outside' | 'inside' | 'none';
 		show_logo: boolean;
+		/** Otra imagen solo para el panel (vacía = el logo del sitio). */
+		logo_image: { id: number; url: string };
 		title: string;
 		account: boolean;
 		search: boolean;
@@ -238,6 +240,8 @@ export interface Profile {
 		shape: 'bar' | 'floating' | 'rounded';
 		hide_on_scroll: boolean;
 		hide_on: string[];
+		/** Barra inferior del tema que se oculta en celulares cuando esta se muestra (selector CSS). */
+		hide_theme: string;
 		blur: boolean;
 		/** Contadores con colores propios (apagado: los de las insignias en Diseño). */
 		badge_custom: boolean;
@@ -389,7 +393,7 @@ export interface Env {
 	sample_category?: string;
 	catalog_page?: CatalogPage | null;
 	wp_menus: { id: number; name: string; count: number }[];
-	theme: { name: string; template: string; selectors: string[]; header?: string[]; /** El tema está en la lista de los conocidos: sus selectores son seguros. */ header_known?: boolean };
+	theme: { name: string; template: string; selectors: string[]; header?: string[]; /** Barra inferior propia del tema («» si no tiene una conocida). */ bar?: string; /** El tema está en la lista de los conocidos: sus selectores son seguros. */ header_known?: boolean };
 	optimizers: { name: string; advice: string }[];
 	imagina_turbo: boolean;
 	/** Plugin de favoritos activo: YITH o TI Wishlist. */

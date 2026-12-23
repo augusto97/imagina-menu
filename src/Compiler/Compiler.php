@@ -271,6 +271,10 @@ final class Compiler {
 				}
 			}
 		}
+		if ( $profile['bottom_bar']['enabled'] && '' === $profile['bottom_bar']['hide_theme'] && \ImaginaMenu\Integrations\Environment::theme_bar() ) {
+			/* translators: 1: nombre del tema, 2: nombre del perfil */
+			$warnings[] = sprintf( __( '%1$s tiene su propia barra inferior y se asoma detrás de la de «%2$s». Ocúltala en Barra inferior → Barra del tema.', 'imagina-menu' ), (string) wp_get_theme()->get( 'Name' ), $profile['title'] );
+		}
 		if ( $profile['app_bar']['enabled'] && '' === $profile['app_bar']['hide_header'] ) {
 			/* translators: %s: nombre del perfil */
 			$warnings[] = sprintf( __( 'En «%s» la barra superior está activa y la cabecera del tema también se ve en el celular. Indica cuál ocultar en Barra superior → Cabecera del tema.', 'imagina-menu' ), $profile['title'] );
@@ -662,7 +666,7 @@ final class Compiler {
 	 * Datos del sitio que usan las plantillas.
 	 *
 	 * @param array<string, mixed> $profile
-	 * @return array<string, string>
+	 * @return array<string, string|bool>
 	 */
 	public static function site( array $profile, string $lang = '' ): array {
 		$woo     = function_exists( 'wc_get_page_permalink' );
@@ -688,6 +692,7 @@ final class Compiler {
 			'logo'             => $logo_id ? (string) wp_get_attachment_image_url( $logo_id, 'medium' ) : '',
 			'home_url'         => $home,
 			'account_url'      => $account,
+			'can_register'     => (bool) get_option( 'users_can_register' ) || ( $woo && 'yes' === get_option( 'woocommerce_enable_myaccount_registration' ) ),
 			'cart_url'         => $woo ? $page( 'woocommerce_cart_page_id' ) : '',
 			'wishlist_url'     => \ImaginaMenu\Integrations\Wishlist::url(),
 			'catalog_url'      => $woo ? self::catalog_url( $lang ) : '',

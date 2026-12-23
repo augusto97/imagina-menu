@@ -42,6 +42,17 @@ final class Environment {
 		'twentytwentyfour' => array( self::BLOCK_HEADER ),
 	);
 
+	/** Barra inferior propia de algunos temas de tienda: con la nuestra encima se ven dos. */
+	private const BAR_SELECTORS = array(
+		'storefront' => '.storefront-handheld-footer-bar',
+		'woodmart'   => '.wd-toolbar',
+	);
+
+	/** Selector de la barra inferior del tema activo («» si no tiene una conocida). */
+	public static function theme_bar(): string {
+		return self::BAR_SELECTORS[ (string) get_template() ] ?? '';
+	}
+
 	/**
 	 * Temas cuyo botón móvil existe siempre (verificado con Playwright). Hello Elementor no está:
 	 * sin el constructor de cabeceras de Elementor no imprime botón de menú.
@@ -71,6 +82,7 @@ final class Environment {
 			'theme'            => array(
 				'name'      => $theme->get( 'Name' ),
 				'template'  => $template,
+				'bar'       => self::theme_bar(),
 				'selectors' => self::THEME_SELECTORS[ $template ] ?? array( $blocks ? self::BLOCK_TOGGLE : '.menu-toggle' ),
 				// Elementor Pro (constructor de temas) usa .elementor-location-header con cualquier tema.
 				'header_known' => $blocks || isset( self::HEADER_SELECTORS[ $template ] ),

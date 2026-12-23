@@ -155,6 +155,15 @@ Pendiente: barra superior móvil (M8), bloques Banner/Promo, Moneda y Vistos rec
 
 **v0.9.1**: catálogos muy grandes más livianos. Sin analítica, los enlaces ya no llevan el identificador que solo servía para contar clics: con 1.779 categorías el HTML compilado del menú baja de 42,9 a 32,3 KB comprimidos. Si la página que se ve no está en el menú, el JS ya no la busca entre todos los enlaces al abrir. Medido con esas 1.779 categorías y la CPU a 4×: abrir el panel, 88 ms de mediana (72 a 88 en 8 aperturas). Se mantiene la decisión de no descargar niveles aparte (ver docs/03). Corregido: con el selector de idioma en el panel, no se abría en el nivel de la página actual si estaba en un nivel profundo; y la analítica cuenta los días con la hora del sitio (antes, con la hora UTC).
 
+**v0.9.2**: revisión visual del menú en una tienda y en un sitio de servicios sin tienda (unas 150 capturas: los 12 estilos, los modos de submenú, las barras, la ficha, los listados, escritorio, 320 px, tablet y horizontal). Corregido:
+- Panel: doble línea sobre «Ver todo»; modo rejilla con líneas sueltas y tarjetas deformadas en varios estilos; palabras largas encimadas en «Dos columnas» y «Pestañas» (las columnas dependen ahora del ancho del panel, no de la pantalla); esquinas que dejaban ver la página con el panel a pantalla completa; botón de cerrar al lado equivocado cuando no hay logo.
+- Barras: con un tema que trae su propia barra inferior (Storefront, WoodMart) se veían dos; el contador del carrito era ovalado.
+- Ficha: barra de compra apretada con varios precios en celulares angostos; el aviso de «se añadió al carrito» quedaba debajo de la cabecera transparente.
+- Sitios sin tienda: al instalar no se activan cuenta ni carrito, el menú inicial usa el menú de WordPress o las páginas con sus subpáginas, y los enlaces de contacto solo aparecen si la página existe. «Ingresar o registrarse» dice «Ingresar» si no se permite el registro.
+- Logo: otra imagen solo para la cabecera del panel y, al instalar, cabecera clara si el logo no se lee sobre la oscura.
+
+Pendiente de decidir (función nueva): resultados en vivo en el buscador propio cuando no está Imagina Search.
+
 ## Estado de la implementación (v0.9.0) — estabilidad y facilidad de uso
 
 Resultado de la auditoría completa de la 0.8.0 (56 observaciones): reúne lo planeado para la 0.8.1 («que nada falle») y la 0.9.0 («más fácil de usar»).

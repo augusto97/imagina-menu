@@ -149,6 +149,20 @@ span.imm-buy-b {
 	font-size: 14px;
 }
 
+/* Pantallas angostas: primero caben el precio y los botones; los iconos ceden el sitio */
+@media (max-width: 379px) {
+	.imm-buy--full .imm-buy-ic ~ .imm-buy-ic {
+		display: none;
+	}
+}
+
+@media (max-width: 359px) {
+	.imm-buy--full a.imm-buy-ic,
+	.imm-buy--full button.imm-buy-ic {
+		display: none;
+	}
+}
+
 a.imm-buy-1 {
 	background: var(--imm-buy-ab, var(--imm-accent));
 	color: var(--imm-buy-af, var(--imm-accent-fg));

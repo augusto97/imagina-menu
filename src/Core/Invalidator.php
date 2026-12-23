@@ -38,6 +38,8 @@ final class Invalidator {
 		'woocommerce_shop_page_id',
 		'woocommerce_cart_page_id',
 		'woocommerce_myaccount_page_id',
+		'woocommerce_enable_myaccount_registration',
+		'users_can_register',
 	);
 
 	/** Datos de una categoría que salen en el menú: el orden (arrastrar en WooCommerce) y la foto. */

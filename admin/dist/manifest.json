@@ -1,52 +1,45 @@
 {
-  "_Design-BWeX0pdB.js": {
-    "file": "assets/Design-BWeX0pdB.js",
+  "_Design-71GF9MrT.js": {
+    "file": "assets/Design-71GF9MrT.js",
     "name": "Design",
     "isDynamicEntry": true,
     "imports": [
-      "_boot-Dq-kv48k.js",
-      "_MediaField-nVxrptY7.js",
-      "_chevron-right-CbmAf0Bj.js"
+      "_boot-C7uwQTDB.js",
+      "_MediaField-B6MqWTWn.js",
+      "_chevron-right-BRFXa7uL.js"
     ]
   },
-  "_IconPicker-CBBblFmg.js": {
-    "file": "assets/IconPicker-CBBblFmg.js",
+  "_IconPicker-C0qeSUt7.js": {
+    "file": "assets/IconPicker-C0qeSUt7.js",
     "name": "IconPicker",
     "imports": [
-      "_boot-Dq-kv48k.js",
-      "_IconView-BA8DTOLd.js"
+      "_boot-C7uwQTDB.js",
+      "_IconView-CrdRitDe.js"
     ]
   },
-  "_IconView-BA8DTOLd.js": {
-    "file": "assets/IconView-BA8DTOLd.js",
+  "_IconView-CrdRitDe.js": {
+    "file": "assets/IconView-CrdRitDe.js",
     "name": "IconView",
     "imports": [
-      "_boot-Dq-kv48k.js"
+      "_boot-C7uwQTDB.js"
     ]
   },
-  "_MediaField-nVxrptY7.js": {
-    "file": "assets/MediaField-nVxrptY7.js",
+  "_MediaField-B6MqWTWn.js": {
+    "file": "assets/MediaField-B6MqWTWn.js",
     "name": "MediaField",
     "imports": [
-      "_boot-Dq-kv48k.js"
+      "_boot-C7uwQTDB.js"
     ]
   },
-  "_ObjectSearch-QE0FH6jF.js": {
-    "file": "assets/ObjectSearch-QE0FH6jF.js",
+  "_ObjectSearch-NzpyXlnn.js": {
+    "file": "assets/ObjectSearch-NzpyXlnn.js",
     "name": "ObjectSearch",
     "imports": [
-      "_boot-Dq-kv48k.js"
+      "_boot-C7uwQTDB.js"
     ]
   },
-  "_arrow-up-DVprMSwF.js": {
-    "file": "assets/arrow-up-DVprMSwF.js",
-    "name": "arrow-up",
-    "imports": [
-      "_boot-Dq-kv48k.js"
-    ]
-  },
-  "_boot-Dq-kv48k.js": {
-    "file": "assets/boot-Dq-kv48k.js",
+  "_boot-C7uwQTDB.js": {
+    "file": "assets/boot-C7uwQTDB.js",
     "name": "boot",
     "isDynamicEntry": true,
     "imports": [
@@ -64,37 +57,37 @@
       "src/screens/Search.tsx",
       "src/screens/AppBar.tsx",
       "src/screens/Desktop.tsx",
-      "_Design-BWeX0pdB.js",
+      "_Design-71GF9MrT.js",
       "src/screens/Analytics.tsx",
       "src/screens/Settings.tsx"
     ]
   },
-  "_chevron-right-CbmAf0Bj.js": {
-    "file": "assets/chevron-right-CbmAf0Bj.js",
+  "_chevron-right-BRFXa7uL.js": {
+    "file": "assets/chevron-right-BRFXa7uL.js",
     "name": "chevron-right",
     "imports": [
-      "_boot-Dq-kv48k.js"
+      "_boot-C7uwQTDB.js"
     ]
   },
-  "_dnd-DCqYupcU.js": {
-    "file": "assets/dnd-DCqYupcU.js",
+  "_dnd-C6c697kz.js": {
+    "file": "assets/dnd-C6c697kz.js",
     "name": "dnd",
     "imports": [
-      "_boot-Dq-kv48k.js"
+      "_boot-C7uwQTDB.js"
     ]
   },
-  "_grip-vertical-CZZWGRtv.js": {
-    "file": "assets/grip-vertical-CZZWGRtv.js",
+  "_grip-vertical-DFeHCEnl.js": {
+    "file": "assets/grip-vertical-DFeHCEnl.js",
     "name": "grip-vertical",
     "imports": [
-      "_boot-Dq-kv48k.js"
+      "_boot-C7uwQTDB.js"
     ]
   },
-  "_mouse-pointer-click-N0fXee3W.js": {
-    "file": "assets/mouse-pointer-click-N0fXee3W.js",
+  "_mouse-pointer-click-BoJls4jN.js": {
+    "file": "assets/mouse-pointer-click-BoJls4jN.js",
     "name": "mouse-pointer-click",
     "imports": [
-      "_boot-Dq-kv48k.js"
+      "_boot-C7uwQTDB.js"
     ]
   },
   "node_modules/@fontsource-variable/inter/files/inter-cyrillic-ext-wght-normal.woff2": {
@@ -126,12 +119,12 @@
     "src": "node_modules/@fontsource-variable/inter/files/inter-vietnamese-wght-normal.woff2"
   },
   "src/main.tsx": {
-    "file": "assets/main-D8Al7r4H.js",
+    "file": "assets/main-ptGh09Se.js",
     "name": "main",
     "src": "src/main.tsx",
     "isEntry": true,
     "dynamicImports": [
-      "_boot-Dq-kv48k.js"
+      "_boot-C7uwQTDB.js"
     ],
     "css": [
       "assets/main-0gAc7t_m.css"
@@ -147,169 +140,167 @@
     ]
   },
   "src/screens/Analytics.tsx": {
-    "file": "assets/Analytics-CwC4-vn0.js",
+    "file": "assets/Analytics-DeQHp4qF.js",
     "name": "Analytics",
     "src": "src/screens/Analytics.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_boot-Dq-kv48k.js",
-      "_mouse-pointer-click-N0fXee3W.js",
+      "_boot-C7uwQTDB.js",
+      "_mouse-pointer-click-BoJls4jN.js",
       "src/main.tsx"
     ]
   },
   "src/screens/AppBar.tsx": {
-    "file": "assets/AppBar-B-wJLL4c.js",
+    "file": "assets/AppBar-0J23-Iy6.js",
     "name": "AppBar",
     "src": "src/screens/AppBar.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_boot-Dq-kv48k.js",
-      "_Design-BWeX0pdB.js",
-      "_IconPicker-CBBblFmg.js",
-      "_IconView-BA8DTOLd.js",
-      "_MediaField-nVxrptY7.js",
-      "_ObjectSearch-QE0FH6jF.js",
+      "_boot-C7uwQTDB.js",
+      "_Design-71GF9MrT.js",
+      "_IconPicker-C0qeSUt7.js",
+      "_IconView-CrdRitDe.js",
+      "_MediaField-B6MqWTWn.js",
+      "_ObjectSearch-NzpyXlnn.js",
       "src/screens/Drawer.tsx",
-      "_arrow-up-DVprMSwF.js",
       "src/main.tsx",
-      "_chevron-right-CbmAf0Bj.js"
+      "_chevron-right-BRFXa7uL.js"
     ]
   },
   "src/screens/BottomBar.tsx": {
-    "file": "assets/BottomBar-D7U8upd1.js",
+    "file": "assets/BottomBar--TMn_zWy.js",
     "name": "BottomBar",
     "src": "src/screens/BottomBar.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_boot-Dq-kv48k.js",
-      "_Design-BWeX0pdB.js",
-      "_IconPicker-CBBblFmg.js",
-      "_IconView-BA8DTOLd.js",
-      "_dnd-DCqYupcU.js",
+      "_boot-C7uwQTDB.js",
+      "_Design-71GF9MrT.js",
+      "_IconPicker-C0qeSUt7.js",
+      "_IconView-CrdRitDe.js",
+      "_dnd-C6c697kz.js",
+      "src/screens/Drawer.tsx",
       "src/main.tsx",
-      "_MediaField-nVxrptY7.js",
-      "_chevron-right-CbmAf0Bj.js"
+      "_MediaField-B6MqWTWn.js",
+      "_chevron-right-BRFXa7uL.js"
     ]
   },
   "src/screens/Builder.tsx": {
-    "file": "assets/Builder-R4wthdSc.js",
+    "file": "assets/Builder-DT02MjKL.js",
     "name": "Builder",
     "src": "src/screens/Builder.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_boot-Dq-kv48k.js",
-      "_IconPicker-CBBblFmg.js",
-      "_MediaField-nVxrptY7.js",
-      "_ObjectSearch-QE0FH6jF.js",
-      "_IconView-BA8DTOLd.js",
-      "_dnd-DCqYupcU.js",
-      "_grip-vertical-CZZWGRtv.js",
-      "_chevron-right-CbmAf0Bj.js",
-      "_arrow-up-DVprMSwF.js",
-      "_mouse-pointer-click-N0fXee3W.js",
+      "_boot-C7uwQTDB.js",
+      "_IconPicker-C0qeSUt7.js",
+      "_MediaField-B6MqWTWn.js",
+      "_ObjectSearch-NzpyXlnn.js",
+      "_IconView-CrdRitDe.js",
+      "_dnd-C6c697kz.js",
+      "_grip-vertical-DFeHCEnl.js",
+      "_chevron-right-BRFXa7uL.js",
+      "_mouse-pointer-click-BoJls4jN.js",
       "src/main.tsx"
     ]
   },
   "src/screens/Catalog.tsx": {
-    "file": "assets/Catalog-B3TrTw9P.js",
+    "file": "assets/Catalog-Bo43nySf.js",
     "name": "Catalog",
     "src": "src/screens/Catalog.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_boot-Dq-kv48k.js",
+      "_boot-C7uwQTDB.js",
       "src/main.tsx"
     ]
   },
   "src/screens/Desktop.tsx": {
-    "file": "assets/Desktop-1vjxrA_s.js",
+    "file": "assets/Desktop-BvQmy_3_.js",
     "name": "Desktop",
     "src": "src/screens/Desktop.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_boot-Dq-kv48k.js",
+      "_boot-C7uwQTDB.js",
       "src/main.tsx"
     ]
   },
   "src/screens/Drawer.tsx": {
-    "file": "assets/Drawer-CqjkTJor.js",
+    "file": "assets/Drawer-CGjycSPX.js",
     "name": "Drawer",
     "src": "src/screens/Drawer.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_boot-Dq-kv48k.js",
-      "_IconPicker-CBBblFmg.js",
-      "_IconView-BA8DTOLd.js",
-      "_MediaField-nVxrptY7.js",
-      "_arrow-up-DVprMSwF.js",
+      "_boot-C7uwQTDB.js",
+      "_IconPicker-C0qeSUt7.js",
+      "_IconView-CrdRitDe.js",
+      "_MediaField-B6MqWTWn.js",
       "src/main.tsx"
     ]
   },
   "src/screens/Listing.tsx": {
-    "file": "assets/Listing-Bcq6_K7t.js",
+    "file": "assets/Listing-CS5VjJQq.js",
     "name": "Listing",
     "src": "src/screens/Listing.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_boot-Dq-kv48k.js",
+      "_boot-C7uwQTDB.js",
       "src/main.tsx"
     ]
   },
   "src/screens/Menus.tsx": {
-    "file": "assets/Menus-bbZWu_PL.js",
+    "file": "assets/Menus-Cr6Vluhw.js",
     "name": "Menus",
     "src": "src/screens/Menus.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_boot-Dq-kv48k.js",
+      "_boot-C7uwQTDB.js",
       "src/main.tsx"
     ]
   },
   "src/screens/Product.tsx": {
-    "file": "assets/Product-C-kih58x.js",
+    "file": "assets/Product-CZdH7QQM.js",
     "name": "Product",
     "src": "src/screens/Product.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_boot-Dq-kv48k.js",
-      "_Design-BWeX0pdB.js",
-      "_IconView-BA8DTOLd.js",
+      "_boot-C7uwQTDB.js",
+      "_Design-71GF9MrT.js",
+      "_IconView-CrdRitDe.js",
       "src/main.tsx",
-      "_MediaField-nVxrptY7.js",
-      "_chevron-right-CbmAf0Bj.js"
+      "_MediaField-B6MqWTWn.js",
+      "_chevron-right-BRFXa7uL.js"
     ]
   },
   "src/screens/Profiles.tsx": {
-    "file": "assets/Profiles-CPQyQph9.js",
+    "file": "assets/Profiles-BehwhqH-.js",
     "name": "Profiles",
     "src": "src/screens/Profiles.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_boot-Dq-kv48k.js",
-      "_dnd-DCqYupcU.js",
-      "_ObjectSearch-QE0FH6jF.js",
-      "_grip-vertical-CZZWGRtv.js",
+      "_boot-C7uwQTDB.js",
+      "_dnd-C6c697kz.js",
+      "_ObjectSearch-NzpyXlnn.js",
+      "_grip-vertical-DFeHCEnl.js",
       "src/main.tsx"
     ]
   },
   "src/screens/Search.tsx": {
-    "file": "assets/Search-DfC32Kto.js",
+    "file": "assets/Search-Bcea7lVi.js",
     "name": "Search",
     "src": "src/screens/Search.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_boot-Dq-kv48k.js",
-      "_IconView-BA8DTOLd.js",
+      "_boot-C7uwQTDB.js",
+      "_IconView-CrdRitDe.js",
       "src/main.tsx"
     ]
   },
   "src/screens/Settings.tsx": {
-    "file": "assets/Settings-CGfE_922.js",
+    "file": "assets/Settings-Cjdfz0Wd.js",
     "name": "Settings",
     "src": "src/screens/Settings.tsx",
     "isDynamicEntry": true,
     "imports": [
-      "_boot-Dq-kv48k.js",
-      "_ObjectSearch-QE0FH6jF.js",
+      "_boot-C7uwQTDB.js",
+      "_ObjectSearch-NzpyXlnn.js",
       "src/main.tsx"
     ]
   }

@@ -38,6 +38,7 @@
 	line-height: 1.2;
 	text-align: center;
 	text-decoration: none;
+	hyphens: auto;
 	overflow-wrap: anywhere;
 	cursor: pointer;
 	-webkit-tap-highlight-color: transparent;
@@ -78,7 +79,10 @@
 	outline-offset: -2px;
 }
 
+/* Las columnas de tarjetas dependen del ancho de este contenedor, no del de la pantalla: en una
+   tableta el panel mide lo mismo que en un celular. */
 .imm-tp-panes {
+	container-type: inline-size;
 	position: relative;
 	min-height: 0;
 	overflow: hidden;
@@ -155,6 +159,10 @@
 	list-style: none;
 }
 
+.imm-tp-grid.imm-long {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .imm-tile {
 	position: relative;
 	display: flex;
@@ -190,6 +198,12 @@
 	height: 40%;
 }
 
+.imm-tile-l {
+	max-width: 100%;
+	hyphens: auto;
+	overflow-wrap: break-word;
+}
+
 .imm-tile .imm-badge {
 	position: absolute;
 	top: -4px;
@@ -202,8 +216,20 @@
 	font-weight: 700;
 }
 
-@media (min-width: 560px) {
+@container (max-width: 219px) {
 	.imm-tp-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@container (min-width: 305px) {
+	.imm-tp-grid.imm-long {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
+
+@container (min-width: 340px) {
+	.imm-tp-grid:not(.imm-long) {
 		grid-template-columns: repeat(4, minmax(0, 1fr));
 	}
 }

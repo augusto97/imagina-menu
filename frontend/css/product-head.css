@@ -7,6 +7,11 @@ html:not(.imm-framed) body.single-product {
 	padding-top: 0 !important;
 }
 
+/* Con un aviso arriba («… se ha añadido a tu carrito») el contenido baja: si no, queda bajo los botones */
+html:not(.imm-framed) body.single-product:has(.woocommerce-notices-wrapper > *) {
+	padding-top: calc(56px + env(safe-area-inset-top, 0px)) !important;
+}
+
 /* La etiqueta «¡Oferta!» y la lupa de la galería de WooCommerce bajan para no quedar bajo los botones */
 html:not(.imm-framed) body.single-product :is(div.product > span.onsale, .wp-block-woocommerce-product-image-gallery span.onsale, .woocommerce-product-gallery__trigger) {
 	margin-top: calc(48px + env(safe-area-inset-top, 0px));

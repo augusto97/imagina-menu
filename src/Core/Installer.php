@@ -6,6 +6,7 @@ namespace ImaginaMenu\Core;
 defined( 'ABSPATH' ) || exit;
 
 use ImaginaMenu\Compiler\Compiler;
+use ImaginaMenu\Compiler\CssBuilder;
 use ImaginaMenu\Compiler\Storage;
 use ImaginaMenu\Model\Defaults;
 use ImaginaMenu\Repository\MenuRepository;
@@ -105,6 +106,34 @@ final class Installer {
 		$profile['drawer']['footer_links'] = self::seed_footer( $woo );
 		$profile['bottom_bar']['enabled'] = $woo;
 		$profile['bottom_bar']['items']   = Defaults::suggested_bottom_items( $woo );
+		$profile['bottom_bar']['hide_theme'] = \ImaginaMenu\Integrations\Environment::theme_bar();
+		if ( ! $woo ) {
+			// Sin tienda, casi nadie inicia sesión: la cuenta y el carrito estorban. Se activan cuando se quieran.
+			$profile['drawer']['account']  = false;
+			$contact                       = self::contact_page();
+			$profile['app_bar']['actions'] = $contact > 0 ? array(
+				array_merge(
+					Defaults::app_bar_action(),
+					array(
+						'id'    => 'ab_contact',
+						'style' => 'button',
+						'icon'  => '',
+						'label' => get_the_title( $contact ),
+						'url'   => (string) get_permalink( $contact ),
+					)
+				),
+			) : array();
+		}
+		if ( self::logo_needs_light_header( (int) get_theme_mod( 'custom_logo' ), $profile['design']['tokens']['head_bg'] ) ) {
+			$profile['design']['tokens'] = array_merge(
+				$profile['design']['tokens'],
+				array(
+					'head_bg'  => '#ffffff',
+					'head_bg2' => '#f4f4f5',
+					'head_fg'  => '#18181b',
+				)
+			);
+		}
 		$profile['search']['placeholder'] = $woo ? __( 'Buscar productos…', 'imagina-menu' ) : __( 'Buscar…', 'imagina-menu' );
 		$profile['search']['popular']     = self::seed_popular( $woo );
 
@@ -126,10 +155,9 @@ final class Installer {
 			$shop = (int) get_option( 'woocommerce_shop_page_id' );
 			if ( $shop > 0 ) {
 				$items[] = array(
-					'label'  => __( 'Ofertas', 'imagina-menu' ),
-					'icon'   => 'flame',
+					'label'  => __( 'Todos los productos', 'imagina-menu' ),
+					'icon'   => 'store',
 					'object' => array( 'kind' => 'post', 'id' => $shop, 'type' => 'page' ),
-					'highlight' => true,
 				);
 			}
 			$items[] = array( 'type' => 'heading', 'label' => __( 'Comprar por categoría', 'imagina-menu' ) );
@@ -140,8 +168,7 @@ final class Installer {
 			return $items;
 		}
 
-		$locations = get_nav_menu_locations();
-		$menu_id   = (int) ( $locations['primary'] ?? $locations['menu-1'] ?? ( $locations ? reset( $locations ) : 0 ) );
+		$menu_id = self::site_menu();
 		if ( $menu_id > 0 ) {
 			$items[] = array(
 				'type'   => 'source',
@@ -155,23 +182,99 @@ final class Installer {
 			'icon'  => 'house',
 			'url'   => '/',
 		);
-		$pages   = get_pages(
+		return array_merge( $items, self::seed_pages( 0, 8 ) );
+	}
+
+	/**
+	 * Páginas del sitio con sus subpáginas (Servicios → Ortodoncia…), sin la portada ni los textos legales.
+	 *
+	 * @return list<array<string, mixed>>
+	 */
+	private static function seed_pages( int $parent, int $limit, int $depth = 1 ): array {
+		$pages = get_pages(
 			array(
-				'parent'      => 0,
+				'parent'      => $parent,
 				'sort_column' => 'menu_order,post_title',
-				'number'      => 8,
+				'number'      => $limit,
+				'exclude'     => array_filter( array( (int) get_option( 'page_on_front' ), (int) get_option( 'wp_page_for_privacy_policy' ) ) ),
 			)
 		);
+		$items = array();
 		foreach ( is_array( $pages ) ? $pages : array() as $page ) {
-			if ( (int) get_option( 'page_on_front' ) === $page->ID ) {
-				continue;
+			if ( preg_match( '/^(politica|privac|aviso-legal|terminos|terms|cookie)/', $page->post_name ) ) {
+				continue; // Los textos legales van en el pie de la página, no en el menú.
 			}
 			$items[] = array(
-				'label'  => $page->post_title,
-				'object' => array( 'kind' => 'post', 'id' => $page->ID, 'type' => 'page' ),
+				'label'    => $page->post_title,
+				'object'   => array( 'kind' => 'post', 'id' => $page->ID, 'type' => 'page' ),
+				'children' => $depth < 3 ? self::seed_pages( $page->ID, 20, $depth + 1 ) : array(),
 			);
 		}
 		return $items;
+	}
+
+	/** El menú principal del sitio: el asignado a una ubicación del tema o, si no hay, el que tiene más enlaces. */
+	private static function site_menu(): int {
+		$locations = array_filter( get_nav_menu_locations() );
+		$menu_id   = (int) ( $locations['primary'] ?? $locations['menu-1'] ?? ( $locations ? reset( $locations ) : 0 ) );
+		if ( $menu_id > 0 && wp_get_nav_menu_object( $menu_id ) ) {
+			return $menu_id;
+		}
+		$best = 0;
+		$max  = 1; // Un menú con un solo enlace no sirve de menú principal.
+		foreach ( wp_get_nav_menus() as $menu ) {
+			if ( (int) $menu->count > $max ) {
+				$best = (int) $menu->term_id;
+				$max  = (int) $menu->count;
+			}
+		}
+		return $best;
+	}
+
+	/**
+	 * ¿El logo del sitio se pierde sobre la cabecera oscura inicial del panel? Mira una muestra de sus píxeles:
+	 * uno oscuro o de color necesita cabecera blanca, igual que uno con fondo claro propio (JPG).
+	 */
+	private static function logo_needs_light_header( int $logo, string $head ): bool {
+		$file = $logo > 0 ? (string) get_attached_file( $logo ) : '';
+		if ( '' === $file || ! function_exists( 'imagecreatefromstring' ) || ! is_readable( $file ) || filesize( $file ) > 2 * MB_IN_BYTES ) {
+			return false;
+		}
+		$size = wp_getimagesize( $file );
+		if ( ! is_array( $size ) || $size[0] * $size[1] > 4000000 || $size[0] < 1 || $size[1] < 1 ) {
+			return false; // SVG o demasiado grande para abrirla aquí: se queda como está.
+		}
+		$image = @imagecreatefromstring( (string) file_get_contents( $file ) ); // phpcs:ignore WordPress.PHP.NoSilencedErrors, WordPress.WP.AlternativeFunctions
+		if ( false === $image ) {
+			return false;
+		}
+		imagepalettetotruecolor( $image );
+		$color = static fn( int $x, int $y ): array => array( ( ( $c = (int) imagecolorat( $image, $x, $y ) ) >> 24 ) & 127, sprintf( '#%06x', $c & 0xffffff ) );
+		[ $alpha, $corner ] = $color( 0, 0 );
+		if ( $alpha < 32 ) {
+			return CssBuilder::contrast( $corner, '#000000' ) > 10; // Con fondo propio: manda ese fondo.
+		}
+		$seen = 0;
+		$lost = 0;
+		for ( $i = 0; $i < 1600; $i++ ) {
+			[ $alpha, $hex ] = $color( intdiv( ( $i % 40 ) * $size[0], 40 ), intdiv( intdiv( $i, 40 ) * $size[1], 40 ) );
+			if ( $alpha < 64 ) {
+				++$seen;
+				$lost += CssBuilder::contrast( $hex, $head ) < 4.5 ? 1 : 0;
+			}
+		}
+		return $seen > 0 && $lost / $seen > .25;
+	}
+
+	/** Página de contacto publicada, por su dirección habitual (0 si no hay). */
+	private static function contact_page(): int {
+		foreach ( array( 'contacto', 'contactenos', 'contactanos', 'contact', 'contact-us' ) as $slug ) {
+			$page = get_page_by_path( $slug );
+			if ( $page instanceof \WP_Post && 'publish' === $page->post_status ) {
+				return $page->ID;
+			}
+		}
+		return 0;
 	}
 
 	/** @return list<string> */
@@ -207,11 +310,14 @@ final class Installer {
 				'icon'  => 'package',
 			);
 		}
-		$links[] = array(
-			'label' => __( 'Ayuda y contacto', 'imagina-menu' ),
-			'url'   => '/contacto/',
-			'icon'  => 'circle-help',
-		);
+		$contact = self::contact_page();
+		if ( $contact > 0 ) {
+			$links[] = array(
+				'label' => __( 'Ayuda y contacto', 'imagina-menu' ),
+				'url'   => (string) get_permalink( $contact ),
+				'icon'  => 'circle-help',
+			);
+		}
 		return $links;
 	}
 

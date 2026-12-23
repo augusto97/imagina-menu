@@ -1,4 +1,8 @@
 /* Iconos blancos en cuadros de colores, uno distinto por ítem (estilo Ajustes de iOS). */
+.imm-drawer {
+	--imm-grid-i: #fff;
+}
+
 .imm-a > .imm-i:first-child,
 .imm-tp-tab > .imm-i:first-child {
 	box-sizing: content-box;

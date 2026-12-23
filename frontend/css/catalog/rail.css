@@ -1,7 +1,7 @@
 /* Columna de categorías a la izquierda y su contenido a la derecha (AliExpress, Temu). */
 .imm-cat--rail {
 	display: grid;
-	grid-template-columns: minmax(88px, 28%) 1fr;
+	grid-template-columns: minmax(100px, 28%) 1fr;
 	align-items: start;
 	border-top: 1px solid var(--imm-border);
 }
@@ -16,6 +16,7 @@
 	background: color-mix(in srgb, var(--imm-fg) 4%, var(--imm-bg));
 	font-size: 13px;
 	line-height: 1.2;
+	hyphens: auto;
 	overflow-wrap: anywhere;
 }
 

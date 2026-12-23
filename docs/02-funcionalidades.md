@@ -138,7 +138,7 @@ Piezas que se colocan en la cabecera, entre ítems o en el pie del panel.
 
 | Bloque | Qué hace | Fase |
 |---|---|---|
-| **Cuenta** | «Hola, inicia sesión» + botón «Ingresar/Registrarse» (o «Hola, {nombre}» + accesos «Mis pedidos», «Favoritos», «Salir»). Con WooCommerce usa los endpoints de Mi cuenta. | 1 |
+| **Cuenta** | «Hola, inicia sesión» + botón «Ingresar/Registrarse» (o «Hola, {nombre}» + accesos «Mis pedidos», «Favoritos», «Salir»). Con WooCommerce usa los endpoints de Mi cuenta. Si el sitio no permite registrarse, dice solo «Ingresar» (v0.9.2). | 1 |
 | **Buscador** | Campo que abre el overlay de búsqueda (M7). | 1 |
 | **Sección** | Título + lista de ítems + «Ver todo». | 1 |
 | **Enlaces de servicio** | Ayuda, pedidos, contacto, devoluciones. | 1 |
@@ -166,6 +166,7 @@ La «app» dentro de la web.
 | Botón central destacado | círculo elevado con color de acento (estilo «vender» / «buscar») | apagado |
 | Insignias | colores propios opcionales para los contadores de la barra (v0.5.2; apagado: los de las insignias del panel); contador del carrito (cookie `imm_cc`), **favoritos** (v0.5, cookie `imm_wl` que se actualiza al añadir o quitar en YITH o TI Wishlist; el JS escucha sus eventos `added_to_wishlist`, `removed_from_wishlist`, `tinvwl_wishlist_ajax_response`), número libre, punto | carrito |
 | Comportamiento | fijo, ocultar al bajar y mostrar al subir, ocultar en páginas concretas (checkout) | ocultar al bajar |
+| Barra del tema (v0.9.2) | selector CSS de la barra inferior propia del tema; se oculta en celulares solo donde se ve esta. Se rellena sola en Storefront y WoodMart, y se puede vaciar | vacío |
 | Forma | barra completa, redondeada (esquinas de arriba redondeadas y sombra suave, v0.5.9), flotante con bordes redondeados y margen («isla») | barra completa |
 | Fondo | color, transparencia con desenfoque, borde superior, sombra | sólido |
 | Área segura | `env(safe-area-inset-bottom)` siempre | — |
@@ -357,6 +358,8 @@ Comportamiento por tipo de producto (se decide en cada visita, con el producto y
 
 - **Simple con stock**: «Agregar» es `?add-to-cart=ID` (funciona sin JS; con JS pulsa el botón del tema para conservar su AJAX y sus avisos). «Comprar ahora» es `/checkout/?add-to-cart=ID&imm_buy_now=1`; el filtro `woocommerce_add_to_cart_redirect` lleva al pago.
 - **Variable, agrupado o con opciones**: los botones llevan a `#product-ID`. Con JS, si falta elegir la variación, hace scroll al formulario y lo resalta; ya elegida, envía el formulario del tema (con `imm_buy_now` para «Comprar ahora»).
+- **Varios precios** (v0.9.2): con variaciones de distinto precio, la barra dice «Desde $149.900» en lugar del rango completo, que no dejaba sitio a los botones. Si otro plugin cambia u oculta el precio, se muestra lo que ese plugin decida.
+- **Pantallas angostas** (v0.9.2): con precio y dos botones, por debajo de 380 px queda un icono y por debajo de 360 px, ninguno.
 - **Agotado o no comprable**: la barra muestra «Agotado» en lugar de los botones (el precio y los iconos se mantienen).
 - **Externo/afiliado**: el botón lleva a la tienda externa con el texto que puso el dueño (`target="_blank" rel="nofollow noopener"`); sin «Comprar ahora».
 

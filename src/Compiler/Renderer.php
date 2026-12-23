@@ -36,6 +36,8 @@ final class Renderer {
 	 * La página en caché ya es por URL, así que el HTML sigue siendo cacheable.
 	 */
 	public const P_PRICE   = '<!--imm:price-->';
+	public const P_FROM_ON  = '<!--imm:from-->'; // «Desde %s»: productos con varios precios
+	public const P_FROM_OFF = '<!--/imm:from-->';
 	public const P_ADD     = '%%IMM_ADD%%';
 	public const P_BUY     = '%%IMM_BUY%%';
 	public const P_TITLE   = '%%IMM_PTITLE%%';
@@ -121,6 +123,7 @@ final class Renderer {
 			'Mi cuenta'              => __( 'Mi cuenta', 'imagina-menu' ),
 			'Hola, inicia sesión'    => __( 'Hola, inicia sesión', 'imagina-menu' ),
 			'Ingresar o registrarse' => __( 'Ingresar o registrarse', 'imagina-menu' ),
+			'Ingresar'               => __( 'Ingresar', 'imagina-menu' ),
 			'Buscar'                 => __( 'Buscar', 'imagina-menu' ),
 			'Cerrar búsqueda'        => __( 'Cerrar búsqueda', 'imagina-menu' ),
 			'Búsquedas recientes'    => __( 'Búsquedas recientes', 'imagina-menu' ),
@@ -132,6 +135,8 @@ final class Renderer {
 			'Llamar'                 => __( 'Llamar', 'imagina-menu' ),
 			'Comprar'                => __( 'Comprar', 'imagina-menu' ),
 			'Agotado'                => __( 'Agotado', 'imagina-menu' ),
+			/* translators: %s: precio más bajo de un producto con variaciones */
+			'Desde %s'               => __( 'Desde %s', 'imagina-menu' ),
 			'Compartir'              => __( 'Compartir', 'imagina-menu' ),
 			'Volver'                 => __( 'Volver', 'imagina-menu' ),
 			'Inicio'                 => __( 'Inicio', 'imagina-menu' ),
@@ -391,10 +396,15 @@ final class Renderer {
 	private function drawer_head(): string {
 		$d    = $this->profile['drawer'];
 		$top  = '';
-		if ( $d['show_logo'] && '' !== ( $this->site['logo'] ?? '' ) ) {
-			$top .= '<a class="imm-logo" href="' . esc_url( $this->site['home_url'] ) . '"><img src="' . esc_url( $this->site['logo'] ) . '" alt="' . esc_attr( $this->site['name'] ) . '" height="32" decoding="async" loading="lazy"></a>';
+		$logo = '' !== $d['logo_image']['url'] ? $d['logo_image']['url'] : (string) ( $this->site['logo'] ?? '' );
+		if ( $d['show_logo'] && '' !== $logo ) {
+			$top .= '<a class="imm-logo" href="' . esc_url( $this->site['home_url'] ) . '"><img src="' . esc_url( $logo ) . '" alt="' . esc_attr( $this->site['name'] ) . '" height="32" decoding="async" loading="lazy"></a>';
 		} elseif ( '' !== $d['title'] ) {
 			$top .= '<p class="imm-d-title">' . esc_html( $d['title'] ) . '</p>';
+		}
+		$alone = '' === $top && $d['account'] && 'inside' === $d['close_position'];
+		if ( $alone ) {
+			$top = $this->account(); // Sin logo ni título: la cuenta y el botón de cerrar en la misma fila.
 		}
 		if ( 'inside' === $d['close_position'] ) {
 			$top .= $this->close_button( 'imm-close imm-close--in' );
@@ -406,7 +416,7 @@ final class Renderer {
 			if ( '' !== $top ) {
 				$html .= '<div class="imm-d-top">' . $top . '</div>';
 			}
-			if ( $d['account'] ) {
+			if ( $d['account'] && ! $alone ) {
 				$html .= $this->account();
 			}
 			$html .= '</header>';
@@ -425,7 +435,8 @@ final class Renderer {
 			$cta   = $this->s( 'Mi cuenta' );
 		} else {
 			$hello = $this->s( 'Hola, inicia sesión' );
-			$cta   = $this->s( 'Ingresar o registrarse' );
+			// Si el sitio no permite registrarse, no lo ofrece.
+			$cta   = $this->s( false === ( $this->site['can_register'] ?? true ) ? 'Ingresar' : 'Ingresar o registrarse' );
 		}
 		// Invitado: el JS puede saludar por nombre si existe la cookie opcional imm_un (páginas en caché).
 		$data = 'guest' === $this->variant
@@ -669,7 +680,9 @@ final class Renderer {
 
 	/** @param list<array<string, mixed>> $items */
 	private function tiles( array $items ): string {
-		$html = '<ul class="imm-tp-grid" role="list">';
+		// Con palabras largas («Odontopediatría», «Electrodomésticos») van menos tarjetas por fila: si no, se enciman.
+		$long = (bool) array_filter( $items, static fn( $i ) => 1 === preg_match( '/[^\s\-\/]{13,}/u', (string) $i['label'] ) );
+		$html = '<ul class="imm-tp-grid' . ( $long ? ' imm-long' : '' ) . '" role="list">';
 		foreach ( $items as $item ) {
 			if ( '' === $item['url'] ) {
 				continue;
@@ -917,7 +930,7 @@ final class Renderer {
 			$html .= $this->buy_icon( (string) $icon, $wa );
 		}
 		if ( $p['price'] ) {
-			$html .= '<div class="imm-buy-price">' . self::P_PRICE . '</div>';
+			$html .= '<div class="imm-buy-price">' . self::P_FROM_ON . esc_html( $this->s( 'Desde %s' ) ) . self::P_FROM_OFF . self::P_PRICE . '</div>';
 		}
 		$html .= '<div class="imm-buy-btns">';
 		if ( 'whatsapp' === $p['second'] && '' !== $wa ) {

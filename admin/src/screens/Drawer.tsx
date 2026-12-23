@@ -164,7 +164,12 @@ export function DrawerScreen() {
 				</Section>
 
 				<Section fold="closed" summary={ sentence( [ d.show_logo && __( 'logo' ), ! d.show_logo && d.title && __( 'título' ), d.account && __( 'cuenta' ), d.search && __( 'buscador' ) ] ) } title={ __( 'Cabecera del panel' ) }>
-					<ToggleRow label={ __( 'Logo del sitio' ) } hint={ env?.has_logo ? undefined : __( 'Tu tema no tiene logo configurado (Apariencia → Personalizar → Identidad).' ) } checked={ d.show_logo } onChange={ ( v ) => set( [ 'drawer', 'show_logo' ], v ) } />
+					<ToggleRow label={ __( 'Logo del sitio' ) } hint={ env?.has_logo || d.logo_image.url ? undefined : __( 'Tu tema no tiene logo configurado (Apariencia → Personalizar → Identidad): elige una imagen abajo.' ) } checked={ d.show_logo } onChange={ ( v ) => set( [ 'drawer', 'show_logo' ], v ) } />
+					{ d.show_logo && (
+						<Row label={ __( 'Imagen' ) } hint={ __( 'Opcional: otra versión del logo solo para el panel. Si la cabecera es de color y el logo no se distingue, elige aquí la versión en blanco. Vacío: el logo del sitio.' ) }>
+							<MediaField value={ d.logo_image } size="medium" wide onChange={ ( v ) => set( [ 'drawer', 'logo_image' ], v ) } />
+						</Row>
+					) }
 					<Row label={ __( 'Título' ) } hint={ __( 'Si no hay logo.' ) }>
 						<Input value={ d.title } onChange={ ( e ) => set( [ 'drawer', 'title' ], e.target.value ) } className="imm:w-56" />
 					</Row>
