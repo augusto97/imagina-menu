@@ -44,6 +44,10 @@ final class CssBuilder {
 		$critical .= self::asset( 'critical.css' );
 		if ( '' !== Renderer::fab_kind( $profile ) ) {
 			$critical .= self::fab_css( $profile['trigger'] );
+			if ( 'floating' === $profile['listing']['bar'] && Renderer::listing_on( $profile ) ) {
+				// En los listados, la cápsula «Ordenar / Filtrar» va a la misma altura: el botón sube.
+				$critical .= '@media (max-width:' . $bp . 'px){body:has(.imm-lbar) .imm-fab{margin-bottom:54px}}';
+			}
 		}
 		if ( $profile['bottom_bar']['enabled'] && $profile['bottom_bar']['items'] ) {
 			$critical .= self::bottom_bar_css( $profile['bottom_bar'] );

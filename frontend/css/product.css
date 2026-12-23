@@ -44,6 +44,11 @@
 	border-radius: calc(var(--imm-r) + 10px);
 }
 
+/* El botón flotante del menú sube: si no, tapa el precio y los botones de compra */
+body:has(.imm-buy--always, .imm-buy.imm-on) .imm-fab {
+	--imm-fab-y: calc(66px + var(--imm-fab-o, 16px));
+}
+
 .imm-buy-row {
 	display: flex;
 	align-items: center;

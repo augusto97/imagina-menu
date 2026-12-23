@@ -60,6 +60,7 @@ Tiene que ser **el menú más rápido del mercado**: HTML renderizado en el serv
 | `docs/03-rendimiento-y-seo.md` | Técnicas de alto rendimiento, presupuestos, Core Web Vitals, SEO, accesibilidad y compatibilidad con plugins de caché/optimización. |
 | `docs/04-admin-y-api.md` | Pantallas del admin, constructor visual, vista previa, endpoints REST, opciones y tablas. |
 | `docs/05-roadmap-y-pruebas.md` | Fases con criterios de aceptación, estrategia de pruebas, decisiones abiertas. |
+| `docs/07-revision-de-modulos.md` | Revisión de cada módulo sobre la 0.10.0: qué se probó, qué falta y qué se propone. |
 | `docs/06-seguridad.md` | Modelo de amenazas, defensas por capa, riesgos aceptados, recomendaciones de servidor y auditoría. |
 
 ## Cómo trabajar en este repo

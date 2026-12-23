@@ -1,5 +1,6 @@
 import { ColorField } from '@/components/ColorField';
 import { PageHeader, Range, Row, Section, Segmented, ToggleRow } from '@/components/common';
+import { LogoNotice } from '@/components/LogoNotice';
 import { Button } from '@/components/ui/button';
 import { MediaField } from '@/components/MediaField';
 import { Textarea } from '@/components/ui/input';
@@ -125,6 +126,7 @@ export function Design() {
 				description={ __( 'Elige un estilo prediseñado y ajústalo a tu marca: forma del panel, cabecera, ítems, iconos, tipografía, colores y movimiento. Sin fuentes web: nada que afecte a PageSpeed.' ) }
 			/>
 			<div className="imm:flex imm:flex-col imm:gap-5">
+				<LogoNotice profile={ profile } where="panel" link />
 				<PresetGallery profile={ profile } />
 
 				<Section title={ __( 'Modo de color' ) }>

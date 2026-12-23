@@ -260,6 +260,11 @@ const isOpen = ( page, id ) => page.evaluate( ( i ) => {
 		await page.waitForTimeout( 700 );
 		const down = await vis();
 		if ( mode && mode !== 'none' ) check( down.buy, 'Ficha: al bajar se ve la barra de compra', JSON.stringify( down ) );
+		const over = await page.evaluate( () => {
+			const [ f, b ] = [ '.imm-fab', '.imm-buy' ].map( ( s ) => [ ...document.querySelectorAll( s ) ].find( ( e ) => e.checkVisibility( { visibilityProperty: true } ) )?.getBoundingClientRect() );
+			return !! f && !! b && f.bottom > b.top && f.top < b.bottom;
+		} );
+		check( ! over, 'Ficha: el botón flotante no tapa la barra de compra' );
 		if ( mode === 'scroll' && await page.$( '.imm-bbar' ) ) {
 			check( ! down.bbar, 'Ficha: la barra de compra reemplaza a la inferior al bajar' );
 			for ( let i = 0; i < 3; i++ ) {

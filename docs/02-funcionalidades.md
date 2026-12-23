@@ -2,6 +2,8 @@
 
 Cada módulo se activa por separado. Un módulo apagado no carga PHP, CSS ni JS. Entre paréntesis, la fase del roadmap en la que llega (ver `docs/05`).
 
+> Lo que este documento describe y todavía no existe está en la columna «Falta» de `docs/07-revision-de-modulos.md`.
+
 ## M1. Disparador (botón del menú) — fase 1
 
 Cómo se abre el panel.

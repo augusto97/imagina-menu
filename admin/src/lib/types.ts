@@ -404,6 +404,8 @@ export interface Env {
 	imagina_search: string | boolean;
 	writable: boolean;
 	has_logo: boolean;
+	/** Dirección del logo del sitio (para comprobar que se lea sobre la cabecera). */
+	logo?: string;
 	license: { protected: boolean; licensed: boolean | null; client_active: boolean; license_page: string; masked_key: string };
 	multilingual?: 'wpml' | 'polylang' | 'translatepress' | '';
 	languages?: { code: string; name: string; default: boolean }[];

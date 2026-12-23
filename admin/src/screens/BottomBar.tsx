@@ -347,10 +347,12 @@ const TEMPLATES: { id: string; name: string; hint: string; d: BarDesign }[] = [
 /** Índice del acceso que va destacado en la plantilla «Botón central»: el del medio. */
 const middle = ( n: number ) => Math.floor( n / 2 );
 
-/** Accesos que se ven en la página (sin plugin de favoritos, sin WooCommerce o sin panel, no salen). */
+/** Accesos que se ven en la página (sin plugin de favoritos, sin WooCommerce, sin panel o sin número, no salen). */
 function visibleItems( profile: Profile, env: Env | null ): BottomItem[] {
 	return profile.bottom_bar.items.filter(
-		( i ) => ! ( i.action === 'wishlist' && ! env?.wishlist && ! i.url.trim() ) && ! ( i.action === 'cart' && ! env?.woo ) && ! ( i.action === 'drawer' && ! profile.drawer.enabled )
+		( i ) => ! ( i.action === 'wishlist' && ! env?.wishlist && ! i.url.trim() ) && ! ( i.action === 'cart' && ! env?.woo ) && ! ( i.action === 'drawer' && ! profile.drawer.enabled ) &&
+			! ( i.action === 'whatsapp' && ! i.url.trim() && ! profile.drawer.whatsapp.number ) &&
+			! ( i.action === 'phone' && ! i.url.trim() )
 	);
 }
 

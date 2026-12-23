@@ -2,6 +2,7 @@ import { ArrowDown, ArrowUp, Plus, Search, Trash2 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { ColorField } from '@/components/ColorField';
 import { IconPicker } from '@/components/IconPicker';
+import { LogoNotice } from '@/components/LogoNotice';
 import { IconView } from '@/components/IconView';
 import { MediaField } from '@/components/MediaField';
 import { Gallery, MockPage, PageHeader, Range, Row, Section, Segmented, StartWith, ToggleRow } from '@/components/common';
@@ -70,6 +71,7 @@ export function AppBarScreen() {
 				) }
 				{ a.enabled && (
 					<>
+						<LogoNotice profile={ profile } where="bar" />
 						<DesignSection profile={ profile } />
 						<Section title={ __( 'Contenido' ) }>
 							<ToggleRow label={ __( 'Buscador siempre visible' ) } hint={ __( 'Un campo que abre el buscador a pantalla completa (con Imagina Search, si está activo): debajo de la barra o en la misma fila, según el diseño.' ) } checked={ a.search } onChange={ ( v ) => set( 'search', v ) } />

@@ -211,4 +211,13 @@ final class ListingModuleTest extends TestCase {
 		$this->assertStringNotContainsString( 'id="imm-sort"', $html );
 		$this->assertStringContainsString( '<a class="imm-sub-i"', $html, 'Las subcategorías sí' );
 	}
+
+	public function test_floating_capsule_lifts_the_menu_button(): void {
+		$build = static fn( array $listing, string $mode ): string => CssBuilder::build( self::profile( $listing, array( 'trigger' => array( 'mode' => $mode ), 'bottom_bar' => array( 'enabled' => false ) ) ), Normalizer::settings( array() ) )['critical'];
+		$rule  = 'body:has(.imm-lbar) .imm-fab{margin-bottom:54px}';
+		$this->assertStringContainsString( $rule, $build( array( 'bar' => 'floating' ), 'floating' ) );
+		$this->assertStringNotContainsString( $rule, $build( array( 'bar' => 'pills' ), 'floating' ) );
+		$this->assertStringNotContainsString( $rule, $build( array( 'bar' => 'floating' ), 'manual' ) );
+		$this->assertStringNotContainsString( $rule, $build( array( 'bar' => 'floating', 'enabled' => false ), 'floating' ) );
+	}
 }

@@ -95,6 +95,7 @@ final class Environment {
 			'imagina_search'   => SmartSearch::active() ? SmartSearch::version() : '',
 			'writable'         => wp_is_writable( WP_CONTENT_DIR ),
 			'has_logo'         => (bool) get_theme_mod( 'custom_logo' ),
+			'logo'             => (string) wp_get_attachment_image_url( (int) get_theme_mod( 'custom_logo' ), 'medium' ),
 		);
 	}
 
