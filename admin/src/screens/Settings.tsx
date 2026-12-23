@@ -19,7 +19,7 @@ export function SettingsScreen() {
 	const file = useRef<HTMLInputElement>( null );
 	const [ withSettings, setWithSettings ] = useState( false );
 	const [ busy, setBusy ] = useState( '' );
-	const [ message, setMessage ] = useState< { level: 'success' | 'error'; text: string } | null >( null );
+	const [ message, setMessage ] = useState< { level: 'success' | 'warning' | 'error'; text: string } | null >( null );
 	const [ picking, setPicking ] = useState( false );
 	const [ picked, setPicked ] = useState< Record<number, string> >( {} );
 	if ( ! settings ) {
@@ -60,9 +60,13 @@ export function SettingsScreen() {
 			if ( ! ( await useStore.getState().flush() ) ) {
 				throw new Error( __( 'Tus últimos cambios no se pudieron guardar. Resuélvelo antes de importar.' ) );
 			}
-			const state = await api<State>( 'import', 'POST', { ...data, import_settings: withSettings } );
+			const { imported, ...state } = await api<State & { imported?: { missing: string[]; images: number } }>( 'import', 'POST', { ...data, import_settings: withSettings } );
 			useStore.getState().hydrate( state );
-			setMessage( { level: 'success', text: __( 'Importado. Los perfiles importados quedan desactivados: actívalos y publica cuando estén listos.' ) } );
+			const pending = [
+				imported?.missing.length ? __( 'Este sitio no tiene algo que el menú enlaza; quedó sin enlace, revísalo en el Constructor:' ) + ' ' + imported.missing.join( ', ' ) + '.' : '',
+				imported?.images ? `${ imported.images } ${ __( 'imágenes siguen en el sitio de origen: súbelas a este y elígelas de nuevo.' ) }` : '',
+			].filter( Boolean );
+			setMessage( { level: pending.length ? 'warning' : 'success', text: [ __( 'Importado. Los perfiles importados quedan desactivados: actívalos y publica cuando estén listos.' ), ...pending ].join( ' ' ) } );
 		} catch ( e ) {
 			setMessage( { level: 'error', text: e instanceof SyntaxError ? __( 'El archivo no es un JSON válido.' ) : errorText( e ) } );
 		} finally {

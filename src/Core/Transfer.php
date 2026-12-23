@@ -19,13 +19,17 @@ final class Transfer {
 
 	/** @return array<string, mixed> */
 	public static function export(): array {
-		return array(
+		$data = array(
 			'plugin'   => 'imagina-menu',
 			'version'  => IMM_VERSION,
+			'site'     => home_url(),
 			'settings' => ( new SettingsRepository() )->get(),
 			'menus'    => ( new MenuRepository() )->all( true ),
 			'profiles' => ( new ProfileRepository() )->all( true ),
 		);
+		// Con qué nombre buscar en otro sitio cada página, categoría o menú (allá tienen otro número).
+		$data['refs'] = Portable::refs( $data );
+		return $data;
 	}
 
 	/**
@@ -35,7 +39,7 @@ final class Transfer {
 	 *
 	 * @param array<string, mixed>                          $data
 	 * @param callable(array<mixed>): array<mixed>|null     $guard Filtro por perfil (permisos del usuario).
-	 * @return array{menus: int, profiles: int}|\WP_Error
+	 * @return array{menus: int, profiles: int, missing: list<string>, images: int}|\WP_Error
 	 */
 	public static function import( array $data, bool $settings = false, bool $enable = false, ?callable $guard = null ): array|\WP_Error {
 		if ( 'imagina-menu' !== ( $data['plugin'] ?? '' ) ) {
@@ -44,8 +48,10 @@ final class Transfer {
 		if ( count( (array) ( $data['menus'] ?? array() ) ) > self::MAX || count( (array) ( $data['profiles'] ?? array() ) ) > self::MAX ) {
 			return new \WP_Error( 'imm_import_too_big', __( 'La importación tiene demasiados menús o perfiles (máximo 30 de cada uno).', 'imagina-menu' ), array( 'status' => 400 ) );
 		}
-		$menus = new MenuRepository();
-		$map   = array();
+		$portable = new Portable( $data );
+		$data     = $portable->data();
+		$menus    = new MenuRepository();
+		$map      = array();
 		foreach ( (array) ( $data['menus'] ?? array() ) as $menu ) {
 			if ( is_array( $menu ) ) {
 				$map[ (int) ( $menu['id'] ?? 0 ) ] = $menus->create( $menu );
@@ -70,7 +76,7 @@ final class Transfer {
 			}
 			$profile['drawer']['menu_by_lang'] = $langs;
 			$profile['is_default'] = false;
-			$profile['enabled']    = $enable;
+			$profile['enabled']    = $enable && empty( $profile['_lost_rules'] );
 			if ( $guard ) {
 				$profile = $guard( $profile );
 			}
@@ -83,6 +89,8 @@ final class Transfer {
 		return array(
 			'menus'    => count( $map ),
 			'profiles' => $count,
+			'missing'  => $portable->missing(),
+			'images'   => $portable->images(),
 		);
 	}
 

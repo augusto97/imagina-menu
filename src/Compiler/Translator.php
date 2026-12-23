@@ -57,13 +57,13 @@ final class Translator {
 		$p['drawer']['whatsapp']['message'] = $this->t( $b . 'wa_message', (string) $p['drawer']['whatsapp']['message'] );
 		$p['drawer']['cta']['label']      = $this->t( $b . 'cta', (string) $p['drawer']['cta']['label'] );
 		foreach ( $p['drawer']['footer_links'] as $i => $link ) {
-			$p['drawer']['footer_links'][ $i ]['label'] = $this->t( $b . 'link' . $i, (string) $link['label'] );
+			$p['drawer']['footer_links'][ $i ]['label'] = Languages::local_label_of_url( $this->t( $b . 'link' . $i, (string) $link['label'] ), (string) $link['url'], $this->lang );
 		}
 		foreach ( $p['app_bar']['actions'] as $i => $action ) {
 			$p['app_bar']['actions'][ $i ]['label'] = $this->t( $b . 'ab_' . $action['id'], (string) $action['label'] );
 		}
 		foreach ( $p['bottom_bar']['items'] as $i => $item ) {
-			$p['bottom_bar']['items'][ $i ]['label'] = $this->t( $b . 'bar_' . $item['id'], (string) $item['label'] );
+			$p['bottom_bar']['items'][ $i ]['label'] = Languages::local_label_of_url( $this->t( $b . 'bar_' . $item['id'], (string) $item['label'] ), (string) $item['url'], $this->lang );
 		}
 		$p['search']['placeholder'] = $this->t( $b . 'search', (string) $p['search']['placeholder'] );
 		$p['product']['add_label']  = $this->t( $b . 'p_add', (string) $p['product']['add_label'] );

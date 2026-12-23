@@ -55,3 +55,9 @@ namespace {
 	function pll_get_post( int $id, string $lang = '' ): int|false|null { return 0; }
 	function pll_get_term( int $id, string $lang = '' ): int|false|null { return 0; }
 }
+namespace Cloudflare\APO\WordPress {
+	// Plugin oficial de Cloudflare.
+	class Hooks {
+		public function purgeCacheEverything(): void {}
+	}
+}

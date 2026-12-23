@@ -872,6 +872,8 @@ final class Routes {
 		if ( is_wp_error( $result ) ) {
 			return $result;
 		}
-		return self::state();
+		$response = self::state();
+		$response->set_data( (array) $response->get_data() + array( 'imported' => $result ) );
+		return $response;
 	}
 }

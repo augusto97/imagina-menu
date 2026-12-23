@@ -33,6 +33,7 @@ function esc_url_raw( $url, $protocols = null ) {
 }
 function esc_url( $url, $protocols = null ) { return esc_attr( esc_url_raw( $url, $protocols ) ); }
 function wp_parse_url( $url, $component = -1 ) { return parse_url( (string) $url, $component ); }
+function untrailingslashit( $v ) { return rtrim( (string) $v, '/\\' ); }
 function home_url( $path = '' ) { return 'https://tienda.test' . ( $path ? '/' . ltrim( $path, '/' ) : '' ); }
 function add_query_arg( ...$a ) {
 	// Las dos firmas de WordPress: ( array, url ) y ( clave, valor, url ).

@@ -5,6 +5,7 @@ namespace ImaginaMenu\Sources;
 
 defined( 'ABSPATH' ) || exit;
 
+use ImaginaMenu\Integrations\Languages;
 use ImaginaMenu\Model\Defaults;
 
 /**
@@ -90,6 +91,11 @@ final class SourceResolver {
 				}
 				continue;
 			}
+			$object           = $item['object'] ?? array();
+			$linked           = (int) ( $object['id'] ?? 0 ) > 0;
+			$item['label']    = $linked
+				? Languages::local_label( (string) $item['label'], (string) ( $object['kind'] ?? '' ), (string) ( $object['type'] ?? '' ), (int) $object['id'], $this->lang )
+				: Languages::local_label_of_url( (string) $item['label'], (string) $item['url'], $this->lang );
 			$item['url']      = $this->item_url( $item );
 			$item['children'] = $this->resolve( $item['children'] ?? array() );
 			$out[]            = $item;
@@ -100,7 +106,7 @@ final class SourceResolver {
 	/** @param array<string, mixed> $item */
 	private function item_url( array $item ): string {
 		$object = $item['object'] ?? array();
-		$id     = \ImaginaMenu\Integrations\Languages::object_id( (int) ( $object['id'] ?? 0 ), (string) ( $object['kind'] ?? '' ), (string) ( $object['type'] ?? '' ), $this->lang );
+		$id     = Languages::object_id( (int) ( $object['id'] ?? 0 ), (string) ( $object['kind'] ?? '' ), (string) ( $object['type'] ?? '' ), $this->lang );
 		if ( $id > 0 && 'post' === ( $object['kind'] ?? '' ) ) {
 			$this->refs['posts'][ $id ] = true;
 			$link = get_permalink( $id );
@@ -120,17 +126,30 @@ final class SourceResolver {
 		if ( $id > 0 && '' !== ( $object['kind'] ?? '' ) && '' === (string) $item['url'] ) {
 			$this->missing[ (string) $item['label'] ] = true;
 		}
-		return self::absolute( (string) $item['url'] );
+		$local = Languages::local_url( (string) $item['url'], $this->lang );
+		return '' !== $local ? $local : self::absolute( (string) $item['url'] );
 	}
 
 	/** Portada del idioma que se compila (vacío: la del sitio). Las URL relativas cuelgan de ella. */
 	private static string $home = '';
 
-	public static function set_home( string $home ): void {
-		self::$home = $home;
+	/** Idioma que se compila: un enlace escrito a mano va a la página traducida. */
+	private static string $url_lang = '';
+
+	public static function set_home( string $home, string $lang = '' ): void {
+		self::$home     = $home;
+		self::$url_lang = $lang;
 	}
 
 	public static function absolute( string $url ): string {
+		$local = Languages::local_url( $url, self::$url_lang );
+		if ( '' !== $local ) {
+			return $local;
+		}
+		// Un archivo («/wp-content/uploads/catalogo.pdf») no tiene versión por idioma.
+		if ( 1 === preg_match( '~^/[^/?#][^?#]*\.[a-z0-9]{2,5}([?#]|$)~i', $url ) ) {
+			return home_url( $url );
+		}
 		if ( str_starts_with( $url, '/' ) && ! str_starts_with( $url, '//' ) ) {
 			return '' !== self::$home ? rtrim( self::$home, '/' ) . $url : home_url( $url );
 		}
@@ -148,7 +167,7 @@ final class SourceResolver {
 			// Solo taxonomías públicas: nunca nav_menu, product_visibility ni las internas de otros plugins.
 			'taxonomy'       => taxonomy_exists( (string) $source['taxonomy'] ) && is_taxonomy_viewable( (string) $source['taxonomy'] ) ? $this->terms( (string) $source['taxonomy'], $source, $this->parent( (int) $source['parent'], (string) $source['taxonomy'] ), 1 ) : array(),
 			// Entradas, páginas o un tipo de contenido propio (solo públicos y publicados).
-			'posts'          => self::post_type_ok( (string) $source['post_type'] ) ? $this->posts( $source, (int) $source['parent'] > 0 ? \ImaginaMenu\Integrations\Languages::object_id( (int) $source['parent'], 'post', (string) $source['post_type'], $this->lang ) : 0, 1 ) : array(),
+			'posts'          => self::post_type_ok( (string) $source['post_type'] ) ? $this->posts( $source, (int) $source['parent'] > 0 ? Languages::object_id( (int) $source['parent'], 'post', (string) $source['post_type'], $this->lang ) : 0, 1 ) : array(),
 			default          => array(),
 		};
 	}
@@ -179,7 +198,7 @@ final class SourceResolver {
 			'posts_per_page'      => (int) $source['limit'],
 			'no_found_rows'       => true,
 			'ignore_sticky_posts' => true, // WP_Query deja activos los filtros de idioma (WPML, Polylang)
-		) + \ImaginaMenu\Integrations\Languages::terms_args( $this->lang );
+		) + Languages::terms_args( $this->lang );
 		if ( $hier ) {
 			$args['post_parent'] = $parent;
 		}
@@ -237,7 +256,7 @@ final class SourceResolver {
 	}
 
 	private function parent( int $id, string $taxonomy ): int {
-		return $id > 0 ? \ImaginaMenu\Integrations\Languages::object_id( $id, 'term', $taxonomy, $this->lang ) : 0;
+		return $id > 0 ? Languages::object_id( $id, 'term', $taxonomy, $this->lang ) : 0;
 	}
 
 	/**
@@ -248,7 +267,7 @@ final class SourceResolver {
 			return array();
 		}
 		$this->refs['menus'][ $menu_id ] = true;
-		$menu_id                         = \ImaginaMenu\Integrations\Languages::object_id( $menu_id, 'term', 'nav_menu', 'wpml' === \ImaginaMenu\Integrations\Languages::provider() ? $this->lang : '' );
+		$menu_id                         = Languages::object_id( $menu_id, 'term', 'nav_menu', 'wpml' === Languages::provider() ? $this->lang : '' );
 		$this->refs['menus'][ $menu_id ] = true;
 		$items = wp_get_nav_menu_items( $menu_id, array( 'update_post_term_cache' => false ) );
 		if ( ! is_array( $items ) ) {
@@ -304,7 +323,7 @@ final class SourceResolver {
 			'parent'     => $parent,
 			'hide_empty' => (bool) $source['hide_empty'],
 			'number'     => (int) $source['limit'],
-		) + \ImaginaMenu\Integrations\Languages::terms_args( $this->lang );
+		) + Languages::terms_args( $this->lang );
 		switch ( $source['orderby'] ) {
 			case 'name':
 				$args['orderby'] = 'name';
@@ -380,7 +399,7 @@ final class SourceResolver {
 		$out = array();
 		foreach ( (array) ( $source['exclude'] ?? array() ) as $id ) {
 			$out[ (int) $id ] = true;
-			$translated       = \ImaginaMenu\Integrations\Languages::object_id( (int) $id, 'term', $taxonomy, $this->lang );
+			$translated       = Languages::object_id( (int) $id, 'term', $taxonomy, $this->lang );
 			if ( $translated > 0 ) {
 				$out[ $translated ] = true;
 			}

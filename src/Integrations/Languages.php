@@ -178,6 +178,140 @@ final class Languages {
 		return $id;
 	}
 
+	/** @var array<string, array{kind: string, type: string, id: int}|null> Direcciones internas ya buscadas. */
+	private static array $urls = array();
+
+	/**
+	 * Dirección interna escrita a mano («/contacto/») en el idioma pedido: la de su página o categoría
+	 * traducida (la original si no tiene traducción). '' si no es de este sitio o no se reconoce.
+	 */
+	public static function local_url( string $url, string $lang ): string {
+		$path = self::internal( $url, $lang );
+		if ( null === $path ) {
+			return '';
+		}
+		$rest = substr( $path, strcspn( $path, '?#' ) );
+		$path = substr( $path, 0, strcspn( $path, '?#' ) );
+		if ( '' === trim( $path, '/' ) ) {
+			$home = self::home( $lang );
+			return '' !== $home ? $home . $rest : '';
+		}
+		$found = self::lookup( $path );
+		if ( ! $found ) {
+			return '';
+		}
+		$id   = self::object_id( $found['id'], $found['kind'], $found['type'], $lang );
+		if ( 'post' === $found['kind'] ) {
+			self::$linked[ $found['id'] ] = true;
+			self::$linked[ $id ]          = true;
+		}
+		$link = 'term' === $found['kind'] ? get_term_link( $id, $found['type'] ) : ( 'publish' === get_post_status( $id ) ? get_permalink( $id ) : '' );
+		return is_string( $link ) && '' !== $link ? $link . $rest : '';
+	}
+
+	/**
+	 * Texto de un enlace: si es el título de la página o categoría que enlaza, el de su traducción. Lo
+	 * que la persona tradujo a mano (o escribió distinto) se respeta.
+	 */
+	public static function local_label( string $label, string $kind, string $type, int $id, string $lang ): string {
+		if ( '' === $label || '' === $lang || $id <= 0 || '' === $kind ) {
+			return $label;
+		}
+		$other = self::object_id( $id, $kind, $type, $lang );
+		if ( $other === $id || self::object_title( $id, $kind ) !== $label ) {
+			return $label;
+		}
+		$title = self::object_title( $other, $kind );
+		return '' !== $title ? $title : $label;
+	}
+
+	/** Igual que local_label(), para un enlace escrito a mano. */
+	public static function local_label_of_url( string $label, string $url, string $lang ): string {
+		$path  = self::internal( $url, $lang );
+		$found = null !== $path ? self::lookup( substr( $path, 0, strcspn( $path, '?#' ) ) ) : null;
+		return $found ? self::local_label( $label, $found['kind'], $found['type'], $found['id'], $lang ) : $label;
+	}
+
+	private static function object_title( int $id, string $kind ): string {
+		$term = 'term' === $kind ? get_term( $id ) : null;
+		$text = $term instanceof \WP_Term ? $term->name : ( 'post' === $kind ? get_the_title( $id ) : '' );
+		return trim( html_entity_decode( wp_strip_all_tags( $text ), ENT_QUOTES, 'UTF-8' ) );
+	}
+
+	/** Ruta de una dirección de este sitio («/contacto/?x=1»), o null si es de otro o no hay idiomas. */
+	private static function internal( string $url, string $lang ): ?string {
+		if ( '' === $url || '' === $lang || ! in_array( self::provider(), array( 'wpml', 'polylang' ), true ) ) {
+			return null;
+		}
+		$home = untrailingslashit( (string) get_option( 'home' ) );
+		if ( str_starts_with( $url, $home . '/' ) || $url === $home ) {
+			return '/' . ltrim( substr( $url, strlen( $home ) ), '/' );
+		}
+		return str_starts_with( $url, '/' ) && ! str_starts_with( $url, '//' ) ? $url : null;
+	}
+
+	/**
+	 * Página, entrada o categoría de una ruta (solo al compilar).
+	 *
+	 * @return array{kind: string, type: string, id: int}|null
+	 */
+	private static function lookup( string $path ): ?array {
+		if ( '' === trim( $path, '/' ) ) {
+			return null;
+		}
+		if ( array_key_exists( $path, self::$urls ) ) {
+			return self::$urls[ $path ];
+		}
+		$found = null;
+		$url   = untrailingslashit( (string) get_option( 'home' ) ) . $path;
+		$same  = static fn( mixed $link ): bool => is_string( $link ) && untrailingslashit( (string) wp_parse_url( $link, PHP_URL_PATH ) ) === untrailingslashit( (string) wp_parse_url( $url, PHP_URL_PATH ) );
+		$shop  = function_exists( 'wc_get_page_id' ) ? (int) wc_get_page_id( 'shop' ) : 0;
+		$id    = $shop > 0 && $same( get_permalink( $shop ) ) ? $shop : (int) url_to_postid( $url );
+		if ( $id > 0 ) {
+			$found = array(
+				'kind' => 'post',
+				'type' => (string) get_post_type( $id ),
+				'id'   => $id,
+			);
+		} else {
+			$terms = get_terms(
+				array(
+					'taxonomy'   => array_values( array_filter( get_taxonomies( array( 'public' => true ) ), 'is_taxonomy_viewable' ) ),
+					'slug'       => sanitize_title( basename( untrailingslashit( $path ) ) ),
+					'hide_empty' => false,
+					'number'     => 20,
+					'lang'       => '', // Polylang: en todos los idiomas.
+				)
+			);
+			foreach ( is_array( $terms ) ? $terms : array() as $term ) {
+				if ( $term instanceof \WP_Term && $same( get_term_link( $term ) ) ) {
+					$found = array(
+						'kind' => 'term',
+						'type' => $term->taxonomy,
+						'id'   => (int) $term->term_id,
+					);
+					break;
+				}
+			}
+		}
+		self::$urls[ $path ] = $found;
+		return $found;
+	}
+
+	/** @var array<int, true> Páginas enlazadas con una dirección escrita a mano. */
+	private static array $linked = array();
+
+	/** @return list<int> Páginas que hay que vigilar: si cambian su enlace o su título, se recompila. */
+	public static function linked_posts(): array {
+		return array_keys( self::$linked );
+	}
+
+	/** Las direcciones se vuelven a buscar en cada compilación. */
+	public static function forget_urls(): void {
+		self::$urls   = array();
+		self::$linked = array();
+	}
+
 	/**
 	 * Argumentos extra de get_terms para filtrar por idioma.
 	 *

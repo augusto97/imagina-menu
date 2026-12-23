@@ -148,6 +148,16 @@ final class Command {
 			\WP_CLI::error( $result->get_error_message() );
 		}
 		\WP_CLI::success( sprintf( 'Importados %d menús y %d perfiles%s.', $result['menus'], $result['profiles'], $flag( 'enable' ) ? ' (activos)' : ' (desactivados: actívalos en Perfiles o usa --enable)' ) );
+		if ( $result['missing'] ) {
+			\WP_CLI::warning( 'Este sitio no tiene algo que el menú enlaza (quedó sin enlace; revísalo en el Constructor): ' . implode( ', ', $result['missing'] ) );
+		}
+		if ( $result['images'] ) {
+			\WP_CLI::warning( sprintf( '%d imágenes siguen en el sitio de origen: súbelas a este y elígelas de nuevo.', $result['images'] ) );
+		}
+		$general = array_values( array_filter( ( new ProfileRepository() )->all( true ), static fn( array $p ): bool => $p['enabled'] && ! $p['rules']['conditions'] ) );
+		if ( $flag( 'enable' ) && count( $general ) > 1 ) {
+			\WP_CLI::warning( sprintf( 'Hay %d perfiles activos sin reglas y solo se muestra el primero, «%s» (id %d). Apágalo en Imagina Menu → Perfiles para que se vea el importado.', count( $general ), $general[0]['title'], $general[0]['id'] ) );
+		}
 		if ( $flag( 'publish' ) ) {
 			self::report( Transfer::publish() );
 		}

@@ -164,6 +164,7 @@ final class Compiler {
 	 */
 	public function build( bool $draft ): array {
 		$this->resolver = new SourceResolver();
+		Languages::forget_urls();
 		$this->labels   = array();
 		$this->strings  = array();
 		$this->bounds   = array();
@@ -213,6 +214,9 @@ final class Compiler {
 			$profiles[] = $compiled;
 		}
 
+		foreach ( Languages::linked_posts() as $id ) {
+			$this->resolver->ref_post( $id );
+		}
 		$config = array(
 			'version'  => IMM_VERSION,
 			'home'     => Health::origin(),
@@ -323,7 +327,7 @@ final class Compiler {
 				}
 
 				$depth = (string) $settings['html_depth'];
-				SourceResolver::set_home( Languages::home( $lang ) );
+				SourceResolver::set_home( Languages::home( $lang ), $lang );
 				$site  = self::site( $p, $lang ) + array(
 					'now'          => time(),
 					'hybrid'       => 'hybrid' === $depth || ( 'auto' === $depth && self::count_items( $items ) > self::HYBRID_FROM ),

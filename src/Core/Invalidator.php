@@ -71,6 +71,18 @@ final class Invalidator {
 		add_action( 'edited_term_taxonomy', array( self::class, 'after_count' ), 10, 2 );
 		add_action( 'post_updated', array( self::class, 'post_updated' ), 10, 3 );
 		add_action( 'transition_post_status', array( self::class, 'post_status' ), 10, 3 );
+		add_action( 'pll_save_post', array( self::class, 'translated_post' ), 10, 3 );
+	}
+
+	/** Polylang: una página del menú recibe (o cambia) su traducción. */
+	public static function translated_post( mixed $id = 0, mixed $post = null, mixed $translations = array() ): void {
+		if ( $post instanceof \WP_Post && 'publish' === $post->post_status && is_array( $translations ) && count( $translations ) > 1 ) {
+			$refs = self::refs()['posts'];
+			// Las que el menú ya conoce avisan por su cuenta si cambian (post_updated).
+			if ( ! in_array( (int) $id, $refs, true ) && array_intersect( array_map( 'intval', $translations ), $refs ) ) {
+				self::dirty();
+			}
+		}
 	}
 
 	/** @return array{posts: list<int>, taxonomies: list<string>, menus: list<int>, post_types: list<string>} */
