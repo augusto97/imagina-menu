@@ -128,6 +128,16 @@ final class Renderer {
 			'Cerrar búsqueda'        => __( 'Cerrar búsqueda', 'imagina-menu' ),
 			'Búsquedas recientes'    => __( 'Búsquedas recientes', 'imagina-menu' ),
 			'Populares'              => __( 'Populares', 'imagina-menu' ),
+			'Explora'                => __( 'Explora', 'imagina-menu' ),
+			'En el menú'             => __( 'En el menú', 'imagina-menu' ),
+			'Productos'              => __( 'Productos', 'imagina-menu' ),
+			'Resultados'             => __( 'Resultados', 'imagina-menu' ),
+			/* translators: %s: lo que escribió el visitante */
+			'Ver todos los resultados de «%s»' => __( 'Ver todos los resultados de «%s»', 'imagina-menu' ),
+			/* translators: %s: lo que escribió el visitante */
+			'Ningún producto se llama «%s»' => __( 'Ningún producto se llama «%s»', 'imagina-menu' ),
+			/* translators: %s: lo que escribió el visitante */
+			'No encontramos «%s»'    => __( 'No encontramos «%s»', 'imagina-menu' ),
 			'Navegación inferior'    => __( 'Navegación inferior', 'imagina-menu' ),
 			'Promociones'            => __( 'Promociones', 'imagina-menu' ),
 			'Carrito'                => __( 'Carrito', 'imagina-menu' ),
@@ -768,12 +778,37 @@ final class Renderer {
 
 	// ── Buscador ────────────────────────────────────────────────────────────────────────────────
 
+	private function live_attr(): string {
+		$url = (string) ( $this->site['live_url'] ?? '' );
+		if ( ! $this->profile['search']['live'] || '' === $url ) {
+			return '';
+		}
+		$product = 'product' === ( $this->site['search_post_type'] ?? '' );
+		$conf    = array(
+			'u' => $url,
+			't' => array(
+				'm'  => $this->s( 'En el menú' ),
+				'r'  => $this->s( $product ? 'Productos' : 'Resultados' ),
+				'a'  => $this->s( 'Ver todos los resultados de «%s»' ),
+				'n'  => $this->s( $product ? 'Ningún producto se llama «%s»' : 'No encontramos «%s»' ),
+				'e'  => $this->s( 'Explora' ),
+				'o'  => $this->s( 'Agotado' ),
+				'c1' => $this->s( '1 resultado' ),
+				'c'  => $this->s( '%s resultados' ),
+			),
+		);
+		if ( ! $product ) {
+			$conf['y'] = (object) ( $this->site['live_types'] ?? array() );
+		}
+		return ' data-live="' . esc_attr( (string) wp_json_encode( $conf, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) ) . '"';
+	}
+
 	private function search(): string {
 		$s         = $this->profile['search'];
 		$post_type = $this->site['search_post_type'] ?? '';
 		$hidden    = '' !== $post_type ? '<input type="hidden" name="post_type" value="' . esc_attr( $post_type ) . '">' : '';
 
-		$html  = '<dialog id="imm-search" class="imm-search" popover aria-label="' . esc_attr( $this->s( 'Buscar' ) ) . '"' . ( $s['recent'] ? ' data-recent="1"' : '' ) . $this->cfg_attr() . '>';
+		$html  = '<dialog id="imm-search" class="imm-search" popover aria-label="' . esc_attr( $this->s( 'Buscar' ) ) . '"' . ( $s['recent'] ? ' data-recent="1"' : '' ) . $this->live_attr() . $this->cfg_attr() . '>';
 		// Marcadores: en cada visita se cambian por el widget de Imagina Search si está activo (Integrations\SmartSearch).
 		$html .= SmartSearch::FORM_OPEN . '<form class="imm-s-form" role="search" method="get" action="' . esc_url( $this->site['home_url'] ) . '">' . SmartSearch::FORM_OPEN_END;
 		$html .= '<button type="button" class="imm-s-back" popovertarget="imm-search" popovertargetaction="hide" aria-label="' . esc_attr( $this->s( 'Cerrar búsqueda' ) ) . '" data-imm-close>' . $this->icons->use( 'arrow-left' ) . '</button>';

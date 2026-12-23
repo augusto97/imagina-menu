@@ -12,6 +12,7 @@ use ImaginaMenu\Frontend\Hydration;
 use ImaginaMenu\Repository\MenuRepository;
 use ImaginaMenu\Repository\ProfileRepository;
 use ImaginaMenu\Repository\SettingsRepository;
+use ImaginaMenu\Rest\LiveSearch;
 use ImaginaMenu\Rest\Routes;
 
 /**
@@ -36,6 +37,7 @@ final class Plugin {
 
 		add_action( 'init', array( self::class, 'init' ) );
 		add_action( 'rest_api_init', array( Routes::class, 'register' ) );
+		add_action( 'rest_api_init', array( LiveSearch::class, 'register' ) );
 		add_action( 'imm_recompile', array( self::class, 'recompile' ) );
 		add_action( Compiler::DAILY, array( self::class, 'daily' ) );
 		add_action( 'imm_upgrade', array( Installer::class, 'maybe_upgrade' ) );

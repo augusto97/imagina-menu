@@ -12,6 +12,7 @@ use ImaginaMenu\Integrations\Languages;
 use ImaginaMenu\Repository\MenuRepository;
 use ImaginaMenu\Repository\ProfileRepository;
 use ImaginaMenu\Repository\SettingsRepository;
+use ImaginaMenu\Rest\LiveSearch;
 use ImaginaMenu\Sources\SourceResolver;
 
 /**
@@ -666,7 +667,7 @@ final class Compiler {
 	 * Datos del sitio que usan las plantillas.
 	 *
 	 * @param array<string, mixed> $profile
-	 * @return array<string, string|bool>
+	 * @return array<string, mixed>
 	 */
 	public static function site( array $profile, string $lang = '' ): array {
 		$woo     = function_exists( 'wc_get_page_permalink' );
@@ -697,6 +698,6 @@ final class Compiler {
 			'wishlist_url'     => \ImaginaMenu\Integrations\Wishlist::url(),
 			'catalog_url'      => $woo ? self::catalog_url( $lang ) : '',
 			'search_post_type' => $post_type,
-		);
+		) + LiveSearch::site( $post_type, $lang );
 	}
 }

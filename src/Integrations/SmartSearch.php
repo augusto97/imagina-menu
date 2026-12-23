@@ -59,6 +59,8 @@ final class SmartSearch {
 		}
 		$html = self::replace_between( $html, self::FORM_OPEN, self::FORM_OPEN_END, '<div class="imm-s-form imm-s-wss">' );
 		$html = self::replace_between( $html, self::FIELD, self::FIELD_END, $widget . self::css() );
+		// Los módulos del buscador propio no se descargan: su campo no está.
+		$html = (string) preg_replace( '/ data-(?:recent|live)="[^"]*"/', '', $html, 2 );
 		// El </form> que cerraba el formulario nativo pasa a cerrar el <div>.
 		return str_replace( '</form><div class="imm-s-body">', '</div><div class="imm-s-body">', $html );
 	}

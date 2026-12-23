@@ -49,7 +49,7 @@ export function SearchScreen() {
 								{ typeof env.imagina_search === 'string' && <span className="imm:ml-1 imm:text-zinc-500">(v{ env.imagina_search })</span> }
 							</Notice>
 						) : (
-							<Notice level="info">{ __( 'Imagina Search no está activo: se usa el buscador propio. Al activarlo, el menú lo usa solo (no hace falta volver a publicar).' ) }</Notice>
+							<Notice level="info">{ __( 'Imagina Search no está activo: se usa el buscador propio, que también muestra resultados mientras se escribe (busca por nombre y referencia). Al activar Imagina Search, el menú lo usa solo: no hace falta volver a publicar.' ) }</Notice>
 						) }
 					</div>
 				</Section>
@@ -70,6 +70,7 @@ export function SearchScreen() {
 							] }
 						/>
 					</Row>
+					<ToggleRow label={ __( 'Resultados mientras escribe' ) } hint={ __( 'Al instante, las categorías y páginas del menú que coinciden; después, los productos con foto y precio (o las páginas y entradas, si no hay tienda). Con Imagina Search, los muestra Imagina Search.' ) } checked={ s.live } onChange={ ( v ) => setProfile( [ 'search', 'live' ], v ) } />
 					<ToggleRow label={ __( 'Búsquedas recientes' ) } hint={ __( 'Se guardan en el navegador del visitante (sin cookies ni servidor). Con Imagina Search, las muestra Imagina Search.' ) } checked={ s.recent } onChange={ ( v ) => setProfile( [ 'search', 'recent' ], v ) } />
 				</Section>
 				<Section title={ __( 'Búsquedas populares' ) } description={ __( 'Atajos que se muestran antes de escribir. Inspiran y llevan a tus productos estrella.' ) }>

@@ -157,7 +157,7 @@ function track( e: 'open' | 'click' | 'search' | 'bbar', id = '', label = '' ): 
 
 /** Módulos bajo demanda, junto a core.js y con su misma versión (?ver=). */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const lazy = ( name: 'track' | 'prefetch' | 'desktop' | 'gestures' | 'recent' | 'hours' | 'product' | 'listing' ): Promise<any> => {
+const lazy = ( name: 'track' | 'prefetch' | 'desktop' | 'gestures' | 'recent' | 'live' | 'hours' | 'product' | 'listing' ): Promise<any> => {
 	const url = new URL( name + '.js', import.meta.url );
 	url.search = new URL( import.meta.url ).search;
 	return import( /* @vite-ignore */ url.href );
@@ -487,8 +487,8 @@ function initSearch( s: HTMLDialogElement ): void {
 
 	openSearch = ( from?: HTMLElement | null ) => {
 		searchOpener = from || null;
-		// Búsquedas recientes: módulo bajo demanda (recent.js).
-		if ( s.dataset.recent ) lazy( 'recent' ).then( ( m ) => m.open( s ) ).catch( () => {} );
+		// Búsquedas recientes y resultados mientras se escribe: módulos bajo demanda.
+		for ( const m of [ 'recent', 'live' ] as const ) if ( s.dataset[ m ] ) lazy( m ).then( ( x ) => x.open( s ) ).catch( () => {} );
 		show( s );
 		input?.focus();
 	};

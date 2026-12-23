@@ -51,6 +51,7 @@ namespace {
 	/** @param array<string, mixed> $args @return list<mixed> */
 	function pll_languages_list( array $args = array() ): array { return array(); }
 	function pll_current_language( string $field = 'slug' ): string|false { return ''; }
+	function pll_is_translated_post_type( string $post_type ): bool { return false; }
 	function pll_get_post( int $id, string $lang = '' ): int|false|null { return 0; }
 	function pll_get_term( int $id, string $lang = '' ): int|false|null { return 0; }
 }

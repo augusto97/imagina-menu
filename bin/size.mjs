@@ -25,6 +25,7 @@ const budget = [
 	[ 'assets/dist/gestures.js', 3072, 'Módulo de gestos (bajo demanda, al abrir el panel)' ],
 	[ 'assets/dist/hours.js', 3072, 'Módulo de horario de WhatsApp (bajo demanda, al abrir el panel)' ],
 	[ 'assets/dist/recent.js', 3072, 'Módulo de búsquedas recientes (bajo demanda, al abrir el buscador)' ],
+	[ 'assets/dist/live.js', 3072, 'Módulo de resultados mientras se escribe, con su CSS (bajo demanda, al abrir el buscador)' ],
 	[ 'assets/dist/desktop.js', 3072, 'Módulo de escritorio (bajo demanda, solo pantallas anchas)' ],
 	[ 'assets/dist/preview.js', 3072, 'Vista previa en vivo (solo en el admin)' ],
 	[ 'assets/dist/product.js', 3072, 'Módulo de la ficha de producto (bajo demanda, solo en fichas)' ],

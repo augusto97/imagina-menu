@@ -140,6 +140,7 @@ final class Defaults {
 				'post_type'   => 'auto', // auto | any | product | post
 				'popular'     => array(), // [string]
 				'recent'      => true,
+				'live'        => true, // resultados mientras se escribe (buscador propio)
 				'provider'    => 'auto', // auto (Imagina Search si está activo) | native
 				// Diseño (plantillas en el admin).
 				'header'      => 'plain', // plain | color (la cabecera del panel)

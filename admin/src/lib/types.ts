@@ -253,6 +253,8 @@ export interface Profile {
 		post_type: 'auto' | 'any' | 'product' | 'post';
 		popular: string[];
 		recent: boolean;
+		/** Resultados mientras se escribe (buscador propio). */
+		live: boolean;
 		/** auto: Imagina Search si está activo; native: el buscador propio. */
 		provider: 'auto' | 'native';
 		/** Diseño: cabecera, campo, sugerencias y forma en escritorio. */

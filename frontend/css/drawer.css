@@ -756,6 +756,13 @@ input.imm-s-input {
 	appearance: none;
 }
 
+/* Storefront y otros temas borran el texto de ejemplo al enfocar el campo */
+input.imm-s-input::placeholder {
+	color: var(--imm-muted);
+	opacity: 1;
+	transition: none;
+}
+
 input.imm-s-input:focus {
 	border-color: var(--imm-accent);
 	background: var(--imm-bg);

@@ -129,7 +129,32 @@ const isOpen = ( page, id ) => page.evaluate( ( i ) => {
 			await page.waitForTimeout( 400 );
 			check( ! ( await page.evaluate( () => document.body.classList.contains( 'wss-body-locked' ) ) ), 'Imagina Search: al cerrar se libera el scroll' );
 		} else {
+			if ( await page.$( '#imm-search[data-live]' ) ) {
+				// Resultados mientras se escribe: los del menú al instante; los del servidor, después.
+				const asked = [];
+				page.on( 'request', ( r ) => r.url().includes( 'imm=1' ) && asked.push( decodeURIComponent( r.url() ) ) );
+				const term = process.env.IMM_SEARCH || 'celulares';
+				const reply = page.waitForResponse( ( r ) => r.url().includes( 'imm=1' ), { timeout: 8000 } ).catch( () => null );
+				await page.keyboard.type( term, { delay: 40 } );
+				check( ( await page.locator( '#imm-search .imm-lv section' ).first().isVisible() ), 'Buscador: algo que mostrar sin esperar la red' );
+				const r = await reply;
+				await page.waitForTimeout( 200 );
+				check( !! r && r.ok() && asked.length === 1, 'Buscador: una sola petición al dejar de escribir', `${ r?.status() } × ${ asked.length }` );
+				const live = await page.evaluate( ( q ) => {
+					const s = document.getElementById( 'imm-search' );
+					const all = s.querySelector( '.imm-lv-all' );
+					return { status: s.querySelector( '[role="status"]' )?.textContent, wait: !! s.querySelector( '.imm-lv-wait' ), all: all && new URL( all.href ).searchParams.get( 's' ) === q, bad: [ ...s.querySelectorAll( '.imm-lv a' ) ].filter( ( a ) => ! /^https?:/.test( a.href ) || ! a.textContent.trim() ).length, wide: s.scrollWidth > s.clientWidth };
+				}, term );
+				check( !! live.status && live.all && ! live.wait && ! live.bad && ! live.wide, 'Buscador: resultados, anuncio y enlace a todos', JSON.stringify( live ) );
+				await page.addScriptTag( { content: axe } );
+				const v = await page.evaluate( () => window.axe.run( '#imm-search', { runOnly: [ 'wcag2a', 'wcag2aa', 'wcag22aa' ] } ).then( ( x ) => x.violations.map( ( y ) => y.id + ': ' + y.nodes[ 0 ].target ) ) );
+				check( v.length === 0, 'Buscador: accesibilidad (axe-core)', v.join( ' | ' ) );
+				await page.keyboard.press( 'ArrowDown' );
+				check( await page.evaluate( () => !! document.activeElement?.closest( '.imm-lv' ) ), 'Buscador: con la flecha se pasa a los resultados' );
+			}
 			await page.keyboard.press( 'Escape' );
+			await page.waitForTimeout( 400 );
+			check( ! ( await isOpen( page, 'imm-search' ) ), 'Esc cierra el buscador' );
 		}
 	}
 

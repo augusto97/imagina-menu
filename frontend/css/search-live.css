@@ -1,0 +1,112 @@
+/* Resultados mientras se escribe: va dentro de live.js, se aplica al abrir el buscador */
+.imm-lv-on > .imm-s-sec {
+	display: none;
+}
+
+.imm-lv-l {
+	margin: 0 0 18px;
+	padding: 0;
+	list-style: none;
+}
+
+.imm-lv-l > li {
+	margin: 0;
+}
+
+a.imm-lv-a {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	min-height: 60px;
+	margin: 0 -8px;
+	padding: 6px 8px;
+	border-radius: var(--imm-r);
+	color: inherit;
+	font-size: .96em;
+	line-height: 1.35;
+	text-decoration: none;
+}
+
+a.imm-lv-a:is(:hover, :focus-visible) {
+	background: var(--imm-hover-bg);
+}
+
+.imm-lv-i {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: 48px;
+	height: 48px;
+	overflow: hidden;
+	border-radius: calc(var(--imm-r) * .7);
+	background: var(--imm-hover-bg);
+	color: var(--imm-muted);
+	font-weight: 600;
+}
+
+.imm-lv-i img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.imm-lv-i .imm-i {
+	width: 20px;
+	height: 20px;
+}
+
+.imm-lv-t {
+	flex: 1;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.imm-lv-t small {
+	display: block;
+	color: var(--imm-muted);
+	font-size: .88em;
+}
+
+/* Precio */
+.imm-lv-t .imm-lv-p {
+	color: var(--imm-fg);
+	font-weight: 700;
+}
+
+.imm-lv-p del {
+	color: var(--imm-muted);
+	font-weight: 400;
+}
+
+.imm-lv-old {
+	opacity: .5;
+}
+
+.imm-lv-wait .imm-lv-t {
+	height: 14px;
+	border-radius: 7px;
+	background: var(--imm-hover-bg);
+}
+
+.imm-lv-n {
+	margin: 6px 0 12px;
+	color: var(--imm-muted);
+}
+
+a.imm-lv-all {
+	display: flex;
+	align-items: center;
+	min-height: 48px;
+	border-top: 1px solid var(--imm-border);
+	color: var(--imm-accent-text);
+	font-weight: 600;
+	overflow-wrap: anywhere;
+	text-decoration: none;
+}
+
+@media (min-width: 1025px) {
+	.imm-lv {
+		max-width: 760px;
+	}
+}
