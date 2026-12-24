@@ -59,7 +59,7 @@ const isOpen = ( page, id ) => page.evaluate( ( i ) => {
 		check( ab.top === 0 && ab.pad >= ab.h && ab.early, 'Barra superior al inicio, con su alto reservado', JSON.stringify( ab ) );
 	}
 
-	const opener = ( await page.$( '.imm-fab:not(.imm-only-desktop)' ) ) ? '.imm-fab:not(.imm-only-desktop)' : ( await page.$( '.imm-bbar [data-imm-open]' ) ) ? '.imm-bbar [data-imm-open]' : '.imm-appbar [data-imm-open]';
+	const opener = ( await page.$( '.imm-fab:not(.imm-only-desktop)' ) ) ? '.imm-fab:not(.imm-only-desktop)' : ( await page.$( '.imm-bbar [data-imm-open=""]' ) ) ? '.imm-bbar [data-imm-open=""]' : '.imm-appbar [data-imm-open]';
 	await page.click( opener );
 	await page.waitForTimeout( 450 );
 	check( await page.evaluate( () => document.getElementById( 'imm-drawer' ).open ), 'El panel abre como diálogo modal' );
@@ -79,7 +79,8 @@ const isOpen = ( page, id ) => page.evaluate( ( i ) => {
 		const pending = await page.evaluate( () => document.querySelector( '.imm-tp-r:checked + .imm-tp-pane' ).querySelectorAll( 'img[data-src]' ).length );
 		check( pending === 0, 'Dos columnas: imágenes cargadas al seleccionar' );
 	} else {
-		const firstParent = page.locator( '#imm-drawer .imm-root > .imm-has > details > summary' ).first();
+		// El primer ítem con página propia (los que solo agrupan no llevan «Ver todo»).
+		const firstParent = page.locator( '#imm-drawer .imm-root > .imm-has > details:has(> .imm-level > .imm-all) > summary' ).first();
 		const parentLabel = ( await firstParent.innerText() ).trim();
 		await firstParent.click();
 		await page.waitForTimeout( 450 );
@@ -404,8 +405,9 @@ const isOpen = ( page, id ) => page.evaluate( ( i ) => {
 			check( before !== after && after === await cols(), 'Una o dos columnas: cambia y se recuerda', `${ before } → ${ after }` );
 		}
 	}
+	const demo = ( await page.request.get( BASE + '/product/vestido-aurora/' ) ).ok();
 	await page.goto( BASE + '/?s=VES-100-L&post_type=product' );
-	if ( /VES-100|vestido-aurora/i.test( await page.content() ) && ( await page.$( '.imm-buy, .imm-bbar' ) ) ) {
+	if ( demo && ( await page.$( '.imm-buy, .imm-bbar' ) ) ) {
 		check( /Vestido Aurora/.test( await page.content() ), 'Buscar por código encuentra el producto de esa variación' );
 	}
 	await page.goto( BASE + '/' );
@@ -451,7 +453,7 @@ const isOpen = ( page, id ) => page.evaluate( ( i ) => {
 	const asked = [];
 	page.on( 'request', ( r ) => asked.push( r.url() ) );
 	await page.goto( BASE + '/', { waitUntil: 'networkidle' } );
-	const jump = page.locator( '.imm-bbar a[data-imm-open]:not([data-imm-open=""])' ).first();
+	const jump = page.locator( '.imm-bbar [data-imm-open]:not([data-imm-open=""])' ).first();
 	if ( await jump.count() ) {
 		await jump.tap();
 		await page.waitForTimeout( 500 );
@@ -497,7 +499,7 @@ const isOpen = ( page, id ) => page.evaluate( ( i ) => {
 	await wide.goto( BASE + '/', { waitUntil: 'networkidle' } );
 	const item = wide.locator( 'nav.imm-hbar li:has([data-hb])' ).first();
 	if ( await item.count() ) {
-		await item.locator( 'a' ).hover();
+		await item.locator( 'a, button' ).first().hover();
 		const drop = wide.locator( 'nav.imm-hbar .imm-hd:not([hidden])' );
 		await drop.waitFor();
 		const hrefs = await drop.locator( 'a' ).evaluateAll( ( a ) => a.map( ( x ) => x.href ) );
@@ -520,13 +522,15 @@ const isOpen = ( page, id ) => page.evaluate( ( i ) => {
 {
 	const { page } = await mobile( { javaScriptEnabled: false } );
 	await page.goto( BASE + '/' );
-	const opener = ( await page.$( '.imm-fab:not(.imm-only-desktop)' ) ) ? '.imm-fab:not(.imm-only-desktop)' : '.imm-bbar [data-imm-open]';
+	const opener = ( await page.$( '.imm-fab:not(.imm-only-desktop)' ) ) ? '.imm-fab:not(.imm-only-desktop)' : '.imm-bbar [data-imm-open=""]';
 	if ( await page.$( opener ) ) {
 		await page.click( opener );
 		// Espera a que termine la entrada escalonada (si el estilo la usa): con JS desactivado,
 		// Playwright no logra comprobar la estabilidad de un elemento que se está animando.
 		await page.waitForTimeout( 1200 );
 		check( await isOpen( page, 'imm-drawer' ), 'Sin JS: el panel abre (Popover API)' );
+		const dead = await page.locator( '.imm-bbar button[data-imm-open]:not([popovertarget])' ).count();
+		check( ! dead, 'Sin JS: todos los botones de la barra inferior abren algo' );
 		if ( await page.$( '#imm-drawer .imm-tp' ) ) {
 			await page.locator( '#imm-drawer label.imm-tp-tab' ).nth( 1 ).click();
 			const visible = await page.evaluate( () => [ ...document.querySelectorAll( '.imm-tp-pane' ) ].filter( ( e ) => getComputedStyle( e ).display !== 'none' ).length );

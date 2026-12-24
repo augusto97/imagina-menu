@@ -1,6 +1,6 @@
 # Integración continua: pruebas, análisis estático, presupuesto de rendimiento y build.
-# El trabajo «Sitio real» instala un WordPress con WooCommerce (tests/ci/setup.sh) y corre las pruebas
-# en el navegador y Lighthouse contra él.
+# El trabajo «Sitio real» instala un WordPress con WooCommerce y otro de empresa sin tienda
+# (tests/ci/setup.sh), y corre las pruebas en el navegador y Lighthouse contra ellos.
 name: CI
 
 on:
@@ -80,7 +80,17 @@ jobs:
       fail-fast: false
       matrix:
         # Por separado: las pruebas de navegador cambian datos y a Lighthouse le quitarían procesador.
-        suite: [ Navegador, Lighthouse ]
+        # «Sin tienda»: las de navegador en un sitio de empresa sin WooCommerce.
+        # Lighthouse va de a una página: cada una son 10 cargas de casi medio minuto.
+        include:
+          - suite: Navegador
+          - suite: Sin tienda
+          - suite: Lighthouse de la portada
+            page: /
+          - suite: Lighthouse de una categoría
+            page: /product-category/moda/
+          - suite: Lighthouse de un producto
+            page: /product/vestido-aurora/
     env:
       IMM_URL: http://localhost:8890
       IMM_USER: admin
@@ -103,7 +113,7 @@ jobs:
         run: |
           npm install --no-save --no-audit --no-fund playwright@1.63.0
           npx playwright install --with-deps chromium
-      - name: WordPress con WooCommerce
+      - name: WordPress, con WooCommerce si es la tienda
         run: |
           echo "IMM_WP=$RUNNER_TEMP/wp" >> "$GITHUB_ENV"
           export IMM_WP="$RUNNER_TEMP/wp"
@@ -112,20 +122,26 @@ jobs:
           wp core download --path="$IMM_WP" --version=7.2 --quiet
           wp config create --path="$IMM_WP" --dbname=wp --dbuser=root --dbpass=root --dbhost=127.0.0.1
           wp config set --path="$IMM_WP" DISABLE_WP_CRON true --raw
-          curl -fsSL -o "$RUNNER_TEMP/woo.zip" https://downloads.wordpress.org/plugin/woocommerce.11.4.1.zip
-          unzip -q "$RUNNER_TEMP/woo.zip" -d "$IMM_WP/wp-content/plugins"
-          bash tests/ci/setup.sh
+          if [ "${{ matrix.suite }}" = "Sin tienda" ]; then
+            bash tests/ci/setup.sh empresa
+          else
+            curl -fsSL -o "$RUNNER_TEMP/woo.zip" https://downloads.wordpress.org/plugin/woocommerce.11.4.1.zip
+            unzip -q "$RUNNER_TEMP/woo.zip" -d "$IMM_WP/wp-content/plugins"
+            bash tests/ci/setup.sh tienda
+          fi
       - name: Servidor
         run: |
           PHP_CLI_SERVER_WORKERS=4 php -d opcache.enable_cli=1 -d zlib.output_compression=1 -S localhost:8890 -t "$IMM_WP" tests/ci/router.php > "$RUNNER_TEMP/server.log" 2>&1 &
           for _ in $(seq 30); do curl -fs -o /dev/null "$IMM_URL/" && break; sleep 1; done
           curl -fsS -o /dev/null "$IMM_URL/"
       - name: Pruebas del menú
-        if: matrix.suite == 'Navegador'
+        if: ${{ ! matrix.page }}
         run: npm run test:e2e
       - name: Pruebas del administrador
-        if: matrix.suite == 'Navegador'
+        if: ${{ ! matrix.page }}
         run: npm run test:admin
       - name: Lighthouse, con y sin el menú
-        if: matrix.suite == 'Lighthouse'
+        if: matrix.page
         run: npm run test:lighthouse
+        env:
+          PAGES: ${{ matrix.page }}

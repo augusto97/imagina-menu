@@ -149,7 +149,11 @@ try {
 			await s.waitForSelector( `${ SCREEN } h1` );
 			if ( await s.evaluate( () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1 ) ) wide.push( r );
 		}
-		check( routes.length >= 14 && ! wide.length, `Las ${ routes.length } pantallas caben en el ${ name }`, wide.join() );
+		if ( name === 'computador' ) {
+			const shop = await s.evaluate( () => window.immAdmin.woo );
+			check( routes.includes( 'producto' ) === shop, shop ? 'Con tienda: están las pantallas de producto y categorías' : 'Sin tienda: no salen las pantallas que solo sirven con WooCommerce' );
+		}
+		check( routes.length >= 13 && ! wide.length, `Las ${ routes.length } pantallas caben en el ${ name }`, wide.join() );
 		await s.close();
 	}
 } finally {

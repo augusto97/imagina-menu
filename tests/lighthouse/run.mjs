@@ -16,6 +16,8 @@ const RUNS = Number( process.env.RUNS || 5 );
 const PAGES = ( process.env.PAGES || '/,/product-category/moda/,/product/vestido-aurora/' ).split( ',' );
 const chrome = process.env.CHROME_PATH || createRequire( import.meta.url )( 'playwright' ).chromium.executablePath();
 const run = promisify( execFile );
+// Red y procesador limitados de verdad (devtools). La red simulada, que es lo normal en Lighthouse, no
+// sirve con un sitio local: la misma página da 2,4 o 4,2 s según qué archivo termine antes.
 
 /** Lo que el menú puede añadir a cada medida (docs/03). */
 const LIMITS = [
@@ -37,7 +39,7 @@ const check = ( ok, text ) => {
 async function audit( path, off, n ) {
 	const url = BASE + path + ( off ? ( path.includes( '?' ) ? '&' : '?' ) + 'sin_menu=1' : '' );
 	const out = join( dir, `${ off ? 'sin' : 'con' }-${ n }.json` );
-	await run( 'npx', [ '--yes', `lighthouse@${ VERSION }`, url, '--quiet', '--output=json', `--output-path=${ out }`, '--only-categories=performance,accessibility,best-practices,seo', '--chrome-flags=--headless=new --no-sandbox --disable-dev-shm-usage' ], { env: { ...process.env, CHROME_PATH: chrome }, maxBuffer: 1 << 26 } );
+	await run( 'npx', [ '--yes', `lighthouse@${ VERSION }`, url, '--quiet', '--output=json', `--output-path=${ out }`, '--only-categories=performance,accessibility,best-practices,seo', '--throttling-method=devtools', '--chrome-flags=--headless=new --no-sandbox --disable-dev-shm-usage' ], { env: { ...process.env, CHROME_PATH: chrome }, maxBuffer: 1 << 26 } );
 	return JSON.parse( await readFile( out, 'utf8' ) );
 }
 
