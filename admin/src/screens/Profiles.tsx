@@ -1,7 +1,7 @@
 import { closestCenter, DndContext, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { ArrowRight, ChevronDown, Filter, GripVertical, Loader2, Plus, Trash2, X } from 'lucide-react';
+import { ArrowRight, ChevronDown, Copy, Filter, GripVertical, Loader2, Plus, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import { DateRange, PageHeader, Segmented } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
@@ -10,7 +10,7 @@ import { ConfirmDialog } from '@/components/ui/dialog';
 import { Notice } from '@/components/ui/feedback';
 import { Input, Select } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
-import { createProfile, deleteProfile } from '@/lib/actions';
+import { createProfile, deleteProfile, duplicateProfile } from '@/lib/actions';
 import { dndAccessibility } from '@/lib/dnd';
 import { __ } from '@/lib/i18n';
 import { useRouter } from '@/lib/router';
@@ -28,6 +28,9 @@ const TYPES: { value: RuleType; label: string; needs: 'none' | 'ids' | 'post_typ
 	{ value: 'term', label: __( 'Categoría o etiqueta' ), needs: 'term', hint: __( 'El archivo del término y el contenido que lo tiene.' ) },
 	{ value: 'woo', label: 'WooCommerce', needs: 'woo', hint: __( 'Páginas de la tienda.' ) },
 	{ value: 'url', label: __( 'La URL contiene' ), needs: 'text', hint: __( 'Texto dentro de la ruta, por ejemplo /blog/.' ) },
+	{ value: 'archive', label: __( 'Listados y archivos' ), needs: 'none', hint: __( 'Categorías, etiquetas, tienda, autores y fechas.' ) },
+	{ value: 'search', label: __( 'Resultados de búsqueda' ), needs: 'none', hint: __( 'La página con los resultados del buscador.' ) },
+	{ value: 'not_found', label: __( 'Error 404' ), needs: 'none', hint: __( 'Página no encontrada: buen sitio para un menú con lo principal y el buscador.' ) },
 	{ value: 'logged_in', label: __( 'Usuario conectado' ), needs: 'none', hint: __( 'Visitantes con sesión iniciada.' ) },
 	{ value: 'logged_out', label: __( 'Visitante sin sesión' ), needs: 'none', hint: __( 'Visitantes anónimos.' ) },
 	{ value: 'role', label: __( 'Rol del usuario' ), needs: 'role', hint: __( 'Por ejemplo cliente o mayorista.' ) },
@@ -219,6 +222,7 @@ function ProfileCard( { profile, env, isGeneral, order, canDelete, onDelete }: {
 	const activeId = useStore( ( s ) => s.activeProfileId );
 	const go = useRouter( ( s ) => s.go );
 	const [ open, setOpen ] = useState( profile.rules.conditions.length > 0 );
+	const [ copying, setCopying ] = useState( false );
 	const update = ( fn: ( p: Profile ) => Profile ) => useStore.getState().updateProfileById( profile.id, fn );
 	const setRules = ( rules: ProfileRules ) => update( ( p ) => ( { ...p, rules } ) );
 	const rules = profile.rules;
@@ -257,6 +261,20 @@ function ProfileCard( { profile, env, isGeneral, order, canDelete, onDelete }: {
 				>
 					{ __( 'Editar diseño' ) }
 					<ArrowRight aria-hidden />
+				</Button>
+				<Button
+					size="icon"
+					variant="ghost"
+					disabled={ copying }
+					title={ __( 'Duplicar' ) }
+					aria-label={ `${ __( 'Duplicar perfil' ) } «${ profile.title }»` }
+					onClick={ async () => {
+						setCopying( true );
+						await duplicateProfile( profile );
+						setCopying( false );
+					} }
+				>
+					{ copying ? <Loader2 className="imm:animate-spin" aria-hidden /> : <Copy aria-hidden /> }
 				</Button>
 				{ canDelete && (
 					<Button size="icon" variant="ghost" onClick={ onDelete } aria-label={ `${ __( 'Eliminar perfil' ) } «${ profile.title }»` } className="imm:text-zinc-500 imm:hover:bg-red-50 imm:hover:text-red-600">

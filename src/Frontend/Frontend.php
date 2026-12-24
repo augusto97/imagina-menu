@@ -345,6 +345,12 @@ final class Frontend {
 		}
 
 		$config = self::config();
+		if ( $config && ! self::$preview && ! empty( $p['cfg'] ) && is_search() && ! is_paged() && ! SmartSearch::active() ) {
+			// Página de resultados: qué se buscó y si encontró algo (la página en caché es la misma para todos).
+			// Con Imagina Search instalado, los resultados y su analítica son suyos.
+			global $wp_query;
+			echo wp_get_inline_script_tag( 'import(' . wp_json_encode( str_replace( '/core.js?', '/track.js?', self::script_url() ) ) . ').then(m=>m.page(' . $p['cfg'] . ',' . wp_json_encode( (string) get_search_query( false ), JSON_HEX_TAG | JSON_HEX_AMP ) . ',' . (int) $wp_query->found_posts . ')).catch(()=>{})', array( 'type' => 'module' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- código propio; las variables van como JSON (sin «<») y número.
+		}
 		if ( $config && 'interaction' === $config['settings']['load_js'] && ! self::eager( $p ) ) {
 			// El panel abre sin JS (Popover API); el JS se descarga con el primer gesto del usuario.
 			// Con wp_get_inline_script_tag los plugins de CSP pueden añadir su nonce (filtro wp_inline_script_attributes).

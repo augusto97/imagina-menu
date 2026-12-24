@@ -190,7 +190,7 @@ Módulos activados, tokens de diseño globales, integraciones, analítica, modo 
 
 - CPT: `imm_menu`, `imm_profile` (no públicos, `show_in_rest = false`; el admin usa endpoints propios).
 - Opciones: `imm_settings` (no autoload), `imm_db_version`, `imm_compile_state` (no autoload).
-- Tabla (solo si se activa la analítica): `{$wpdb->prefix}imm_stats` (`day`, `profile_id`, `item_id`, `event`, `count`) con agregados diarios; retención 180 días.
+- Tabla (solo si se activa la analítica): `{$wpdb->prefix}imm_stats` (`day`, `profile_id`, `item_id`, `event`, `count`) con agregados diarios; retención 180 días. `{$wpdb->prefix}imm_terms` (`day`, `term`, `count`, `missing`): qué se busca y qué no aparece.
 - Archivos:
   - `wp-content/uploads/imagina-menu/` → `imm-{hash}.css`, imágenes optimizadas de categorías si se generan tamaños propios. Público.
   - `wp-content/imagina-menu/` → `config.php`, `fragments/*.html`, `.lock`. Protegido con `index.php` vacío y reglas de denegación (`.htaccess` / aviso para nginx).

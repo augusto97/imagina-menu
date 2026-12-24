@@ -106,7 +106,7 @@ function items( data: unknown, conf: Conf ): Item[] {
 		.filter( ( i ) => i.label && i.url );
 }
 
-export function open( s: HTMLDialogElement ): void {
+export function open( s: HTMLDialogElement, track: ( e: 'term', found: string, q: string ) => void ): void {
 	const form = s.querySelector<HTMLFormElement>( 'form.imm-s-form' );
 	const input = form?.querySelector<HTMLInputElement>( '.imm-s-input' );
 	const body = s.querySelector<HTMLElement>( '.imm-s-body' );
@@ -202,6 +202,8 @@ export function open( s: HTMLDialogElement ): void {
 		if ( found && ! found.length && ! near.length ) box.append( el( 'p', 'imm-lv-n', t.n.replace( '%s', q ) ) );
 		box.append( all );
 		const n = near.length + ( found?.length || 0 );
+		// No apareció nada y ahí se quedó: es lo que más le sirve saber a la tienda.
+		if ( found && ! n ) setTimeout( () => now === q && track( 'term', '0', q ), 1500 );
 		if ( found !== undefined ) status.textContent = ! n ? ( found ? t.n.replace( '%s', q ) : '' ) : n > 1 ? t.c.replace( '%s', String( n ) ) : t.c1;
 	};
 
@@ -254,7 +256,9 @@ export function open( s: HTMLDialogElement ): void {
 	input.addEventListener( 'input', typed );
 	// Elegir un resultado también es una búsqueda: se guarda en las recientes y se cuenta en la analítica.
 	box.addEventListener( 'click', ( e ) => {
-		if ( now && ( e.target as Element ).closest( 'a' ) ) form.dispatchEvent( new Event( 'submit' ) );
+		if ( ! now || ! ( e.target as Element ).closest( 'a' ) ) return;
+		if ( ! ( e.target as Element ).closest( '.imm-lv-all' ) ) track( 'term', '1', now );
+		form.dispatchEvent( new Event( 'submit' ) );
 	} );
 	// Al deslizar los resultados se guarda el teclado, como en las apps.
 	box.addEventListener( 'touchmove', () => input.blur(), { passive: true } );

@@ -17,6 +17,18 @@ export async function createProfile( title: string ): Promise<boolean> {
 	}
 }
 
+/** Copia apagada de un perfil, con lo último que se ve en pantalla (lo pendiente se guarda antes). */
+export async function duplicateProfile( profile: Profile ): Promise<void> {
+	try {
+		await useStore.getState().flush();
+		const { profile: copy, rev } = await api<{ profile: Profile; rev: string }>( `profiles/${ profile.id }/duplicate`, 'POST' );
+		useStore.getState().addProfile( copy, rev );
+		toast( `${ __( 'Copia creada, apagada:' ) } «${ copy.title }»` );
+	} catch ( e ) {
+		toast( __( 'No se pudo duplicar el perfil:' ) + ' ' + errorText( e ), 'red' );
+	}
+}
+
 export async function deleteProfile( profile: Profile ): Promise<void> {
 	try {
 		await api( `profiles/${ profile.id }`, 'DELETE' );

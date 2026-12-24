@@ -31,11 +31,13 @@ export interface AnalyticsSettings {
 	enabled: boolean;
 	server: boolean;
 	ga4: boolean;
+	/** Guardar qué se busca y qué no aparece. */
+	terms: boolean;
 	sample: number;
 	retention: number;
 }
 
-export type RuleType = 'front_page' | 'blog' | 'page' | 'post_type' | 'term' | 'woo' | 'url' | 'logged_in' | 'logged_out' | 'role' | 'language' | 'date';
+export type RuleType = 'front_page' | 'blog' | 'page' | 'post_type' | 'term' | 'woo' | 'url' | 'logged_in' | 'logged_out' | 'role' | 'language' | 'date' | 'search' | 'not_found' | 'archive';
 
 /** Campaña: fechas en la hora del sitio, formato de <input type="datetime-local"> («2026-11-27T00:00»). */
 export interface Window {
@@ -457,11 +459,26 @@ export interface StatsDay {
 	click: number;
 	search: number;
 	bbar: number;
+	tap: number;
+}
+
+export interface SearchTerm {
+	term: string;
+	count: number;
+	missing: number;
 }
 
 export interface Stats {
 	days: StatsDay[];
-	totals: { open: number; click: number; search: number; bbar: number };
+	totals: Omit<StatsDay, 'day'>;
+	/** El periodo anterior, igual de largo; null si no hay datos completos. */
+	prev: Omit<StatsDay, 'day'> | null;
+	/** % de aperturas del panel que terminaron en un toque; null si aún no se sabe. */
+	useful: number | null;
+	terms: SearchTerm[];
+	missing: SearchTerm[];
+	/** Dirección para comprobar una búsqueda en el sitio («%s»). */
+	search: string;
 	top: { id: string; label: string; count: number }[];
 	unused: { id: string; label: string }[];
 	enabled: boolean;

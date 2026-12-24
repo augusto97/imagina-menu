@@ -17,7 +17,7 @@ Auditoría completa el 18-11-2026 (v0.3.1): revisión propia + dos revisores ind
 
 **Entrada de datos**
 - `Model\Normalizer`: lista blanca guiada por los valores por defecto. Enumerados cerrados (también los nombres de archivos de estilo: sin rutas), números con rango, colores hexadecimales, ids `[a-z0-9_]`, iconos por expresión regular contra una biblioteca fija, URLs solo `http(s)`, `mailto`, `tel`, relativas o anclas (`//x` → `https://x`), selectores CSS sin `{ } ; < /* */ @`, sin barra final y con paréntesis, corchetes y comillas equilibrados, CSS propio sin `<`, `@import` ni `expression(`.
-- Límites: 1.500 ítems, profundidad 6, 20 condiciones × 200 ids, 30 menús/perfiles por importación, cuerpo de `/hit` ≤ 256 bytes.
+- Límites: 1.500 ítems, profundidad 6, 20 condiciones × 200 ids, 30 menús/perfiles por importación, cuerpo de `/hit` ≤ 600 bytes.
 
 **Permisos**
 - API REST: `imm_manage` + nonce `wp_rest` en todo salvo `/hit`. Los ids se comprueban contra el tipo de contenido.
@@ -41,6 +41,7 @@ Auditoría completa el 18-11-2026 (v0.3.1): revisión propia + dos revisores ind
 **Endpoint público `/hit`**
 - Solo existe con la analítica en el servidor activa; responde siempre 204.
 - Solo acepta eventos conocidos y ítems que existen en el menú publicado; rechaza envíos de otros sitios (`Sec-Fetch-Site`, `Origin`).
+- Lo que se busca es el único texto libre: se limpia al recibirlo y al guardarlo (letras, números y pocos signos, 60 como máximo; sin correos, teléfonos, documentos ni enlaces), se guarda aparte y con un máximo de 1.000 búsquedas distintas por día. En el admin se pinta como texto y en el CSV no puede ser una fórmula.
 - Nada de base de datos por petición: una línea en la cola (con cerrojo y cabecera garantizada); se agrega cada 5 min.
 - Antirrelleno al agregar: por visitante anónimo (hash diario de IP + navegador; sin guardar la IP) 60 eventos/día y 3 por ítem; por IP 400/día y 50 por ítem (aunque se cambie de navegador). `CF-Connecting-IP` solo se cree si la conexión viene de los rangos de Cloudflare. Con APCu, además, freno de 120 peticiones/min por IP. Con la cola casi llena se muestrea en vez de perderlo todo.
 - Medido: 300 clics falsos → 0 (ids inventados); 150 clics de un mismo origen → 3; 120 cambiando de navegador → 50.

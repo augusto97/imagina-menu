@@ -261,14 +261,18 @@ Tres capas, todas editables en **Diseño** con vista previa en el celular:
 ## M10. Analítica y conversión — fase 6
 
 - **Clics por ítem** (agregados diarios en `imm_stats`, sin cookies ni datos personales): qué ítems se tocan, desde qué perfil y modo, profundidad media de navegación, aperturas del panel, uso de la barra inferior y del buscador.
-- Pantalla con ranking de ítems, ítems nunca tocados (candidatos a quitar), embudo «abrió panel → tocó ítem».
+- Pantalla con ranking de ítems, ítems nunca tocados (candidatos a quitar) y, desde la v0.12, **aperturas que sirven** (de cada 100 veces que se abre el panel, cuántas terminan en un toque) y el cambio frente al periodo anterior.
+- **Qué se busca y qué no aparece** (v0.12, `analytics.terms`, activo con la analítica): dos listas, «Se busca y no aparece» y «Lo más buscado», con un enlace para comprobar cada búsqueda en el sitio y un botón para añadirla a las populares. Se cuenta en la página de resultados (también la de otros buscadores del tema), al elegir un resultado mientras se escribe y cuando no aparece nada y la persona se detiene. Correos, teléfonos, documentos y enlaces se descartan en el celular y otra vez en el servidor; no se guarda quién buscó. Una visita que llega a la página de resultados desde otro sitio no cuenta (enlaces basura). Con Imagina Search instalado se usa la analítica de ese plugin.
+- **CSV** (v0.12): por día, por ítem y por búsqueda, con «;» y tildes correctas para Excel en español; las celdas que empiezan como fórmula se neutralizan.
 - Envío de `navigator.sendBeacon` a un endpoint ligero propio (`/wp-json/imagina-menu/v1/hit`, con límite de tasa) o **solo** a GA4/`dataLayer` (`imm_menu_click`, `imm_menu_open`) si se prefiere no guardar nada en el servidor.
 - Muestreo configurable (por defecto 100 %; bajar en sitios grandes).
 - **Pruebas A/B** sencillas de ítems destacados o de modo de submenú: en una fase posterior a la 7 (requiere asignación en el cliente para no romper la caché).
 
 ## M11. Reglas de visualización — fase 5
 
-Condiciones por perfil y por ítem: tipo de página (portada, entrada, página, archivo, búsqueda, 404), post type, taxonomía/término, páginas de WooCommerce (tienda, producto, carrito, checkout, cuenta), URL que contiene/coincide (patrón), usuario conectado/rol, idioma, fecha/hora (promos), ancho de pantalla (por CSS, no por PHP, para no fragmentar la caché por dispositivo).
+**Duplicar un perfil** (v0.12): copia todo el diseño y queda apagada hasta que se active.
+
+Condiciones por perfil y por ítem: tipo de página (portada, entrada, página; desde la v0.12 también listados y archivos, resultados de búsqueda y error 404), post type, taxonomía/término, páginas de WooCommerce (tienda, producto, carrito, checkout, cuenta), URL que contiene/coincide (patrón), usuario conectado/rol, idioma, fecha/hora (promos), ancho de pantalla (por CSS, no por PHP, para no fragmentar la caché por dispositivo).
 
 **Importante**: nunca se detecta el dispositivo en PHP (user agent): rompería la caché de página. El «solo móvil» se resuelve con media queries.
 

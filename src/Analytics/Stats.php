@@ -18,7 +18,10 @@ use ImaginaMenu\Repository\SettingsRepository;
  */
 final class Stats {
 
-	public const EVENTS     = array( 'open', 'click', 'search', 'bbar' );
+	/** tap: una apertura del panel que terminó en un toque (para saber cuántas sirven). */
+	public const EVENTS     = array( 'open', 'click', 'search', 'bbar', 'tap' );
+	/** Una búsqueda, con sus palabras y si encontró algo: va en su propia tabla. */
+	public const TERM       = 'term';
 	public const CRON       = 'imm_flush_hits';
 	private const MAX_QUEUE = 2 * MB_IN_BYTES;
 
@@ -29,6 +32,8 @@ final class Stats {
 	private const MAX_PER_IP = 400;
 	/** Por IP e ítem: aunque cambie de navegador en cada petición, un origen no infla un ítem. */
 	private const MAX_PER_IP_ITEM = 50;
+	/** Búsquedas distintas que se guardan por día (nadie puede llenar la tabla con textos inventados). */
+	private const MAX_TERMS_PER_DAY = 1000;
 	/** Freno por minuto e IP (con APCu). */
 	private const MAX_PER_MINUTE = 120;
 
@@ -38,6 +43,11 @@ final class Stats {
 	public static function table(): string {
 		global $wpdb;
 		return $wpdb->prefix . 'imm_stats';
+	}
+
+	public static function terms_table(): string {
+		global $wpdb;
+		return $wpdb->prefix . 'imm_terms';
 	}
 
 	public static function install(): void {
@@ -52,6 +62,15 @@ final class Stats {
 				event varchar(10) NOT NULL,
 				count int(10) unsigned NOT NULL DEFAULT 0,
 				PRIMARY KEY  (day,profile_id,item_id,event)
+			) $charset;"
+		);
+		dbDelta(
+			'CREATE TABLE ' . self::terms_table() . " (
+				day date NOT NULL,
+				term varchar(60) NOT NULL,
+				count int(10) unsigned NOT NULL DEFAULT 0,
+				missing int(10) unsigned NOT NULL DEFAULT 0,
+				PRIMARY KEY  (day,term)
 			) $charset;"
 		);
 	}
@@ -169,8 +188,9 @@ final class Stats {
 	 * vez de descartar todo; llena, se descarta.
 	 *
 	 * @param array{visitor: string, ip: string} $who
+	 * @param string                             $term Lo que se buscó, ya limpio (evento «term»).
 	 */
-	public static function record( int $profile, string $event, string $item, array $who ): bool {
+	public static function record( int $profile, string $event, string $item, array $who, string $term = '' ): bool {
 		$file = self::queue_file();
 		if ( ! is_dir( Storage::config_dir() ) ) {
 			return false; // Sin compilación previa no hay dónde escribir (y no se crea nada aquí).
@@ -181,7 +201,7 @@ final class Stats {
 			return false;
 		}
 		$clean = static fn( string $v ): string => preg_replace( '/[^a-f0-9]/', '', $v ) ?? '';
-		$line  = wp_date( 'Y-m-d' ) . "\t" . $profile . "\t" . $event . "\t" . $item . "\t" . $clean( $who['visitor'] ) . "\t" . $clean( $who['ip'] ) . "\n";
+		$line  = wp_date( 'Y-m-d' ) . "\t" . $profile . "\t" . $event . "\t" . $item . "\t" . $clean( $who['visitor'] ) . "\t" . $clean( $who['ip'] ) . ( '' !== $term ? "\t" . $term : '' ) . "\n";
 		$fh    = @fopen( $file, 'ab' ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_system_operations_fopen
 		if ( ! $fh ) {
 			return false;
@@ -197,6 +217,20 @@ final class Stats {
 		flock( $fh, LOCK_UN );
 		fclose( $fh ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
 		return $ok;
+	}
+
+	/**
+	 * Lo que se buscó, listo para guardar: minúsculas, sin signos raros y 60 letras como máximo. Vacío
+	 * si no es una búsqueda o si puede ser un dato de una persona (correo, teléfono, documento, enlace).
+	 */
+	public static function clean_term( string $raw ): string {
+		if ( ! mb_check_encoding( $raw, 'UTF-8' ) || preg_match( '#@|://|www\.|\.(com|net|org|co|ru|cn|xyz|top)\b#iu', $raw ) || preg_match( '/\d(?:[\s().+-]*\d){6,}/', $raw ) ) {
+			return '';
+		}
+		$term = preg_replace( '/[^\p{L}\p{M}\p{N}\s\'’&%.,+\/-]+/u', ' ', mb_strtolower( $raw ) ) ?? '';
+		$term = trim( preg_replace( '/\s+/u', ' ', $term ) ?? '', " '’&%.,+/-" );
+		// Una frase entera no es una búsqueda de producto.
+		return preg_match( '/[\p{L}\p{N}].*[\p{L}\p{N}]/u', $term ) && mb_strlen( $term ) <= 60 ? $term : '';
 	}
 
 	/** Agrega la cola en la tabla y limpia lo antiguo. */
@@ -215,12 +249,16 @@ final class Stats {
 				$per_item    = array();
 				$per_ip      = array();
 				$per_ip_item = array();
+				$terms       = array();
 				foreach ( (array) file( $work, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES ) as $line ) {
 					$parts = explode( "\t", (string) $line );
-					if ( 6 !== count( $parts ) || ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $parts[0] ) || ! ctype_digit( $parts[1] ) || ! in_array( $parts[2], self::EVENTS, true ) || ! preg_match( '/^[a-z0-9_]{0,24}$/', $parts[3] ) ) {
+					$term  = self::TERM === ( $parts[2] ?? '' ) ? self::clean_term( (string) ( $parts[6] ?? '' ) ) : '';
+					if ( ( '' !== $term ? 7 : 6 ) !== count( $parts ) || ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $parts[0] ) || ! ctype_digit( $parts[1] ) || ( '' === $term && ! in_array( $parts[2], self::EVENTS, true ) ) || ! preg_match( '/^[a-z0-9_]{0,24}$/', $parts[3] ) ) {
 						continue; // Incluye la línea de cabecera de la cola.
 					}
 					[ $day, $profile, $event, $item, $visitor, $ip ] = $parts;
+					$found = '1' === $item;
+					$item  = '' !== $term ? $term : $item;
 					$pkey                 = $day . $ip;
 					$pikey                = $pkey . "\t" . $event . "\t" . $item;
 					$per_ip[ $pkey ]      = ( $per_ip[ $pkey ] ?? 0 ) + 1;
@@ -234,6 +272,12 @@ final class Stats {
 					$per_visitor[ $vkey ] = ( $per_visitor[ $vkey ] ?? 0 ) + 1;
 					$per_item[ $ikey ]    = ( $per_item[ $ikey ] ?? 0 ) + 1;
 					if ( '' === $visitor || $per_visitor[ $vkey ] > self::MAX_PER_VISITOR || $per_item[ $ikey ] > self::MAX_PER_ITEM ) {
+						continue;
+					}
+					if ( '' !== $term ) {
+						// Una persona cuenta una vez por búsqueda y día: escribir, borrar y volver no la repite.
+						// Si en algún momento encontró algo (en la página de resultados), se encontró.
+						$terms[ $day ][ $term ][ $visitor ] = $found || ! empty( $terms[ $day ][ $term ][ $visitor ] );
 						continue;
 					}
 					$key            = $day . "\t" . $profile . "\t" . $event . "\t" . $item;
@@ -259,11 +303,33 @@ final class Stats {
 					}
 					// phpcs:enable
 				}
+				foreach ( $terms as $day => $list ) {
+					self::save_terms( (string) $day, $list );
+				}
 				wp_delete_file( $work );
 			}
 		}
 		$retention = (int) ( new SettingsRepository() )->get()['analytics']['retention'];
-		$wpdb->query( $wpdb->prepare( 'DELETE FROM ' . self::table() . ' WHERE day < %s', wp_date( 'Y-m-d', time() - $retention * DAY_IN_SECONDS ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery
+		foreach ( array( self::table(), self::terms_table() ) as $table ) {
+			$wpdb->query( $wpdb->prepare( "DELETE FROM $table WHERE day < %s", wp_date( 'Y-m-d', time() - $retention * DAY_IN_SECONDS ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
+		}
+	}
+
+	/** @param array<int|string, array<string, bool>> $list Búsqueda → visitante → si encontró algo. */
+	private static function save_terms( string $day, array $list ): void {
+		global $wpdb;
+		$table = self::terms_table();
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
+		$room = self::MAX_TERMS_PER_DAY - (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $table WHERE day = %s", $day ) );
+		foreach ( $list as $term => $people ) {
+			$n    = count( $people );
+			$miss = count( array_filter( $people, static fn( $found ) => ! $found ) );
+			// La tabla no distingue tildes ni mayúsculas: «audifonos» suma en «audífonos».
+			if ( ! $wpdb->query( $wpdb->prepare( "UPDATE $table SET count = count + %d, missing = missing + %d WHERE day = %s AND term = %s", $n, $miss, $day, (string) $term ) ) && $room-- > 0 ) {
+				$wpdb->query( $wpdb->prepare( "INSERT INTO $table (day, term, count, missing) VALUES (%s, %s, %d, %d)", $day, (string) $term, $n, $miss ) );
+			}
+		}
+		// phpcs:enable
 	}
 
 	/**
@@ -280,6 +346,8 @@ final class Stats {
 
 		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
 		$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT day, event, SUM(count) AS n FROM $table WHERE day >= %s $where GROUP BY day, event", $from ), ARRAY_A );
+		$before = (array) $wpdb->get_results( $wpdb->prepare( "SELECT event, SUM(count) AS n FROM $table WHERE day >= %s AND day < %s $where GROUP BY event", wp_date( 'Y-m-d', time() - ( 2 * $days - 1 ) * DAY_IN_SECONDS ), $from ), ARRAY_A );
+		$first  = (array) $wpdb->get_row( "SELECT MIN(day) AS day, MIN( IF( event = 'tap', day, NULL ) ) AS tap FROM $table", ARRAY_A );
 		$top  = (array) $wpdb->get_results( $wpdb->prepare( "SELECT profile_id, item_id, SUM(count) AS n FROM $table WHERE day >= %s AND event IN ('click','bbar') AND item_id <> '' $where GROUP BY profile_id, item_id ORDER BY n DESC LIMIT 200", $from ), ARRAY_A );
 		// phpcs:enable
 
@@ -296,6 +364,26 @@ final class Stats {
 			}
 		}
 
+		$prev = null;
+		// Solo se compara si había datos durante todo el periodo anterior.
+		if ( '' !== (string) ( $first['day'] ?? '' ) && $first['day'] <= wp_date( 'Y-m-d', time() - ( 2 * $days - 1 ) * DAY_IN_SECONDS ) ) {
+			$prev = array_fill_keys( self::EVENTS, 0 );
+			foreach ( $before as $row ) {
+				if ( isset( $prev[ $row['event'] ] ) ) {
+					$prev[ $row['event'] ] = (int) $row['n'];
+				}
+			}
+		}
+		// Aperturas que terminan en un toque: solo desde el día en que se empezó a contar (0.12.0).
+		$opens = 0;
+		$taps  = 0;
+		foreach ( '' !== (string) ( $first['tap'] ?? '' ) ? $series : array() as $day => $row ) {
+			if ( $day >= $first['tap'] ) {
+				$opens += $row['open'];
+				$taps  += $row['tap'];
+			}
+		}
+
 		$labels  = get_option( 'imm_labels', array() );
 		$labels  = is_array( $labels ) ? $labels : array();
 		$clicked = array();
@@ -303,13 +391,11 @@ final class Stats {
 		foreach ( $top as $row ) {
 			$label                       = $labels[ (int) $row['profile_id'] ][ $row['item_id'] ] ?? '';
 			$clicked[ $row['item_id'] ] = true;
-			if ( count( $top_out ) < 25 ) {
-				$top_out[] = array(
-					'id'    => $row['item_id'],
-					'label' => '' !== $label ? $label : $row['item_id'],
-					'count' => (int) $row['n'],
-				);
-			}
+			$top_out[] = array(
+				'id'    => $row['item_id'],
+				'label' => $label, // Vacío: ya no está en el menú.
+				'count' => (int) $row['n'],
+			);
 		}
 		$unused = array();
 		foreach ( $labels as $pid => $map ) {
@@ -330,10 +416,38 @@ final class Stats {
 		return array(
 			'days'    => array_values( $series ),
 			'totals'  => $totals,
+			'prev'    => $prev,
+			'useful'  => $opens > 0 ? min( 100, (int) round( 100 * $taps / $opens ) ) : null,
 			'top'     => $top_out,
-			'unused'  => array_values( array_slice( $unused, 0, 100 ) ),
+			'unused'  => array_values( array_slice( $unused, 0, 200 ) ),
+			'terms'   => self::terms( $from, 'n > 0', 'n' ),
+			'missing' => self::terms( $from, 'miss * 2 >= n', 'miss' ),
+			// Para comprobar una búsqueda en el sitio («%s» = lo que se buscó).
+			'search'  => home_url( '/?s=%s' . ( class_exists( 'WooCommerce' ) ? '&post_type=product' : '' ) ),
 			'enabled' => (bool) $settings['enabled'],
 			'ga4'     => (bool) $settings['ga4'],
+		);
+	}
+
+	/**
+	 * Búsquedas del periodo, de más a menos.
+	 *
+	 * @param literal-string $having
+	 * @param literal-string $order
+	 * @return list<array{term: string, count: int, missing: int}>
+	 */
+	private static function terms( string $from, string $having, string $order ): array {
+		global $wpdb;
+		$rows = (array) $wpdb->get_results( $wpdb->prepare( 'SELECT term, SUM(count) AS n, SUM(missing) AS miss FROM ' . self::terms_table() . " WHERE day >= %s GROUP BY term HAVING $having ORDER BY $order DESC, term LIMIT 200", $from ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL, WordPress.DB.DirectDatabaseQuery
+		return array_values(
+			array_map(
+				static fn( $r ) => array(
+					'term'    => (string) $r['term'],
+					'count'   => (int) $r['n'],
+					'missing' => (int) $r['miss'],
+				),
+				$rows
+			)
 		);
 	}
 }

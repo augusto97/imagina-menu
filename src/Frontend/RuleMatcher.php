@@ -57,6 +57,12 @@ final class RuleMatcher {
 			case 'url':
 				$uri = isset( $_SERVER['REQUEST_URI'] ) ? (string) wp_unslash( $_SERVER['REQUEST_URI'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- solo se compara.
 				return '' !== $value && str_contains( rawurldecode( (string) strtok( $uri, '?' ) ), $value );
+			case 'search':
+				return is_search();
+			case 'not_found':
+				return is_404();
+			case 'archive':
+				return is_archive();
 			case 'logged_in':
 				return is_user_logged_in();
 			case 'logged_out':

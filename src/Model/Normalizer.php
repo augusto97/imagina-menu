@@ -118,7 +118,7 @@ final class Normalizer {
 	public const MAX_CUSTOM_CSS  = 20000;
 
 	/** Condiciones de los perfiles y qué campos usa cada una. */
-	public const RULE_TYPES = array( 'front_page', 'blog', 'page', 'post_type', 'term', 'woo', 'url', 'logged_in', 'logged_out', 'role', 'language', 'date' );
+	public const RULE_TYPES = array( 'front_page', 'blog', 'page', 'post_type', 'term', 'woo', 'url', 'logged_in', 'logged_out', 'role', 'language', 'date', 'search', 'not_found', 'archive' );
 
 	public const WOO_PAGES = array( 'any', 'shop', 'product', 'cart', 'checkout', 'account' );
 

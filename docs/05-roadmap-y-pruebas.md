@@ -162,6 +162,13 @@ Pendiente: barra superior móvil (M8), bloques Banner/Promo, Moneda y Vistos rec
 - Sitios sin tienda: al instalar no se activan cuenta ni carrito, el menú inicial usa el menú de WordPress o las páginas con sus subpáginas, y los enlaces de contacto solo aparecen si la página existe. «Ingresar o registrarse» dice «Ingresar» si no se permite el registro.
 - Logo: otra imagen solo para la cabecera del panel y, al instalar, cabecera clara si el logo no se lee sobre la oscura.
 
+## Estado de la implementación (v0.12.0) — decidir mejor
+
+Segundo grupo de `docs/07`: qué se busca y qué no aparece, aperturas que terminan en un toque, comparación con el periodo anterior, CSV; duplicar perfiles y condiciones de listados, resultados de búsqueda y error 404. Detalle en `docs/02` (M10 y M11).
+
+- `core.js` no creció: el conteo vive en `track.js`, y en la página de resultados lo inicia una línea que solo se imprime con la analítica activa.
+- **Pruebas**: `tests/Unit/AnalyticsTest.php`; siete visitas simuladas (buscar sin éxito, con Enter, elegir un resultado, escribir un correo, llegar desde fuera, abrir y tocar, abrir y cerrar) y las cifras guardadas una por una; las tres condiciones en páginas reales.
+
 ## Estado de la implementación (v0.11.0) — vender más
 
 Primer grupo de `docs/07`: hoja de talla, color y cantidad; «Quedan 3»; franja de anuncio con fechas y cuenta regresiva; «En oferta» y «Disponibles»; filtros activos con «×»; una o dos columnas; búsqueda por código y categorías con foto en el buscador. Detalle en `docs/02` (M7, M8, M16 y M17).

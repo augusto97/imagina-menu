@@ -119,6 +119,7 @@ Namespace `imagina-menu/v1`. Todos requieren la capacidad `imm_manage` (asignada
 | GET | `/menus/{id}/revisions` · POST `/menus/{id}/revisions/{rev}/restore` | Historial · restaurar |
 | GET / POST | `/profiles` | Listar (ordenados) · crear |
 | GET / PUT / DELETE | `/profiles/{id}` | Leer · guardar · eliminar (no se puede eliminar el perfil por defecto) |
+| POST | `/profiles/{id}/duplicate` | Duplicar (la copia queda apagada) |
 | PUT | `/profiles/order` | Nuevo orden de prioridad |
 | GET / PUT | `/settings` | Ajustes globales |
 | GET / PUT | `/design` | Tokens globales y presets |
@@ -130,8 +131,8 @@ Namespace `imagina-menu/v1`. Todos requieren la capacidad `imm_manage` (asignada
 | GET | `/sources/preview` | Vista de cómo se expandirá una fuente dinámica |
 | POST | `/links/check` | Comprobar enlaces del menú (HEAD en lote, en pasos de ~8 s) |
 | GET | `/integrations` · POST `/integrations/{id}/apply` | Estado de integraciones · aplicar exclusiones automáticas |
-| GET | `/stats` | Analítica (`days` = 7/30/90, `profile`): serie diaria, totales por evento, ítems más tocados y sin clics |
-| POST | `/hit` | **Público**, para la analítica: `{p, e, i}` (perfil, evento `open`/`click`/`search`/`bbar`, ítem). Sin cookies. Valida evento, formato del id y que el perfil exista en la config compilada; siempre responde 204. |
+| GET | `/stats` | Analítica (`days` = 7/30/90, `profile`): serie diaria, totales por evento, totales del periodo anterior, % de aperturas con toque, ítems más tocados y sin clics, búsquedas y búsquedas sin resultados |
+| POST | `/hit` | **Público**, para la analítica: `{p, e, i}` (perfil, evento `open`/`click`/`search`/`bbar`/`tap`, ítem) o `{p, e: 'term', i: '0'/'1', t}` (lo que se buscó y si apareció algo). Sin cookies. Valida evento, formato del id y que el perfil exista en la config compilada; siempre responde 204. |
 | GET / POST | `/export` · `/import` | Exportar/importar todo (menús, perfiles, diseño, ajustes) en JSON; la importación valida y muestra un resumen antes de aplicar |
 
 ## Capacidades y seguridad
@@ -153,5 +154,6 @@ Namespace `imagina-menu/v1`. Todos requieren la capacidad `imm_manage` (asignada
 | `imm_compile_state` (no autoload) | Hash, fecha, tamaños, avisos de la última compilación, bandera de «sucio» |
 | `imm_db_version` | Versión del esquema para migraciones |
 | Tabla `imm_stats` | Agregados diarios de analítica (solo si se activa) |
+| Tabla `imm_terms` | Búsquedas por día: texto, veces y veces sin resultados |
 | `wp-content/imagina-menu/` | `config.php`, `fragments/`, `.lock` |
 | `wp-content/uploads/imagina-menu/` | CSS compilado, JSON de niveles diferidos |

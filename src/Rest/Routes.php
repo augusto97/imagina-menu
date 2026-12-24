@@ -74,6 +74,7 @@ final class Routes {
 		self::route( '/menus/(?P<id>\d+)', 'PUT', 'save_menu', $auth, $id );
 		self::route( '/menus/(?P<id>\d+)', 'DELETE', 'delete_menu', $auth, $id );
 		self::route( '/menus/(?P<id>\d+)/duplicate', 'POST', 'duplicate_menu', $auth, $id );
+		self::route( '/profiles/(?P<id>\d+)/duplicate', 'POST', 'duplicate_profile', $auth, $id );
 		self::route( '/profiles', 'POST', 'create_profile', $auth );
 		self::route( '/profiles/(?P<id>\d+)', 'PUT', 'save_profile', $auth, $id );
 		self::route( '/profiles/(?P<id>\d+)', 'DELETE', 'delete_profile', $auth, $id );
@@ -353,21 +354,27 @@ final class Routes {
 	public static function hit( WP_REST_Request $request ): WP_REST_Response {
 		$config = \ImaginaMenu\Frontend\Frontend::config();
 		$body   = (string) $request->get_body();
-		$data   = strlen( $body ) <= 256 ? json_decode( $body, true ) : null;
+		$data   = strlen( $body ) <= 600 ? json_decode( $body, true ) : null;
 		$data   = is_array( $data ) ? $data : array();
 		$event  = is_string( $data['e'] ?? null ) ? $data['e'] : '';
 		$item   = is_string( $data['i'] ?? null ) ? $data['i'] : '';
 		$pid    = is_int( $data['p'] ?? null ) ? $data['p'] : 0;
+		$term   = '';
+		if ( \ImaginaMenu\Analytics\Stats::TERM === $event ) {
+			// Lo que se buscó es texto libre: se limpia y, si parece un dato personal, no se guarda.
+			$term  = ! empty( $config['settings']['terms'] ) && is_string( $data['t'] ?? null ) ? \ImaginaMenu\Analytics\Stats::clean_term( $data['t'] ) : '';
+			$event = '' !== $term && in_array( $item, array( '0', '1' ), true ) ? $event : '';
+		}
 		$ok     = $config && ! empty( $config['settings']['analytics_server'] )
 			&& self::same_site( $request )
-			&& in_array( $event, \ImaginaMenu\Analytics\Stats::EVENTS, true )
+			&& ( '' !== $term ? '' !== $event : in_array( $event, \ImaginaMenu\Analytics\Stats::EVENTS, true ) )
 			&& isset( $config['hit_ids'][ $pid ] )
 			// Solo ítems que existen en el menú publicado (no se aceptan ids inventados).
-			&& ( '' === $item || isset( $config['hit_ids'][ $pid ][ $item ] ) );
+			&& ( '' === $item || '' !== $term || isset( $config['hit_ids'][ $pid ][ $item ] ) );
 		if ( $ok ) {
 			$who = \ImaginaMenu\Analytics\Stats::visitor();
 			if ( ! \ImaginaMenu\Analytics\Stats::throttled( $who['ip'] ) ) {
-				\ImaginaMenu\Analytics\Stats::record( $pid, $event, $item, $who );
+				\ImaginaMenu\Analytics\Stats::record( $pid, $event, $item, $who, $term );
 			}
 		}
 		$response = new WP_REST_Response( null, 204 );
@@ -601,6 +608,26 @@ final class Routes {
 		$profile['is_default'] = false;
 		$repo                  = new ProfileRepository();
 		$id                    = $repo->create( $profile + array( 'menu_order' => count( $repo->all() ) ) );
+		if ( ! $id ) {
+			return new WP_Error( 'imm_create_failed', __( 'No se pudo crear el perfil.', 'imagina-menu' ), array( 'status' => 500 ) );
+		}
+		Compiler::mark_pending();
+		return new WP_REST_Response( array( 'profile' => self::out( $repo->get( $id, true ) ), 'rev' => $repo->rev( $id ) ), 201 );
+	}
+
+	/** Copia apagada: no cambia el sitio hasta que se le pongan reglas y se active. */
+	public static function duplicate_profile( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$repo    = new ProfileRepository();
+		$profile = $repo->get( (int) $request['id'], true );
+		if ( ! $profile ) {
+			return new WP_Error( 'imm_not_found', __( 'El perfil no existe.', 'imagina-menu' ), array( 'status' => 404 ) );
+		}
+		/* translators: %s: nombre del perfil */
+		$profile['title']      = Normalizer::text( sprintf( __( '%s (copia)', 'imagina-menu' ), $profile['title'] ), 80 );
+		$profile['enabled']    = false;
+		$profile['is_default'] = false;
+		$profile['menu_order'] = count( $repo->all() );
+		$id                    = $repo->create( $profile );
 		if ( ! $id ) {
 			return new WP_Error( 'imm_create_failed', __( 'No se pudo crear el perfil.', 'imagina-menu' ), array( 'status' => 500 ) );
 		}

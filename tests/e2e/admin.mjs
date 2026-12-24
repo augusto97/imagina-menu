@@ -113,6 +113,17 @@ try {
 	await q.close();
 	await p.close();
 
+	// ── Duplicar un perfil: la copia queda apagada (no cambia el sitio) ─────────────────────────
+	const d = await open( 'perfiles' );
+	const copies = () => d.getByRole( 'button', { name: /^Duplicar perfil/ } );
+	const had = await copies().count();
+	const [ made ] = await Promise.all( [ d.waitForResponse( ( r ) => /duplicate/.test( decodeURIComponent( r.url() ) ) ), copies().first().click() ] );
+	const { profile } = await made.json();
+	await d.waitForTimeout( 400 );
+	check( await copies().count() === had + 1 && profile.enabled === false && /\(copia\)/.test( profile.title ), 'Duplicar un perfil: copia apagada', profile.title );
+	check( ( await api( main, 'DELETE', `profiles/${ profile.id }` ) ).status === 200, 'Borrar la copia' );
+	await d.close();
+
 	// ── Todas las pantallas, en computador y en celular: sin errores ni desplazamiento lateral ──
 	for ( const [ name, opts ] of [ [ 'computador', undefined ], [ 'celular', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } ] ] ) {
 		const s = await open( 'panel', opts );

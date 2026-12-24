@@ -352,7 +352,7 @@ final class Installer {
 		global $wpdb;
 		// Vistas previas del admin que aún no vencían.
 		$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE '\\_transient\\_imm\\_%' OR option_name LIKE '\\_transient\\_timeout\\_imm\\_%'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-		$wpdb->query( 'DROP TABLE IF EXISTS ' . \ImaginaMenu\Analytics\Stats::table() ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuerySchemaChange
+		$wpdb->query( 'DROP TABLE IF EXISTS ' . \ImaginaMenu\Analytics\Stats::table() . ', ' . \ImaginaMenu\Analytics\Stats::terms_table() ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuerySchemaChange
 		wp_clear_scheduled_hook( \ImaginaMenu\Analytics\Stats::CRON );
 		Health::clear();
 		Storage::delete_all();

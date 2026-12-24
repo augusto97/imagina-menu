@@ -226,6 +226,7 @@ final class Compiler {
 				'cart_cookie' => (bool) $settings['cart_cookie'],
 				'name_cookie' => (bool) $settings['name_cookie'],
 				'analytics_server' => $settings['analytics']['enabled'] && $settings['analytics']['server'],
+				'terms'       => $settings['analytics']['enabled'] && $settings['analytics']['terms'],
 				'exclude'     => self::exclusions( $settings['exclude'] ),
 				'sku'         => (bool) array_filter( $profiles, static fn( $p ) => ! empty( $p['sku'] ) ),
 			),
@@ -391,6 +392,8 @@ final class Compiler {
 			'critical'     => $css['critical'],
 			'bbar_space'   => $css['bbar_space'],
 			'announce_css' => $css['announce'],
+			// Solo si se guarda qué se busca: lo usa la página de resultados.
+			'cfg'          => ! $draft && $settings['analytics']['enabled'] && $settings['analytics']['terms'] ? str_replace( '<', '\\u003C', $cfg ) : '',
 			// Clave del mensaje de la franja: si el visitante ya lo cerró, se oculta antes de pintar.
 			'announce_id'  => $profile['announce']['close'] ? (string) ( $ann['announce_key'] ?? '' ) : '',
 			'toggle_css'   => $css['toggle'],
@@ -640,6 +643,7 @@ final class Compiler {
 			$cfg['a'] = array(
 				's' => $a['server'] ? 1 : 0,
 				'g' => $a['ga4'] ? 1 : 0,
+				't' => $a['terms'] ? 1 : 0,
 				'r' => (int) $a['sample'],
 				'u' => esc_url_raw( rest_url( 'imagina-menu/v1/hit' ) ),
 			);

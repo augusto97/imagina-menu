@@ -1,16 +1,18 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
-import { BarChart3, Loader2, MousePointerClick, PanelBottom, PanelLeftOpen, Search } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { BarChart3, Check, Download, Loader2, MousePointerClick, PanelBottom, PanelLeftOpen, Plus, Search, Target } from 'lucide-react';
 import { Empty, PageHeader, Segmented } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Notice, Skeleton } from '@/components/ui/feedback';
 import { Select } from '@/components/ui/input';
 import { api, ApiError } from '@/lib/api';
 import { config } from '@/lib/config';
+import { downloadCsv } from '@/lib/csv';
 import { __ } from '@/lib/i18n';
 import { useRouter } from '@/lib/router';
-import { useStore } from '@/lib/store';
-import type { Stats, StatsDay } from '@/lib/types';
+import { setProfile, useActiveProfile, useStore } from '@/lib/store';
+import type { SearchTerm, Stats, StatsDay } from '@/lib/types';
+import { toast } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 
 type Metric = 'open' | 'click' | 'search' | 'bbar';
@@ -25,6 +27,7 @@ const METRICS: { key: Metric; label: string; icon: typeof BarChart3; color: stri
 export function AnalyticsScreen() {
 	const settings = useStore( ( s ) => s.settings );
 	const profiles = useStore( ( s ) => s.profiles );
+	const smart = useStore( ( s ) => !! s.env?.imagina_search );
 	const go = useRouter( ( s ) => s.go );
 	const [ days, setDays ] = useState< '7' | '30' | '90' >( '30' );
 	const [ profile, setProfile ] = useState( 0 );
@@ -103,7 +106,15 @@ export function AnalyticsScreen() {
 				{ query.error && <Notice level={ missing ? 'info' : 'error' }>{ missing ? __( 'Las estadísticas aparecerán cuando el servidor tenga datos (publica tras activar la analítica).' ) : query.error.message }</Notice> }
 				{ data && (
 					<>
-						<div className="imm:grid imm:gap-3 imm:sm:grid-cols-2 imm:lg:grid-cols-4">
+						<div className="imm:grid imm:grid-cols-2 imm:gap-3 imm:lg:grid-cols-5">
+							<div className="imm:col-span-2 imm:rounded-xl imm:border imm:border-zinc-200 imm:bg-white imm:p-4 imm:shadow-xs imm:lg:col-span-1">
+								<div className="imm:flex imm:items-center imm:gap-2 imm:text-xs imm:text-zinc-500">
+									<Target className="imm:size-3.5" aria-hidden />
+									{ __( 'Aperturas que sirven' ) }
+								</div>
+								<div className="imm:mt-2 imm:text-2xl imm:font-semibold imm:tracking-tight imm:tabular-nums">{ data.useful === null ? '—' : `${ data.useful } %` }</div>
+								<p className="imm:mt-1 imm:text-xs imm:text-zinc-500">{ data.useful === null ? __( 'Se calcula con las próximas visitas.' ) : __( 'Abren el panel y tocan un enlace.' ) }</p>
+							</div>
 							{ METRICS.map( ( m ) => (
 								<div key={ m.key } className="imm:rounded-xl imm:border imm:border-zinc-200 imm:bg-white imm:p-4 imm:shadow-xs" title={ m.hint }>
 									<div className="imm:flex imm:items-center imm:gap-2 imm:text-xs imm:text-zinc-500">
@@ -111,6 +122,7 @@ export function AnalyticsScreen() {
 										{ m.label }
 									</div>
 									<div className="imm:mt-2 imm:text-2xl imm:font-semibold imm:tracking-tight imm:tabular-nums">{ fmt( data.totals[ m.key ] ?? 0 ) }</div>
+									<Change now={ data.totals[ m.key ] ?? 0 } before={ data.prev?.[ m.key ] } days={ days } />
 								</div>
 							) ) }
 						</div>
@@ -118,68 +130,50 @@ export function AnalyticsScreen() {
 						<div className="imm:rounded-xl imm:border imm:border-zinc-200 imm:bg-white imm:p-5 imm:shadow-xs">
 							<div className="imm:mb-4 imm:flex imm:flex-wrap imm:items-center imm:justify-between imm:gap-3">
 								<h2 className="imm:text-sm imm:font-semibold">{ __( 'Por día' ) }</h2>
-								<div className="imm:flex imm:flex-wrap imm:gap-3">
+								<div className="imm:flex imm:flex-wrap imm:items-center imm:gap-3">
 									{ METRICS.map( ( m ) => (
 										<span key={ m.key } className="imm:flex imm:items-center imm:gap-1.5 imm:text-xs imm:text-zinc-600">
 											<span className={ cn( 'imm:size-2 imm:rounded-sm', m.color ) } aria-hidden />
 											{ m.label }
 										</span>
 									) ) }
+									<CsvButton label={ __( 'Por día' ) } onClick={ () => downloadCsv( 'menu-por-dia', [ [ __( 'Día' ), ...METRICS.map( ( m ) => m.label ), __( 'Aperturas con toque' ) ], ...data.days.map( ( d ) => [ d.day, ...METRICS.map( ( m ) => d[ m.key ] ?? 0 ), d.tap ?? 0 ] ) ] ) } />
 								</div>
 							</div>
 							<DayChart days={ data.days } />
 						</div>
 
 						<div className="imm:grid imm:gap-5 imm:lg:grid-cols-[3fr_2fr]">
-							<div className="imm:rounded-xl imm:border imm:border-zinc-200 imm:bg-white imm:shadow-xs">
-								<h2 className="imm:border-b imm:border-zinc-100 imm:px-5 imm:py-3.5 imm:text-sm imm:font-semibold">{ __( 'Ítems más tocados' ) }</h2>
-								{ data.top.length ? (
-									<ol className="imm:divide-y imm:divide-zinc-100">
-										{ data.top.map( ( row, i ) => {
-											const max = data.top[ 0 ]?.count || 1;
-											// El ranking mezcla ítems del panel y de la barra inferior: el porcentaje es sobre el total del ranking.
-											const sum = data.top.reduce( ( acc, r ) => acc + r.count, 0 ) || 1;
-											const share = Math.round( ( row.count / sum ) * 100 );
-											return (
-												<li key={ row.id } className="imm:flex imm:items-center imm:gap-3 imm:px-5 imm:py-2.5">
-													<span className="imm:w-5 imm:text-right imm:text-xs imm:text-zinc-500 imm:tabular-nums">{ i + 1 }</span>
-													<div className="imm:min-w-0 imm:flex-1">
-														<div className="imm:flex imm:items-baseline imm:justify-between imm:gap-3">
-															<span className="imm:truncate imm:text-[13px] imm:font-medium">{ row.label || row.id }</span>
-															<span className="imm:shrink-0 imm:text-xs imm:text-zinc-500 imm:tabular-nums">
-																{ fmt( row.count ) } · { share }%
-															</span>
-														</div>
-														<div className="imm:mt-1.5 imm:h-1.5 imm:overflow-hidden imm:rounded-full imm:bg-zinc-100">
-															<div className="imm:h-full imm:rounded-full imm:bg-zinc-900" style={ { width: `${ Math.max( 2, ( row.count / max ) * 100 ) }%` } } />
-														</div>
-													</div>
-												</li>
-											);
-										} ) }
-									</ol>
-								) : (
-									<p className="imm:px-5 imm:py-8 imm:text-center imm:text-[13px] imm:text-zinc-500">{ __( 'Todavía no hay clics registrados en este periodo.' ) }</p>
-								) }
-							</div>
-							<div className="imm:rounded-xl imm:border imm:border-zinc-200 imm:bg-white imm:shadow-xs">
-								<div className="imm:border-b imm:border-zinc-100 imm:px-5 imm:py-3.5">
-									<h2 className="imm:text-sm imm:font-semibold">{ __( 'Ítems sin clics' ) }</h2>
-									<p className="imm:mt-0.5 imm:text-xs imm:text-zinc-500">{ __( 'Candidatos a quitar o mover: menos opciones, decisiones más rápidas.' ) }</p>
-								</div>
+							<Card title={ __( 'Ítems más tocados' ) } onCsv={ data.top.length ? () => downloadCsv( 'menu-items', [ [ __( 'Ítem' ), __( 'Toques' ) ], ...data.top.map( ( r ) => [ name( r ), r.count ] ), ...data.unused.map( ( r ) => [ name( r ), 0 ] ) ] ) : undefined }>
+								{ data.top.length ? <TopItems rows={ data.top } /> : <None>{ __( 'Todavía no hay clics registrados en este periodo.' ) }</None> }
+							</Card>
+							<Card title={ __( 'Ítems sin clics' ) } hint={ __( 'Candidatos a quitar o mover: menos opciones, decisiones más rápidas.' ) }>
 								{ data.unused.length ? (
 									<ul className="imm:flex imm:max-h-80 imm:flex-wrap imm:gap-1.5 imm:overflow-y-auto imm:p-4">
 										{ data.unused.map( ( row ) => (
 											<li key={ row.id } className="imm:rounded-full imm:border imm:border-zinc-200 imm:bg-zinc-50 imm:px-2.5 imm:py-1 imm:text-xs imm:text-zinc-700">
-												{ row.label || row.id }
+												{ name( row ) }
 											</li>
 										) ) }
 									</ul>
 								) : (
-									<p className="imm:px-5 imm:py-8 imm:text-center imm:text-[13px] imm:text-zinc-500">{ __( 'Todos los ítems recibieron clics.' ) }</p>
+									<None>{ __( 'Todos los ítems recibieron clics.' ) }</None>
 								) }
-							</div>
+							</Card>
 						</div>
+
+						{ smart ? (
+							<Notice level="info">{ __( 'Imagina Search está activo y lleva su propia cuenta de lo que se busca y de lo que no aparece: WooCommerce → Smart Search → Analítica.' ) }</Notice>
+						) : settings.analytics.terms ? (
+							<div className="imm:grid imm:gap-5 imm:lg:grid-cols-2">
+								<Card title={ __( 'Se busca y no aparece' ) } hint={ ( profile ? __( 'De todos los perfiles.' ) + ' ' : '' ) + __( 'Ventas que se pierden: agrega el producto, o esa palabra en el nombre de uno que ya tienes.' ) } onCsv={ data.missing.length ? () => termsCsv( 'busquedas-sin-resultados', data.missing ) : undefined }>
+									{ data.missing.length ? <Terms rows={ data.missing } search={ data.search } missing /> : <None>{ data.terms.length ? __( 'Todo lo que se buscó tuvo resultados.' ) : __( 'Todavía no hay búsquedas en este periodo.' ) }</None> }
+								</Card>
+								<Card title={ __( 'Lo más buscado' ) } hint={ ( profile ? __( 'De todos los perfiles.' ) + ' ' : '' ) + __( 'Con «+» se añade a las búsquedas populares del perfil que editas.' ) } onCsv={ data.terms.length ? () => termsCsv( 'busquedas', data.terms ) : undefined }>
+									{ data.terms.length ? <Terms rows={ data.terms } search={ data.search } /> : <None>{ __( 'Todavía no hay búsquedas en este periodo.' ) }</None> }
+								</Card>
+							</div>
+						) : null }
 					</>
 				) }
 				{ query.isFetching && ! query.isLoading && <Loader2 className="imm:size-4 imm:animate-spin imm:text-zinc-500" aria-label={ __( 'Actualizando…' ) } /> }
@@ -196,6 +190,7 @@ export function AnalyticsScreen() {
 							[ 'imm_menu_open', __( 'Se abrió el panel.' ) ],
 							[ 'imm_menu_click', __( 'Clic en un ítem (imm_id, imm_label).' ) ],
 							[ 'imm_search', __( 'Búsqueda enviada.' ) ],
+							[ 'imm_search_term', __( 'Qué se buscó y si apareció algo (search_term, imm_found).' ) ],
 							[ 'imm_bbar_click', __( 'Toque en la barra inferior.' ) ],
 						].map( ( [ name, text ] ) => (
 							<li key={ name } className="imm:flex imm:flex-col imm:rounded-lg imm:bg-zinc-50 imm:px-3 imm:py-2">
@@ -207,6 +202,133 @@ export function AnalyticsScreen() {
 					{ ! settings.analytics.server && <p className="imm:mt-3 imm:text-xs imm:text-zinc-500">{ __( 'La analítica del servidor está apagada: no se guarda nada en tu base de datos y los gráficos de arriba no se llenan; solo se envían los eventos a GA4.' ) }</p> }
 				</div>
 			</div>
+		</>
+	);
+}
+
+type Row = { id: string; label: string; count?: number };
+
+/** Lo que ya no está en el menú no tiene nombre: solo queda su código. */
+const name = ( r: Row ) => r.label || `${ __( 'Ya no está en el menú' ) } (${ r.id })`;
+
+const termsCsv = ( file: string, rows: SearchTerm[] ) =>
+	downloadCsv( file, [ [ __( 'Búsqueda' ), __( 'Veces' ), __( 'Sin resultados' ) ], ...rows.map( ( r ) => [ r.term, r.count, r.missing ] ) ] );
+
+function CsvButton( { label, onClick }: { label: string; onClick: () => void } ) {
+	return (
+		<Button size="sm" variant="ghost" className="imm:h-7 imm:px-2" onClick={ onClick } aria-label={ `${ __( 'Descargar CSV' ) }: ${ label }` }>
+			<Download aria-hidden />
+			CSV
+		</Button>
+	);
+}
+
+function Card( { title, hint, onCsv, children }: { title: string; hint?: string; onCsv?: () => void; children: ReactNode } ) {
+	return (
+		<section className="imm:min-w-0 imm:rounded-xl imm:border imm:border-zinc-200 imm:bg-white imm:shadow-xs">
+			<div className="imm:flex imm:items-start imm:justify-between imm:gap-3 imm:border-b imm:border-zinc-100 imm:px-5 imm:py-3.5">
+				<div>
+					<h2 className="imm:text-sm imm:font-semibold">{ title }</h2>
+					{ hint && <p className="imm:mt-0.5 imm:text-xs imm:text-zinc-500">{ hint }</p> }
+				</div>
+				{ onCsv && <CsvButton label={ title } onClick={ onCsv } /> }
+			</div>
+			{ children }
+		</section>
+	);
+}
+
+function None( { children }: { children: ReactNode } ) {
+	return <p className="imm:px-5 imm:py-8 imm:text-center imm:text-[13px] imm:text-zinc-500">{ children }</p>;
+}
+
+/** Frente al periodo anterior, igual de largo. Sin color: más búsquedas no es mejor ni peor. */
+function Change( { now, before, days }: { now: number; before?: number; days: string } ) {
+	if ( before === undefined || before < 10 ) return null; // Con cifras muy bajas el porcentaje engaña.
+	const pct = Math.round( ( ( now - before ) / before ) * 100 );
+	return (
+		<p className="imm:mt-1 imm:text-xs imm:text-zinc-500 imm:tabular-nums">
+			{ pct > 0 ? '↑' : pct < 0 ? '↓' : '=' } { fmt( Math.abs( pct ) ) } % { __( 'frente a los' ) } { days } { __( 'días anteriores' ) }
+		</p>
+	);
+}
+
+function TopItems( { rows }: { rows: ( Row & { count: number } )[] } ) {
+	const [ all, setAll ] = useState( false );
+	const max = rows[ 0 ]?.count || 1;
+	// El ranking mezcla ítems del panel y de la barra inferior: el porcentaje es sobre el total del ranking.
+	const sum = rows.reduce( ( acc, r ) => acc + r.count, 0 ) || 1;
+	return (
+		<>
+			<ol className="imm:divide-y imm:divide-zinc-100">
+				{ ( all ? rows : rows.slice( 0, 15 ) ).map( ( row, i ) => (
+					<li key={ row.id } className="imm:flex imm:items-center imm:gap-3 imm:px-5 imm:py-2.5">
+						<span className="imm:w-5 imm:text-right imm:text-xs imm:text-zinc-500 imm:tabular-nums">{ i + 1 }</span>
+						<div className="imm:min-w-0 imm:flex-1">
+							<div className="imm:flex imm:items-baseline imm:justify-between imm:gap-3">
+								<span className={ cn( 'imm:truncate imm:text-[13px]', row.label ? 'imm:font-medium' : 'imm:text-zinc-500' ) }>{ name( row ) }</span>
+								<span className="imm:shrink-0 imm:text-xs imm:text-zinc-500 imm:tabular-nums">
+									{ fmt( row.count ) } · { Math.round( ( row.count / sum ) * 100 ) }%
+								</span>
+							</div>
+							<div className="imm:mt-1.5 imm:h-1.5 imm:overflow-hidden imm:rounded-full imm:bg-zinc-100">
+								<div className="imm:h-full imm:rounded-full imm:bg-zinc-900" style={ { width: `${ Math.max( 2, ( row.count / max ) * 100 ) }%` } } />
+							</div>
+						</div>
+					</li>
+				) ) }
+			</ol>
+			<More total={ rows.length } shown={ 15 } all={ all } onChange={ setAll } />
+		</>
+	);
+}
+
+function More( { total, shown, all, onChange }: { total: number; shown: number; all: boolean; onChange: ( all: boolean ) => void } ) {
+	return total > shown ? (
+		<div className="imm:border-t imm:border-zinc-100 imm:p-2 imm:text-center">
+			<Button size="sm" variant="ghost" onClick={ () => onChange( ! all ) }>
+				{ all ? __( 'Ver menos' ) : `${ __( 'Ver todos' ) } (${ fmt( total ) })` }
+			</Button>
+		</div>
+	) : null;
+}
+
+function Terms( { rows, search, missing = false }: { rows: SearchTerm[]; search: string; missing?: boolean } ) {
+	const [ all, setAll ] = useState( false );
+	const profile = useActiveProfile();
+	const popular = profile?.search.popular ?? [];
+	const has = ( term: string ) => popular.some( ( p ) => p.toLowerCase() === term );
+	return (
+		<>
+			<ul className="imm:divide-y imm:divide-zinc-100">
+				{ ( all ? rows : rows.slice( 0, 10 ) ).map( ( r ) => (
+					<li key={ r.term } className="imm:flex imm:items-center imm:gap-3 imm:px-5 imm:py-2">
+						<a href={ search.replace( '%s', encodeURIComponent( r.term ) ) } target="_blank" rel="noopener" title={ __( 'Buscarlo en tu sitio' ) } className="imm:min-w-0 imm:flex-1 imm:truncate imm:text-[13px] imm:font-medium imm:text-zinc-900 imm:underline-offset-2 imm:hover:underline">
+							{ r.term }
+							<span className="imm:sr-only"> { __( '(se abre en otra pestaña)' ) }</span>
+						</a>
+						<span className="imm:shrink-0 imm:text-xs imm:text-zinc-500 imm:tabular-nums">
+							{ fmt( missing ? r.missing : r.count ) } { ( missing ? r.missing : r.count ) === 1 ? __( 'vez' ) : __( 'veces' ) }
+						</span>
+						{ ! missing && profile && (
+							<Button
+								size="icon"
+								variant="ghost"
+								className="imm:size-7"
+								disabled={ has( r.term ) || popular.length >= 10 }
+								aria-label={ `${ has( r.term ) ? __( 'Ya está en las populares' ) : __( 'Añadir a las populares' ) }: ${ r.term }` }
+								onClick={ () => {
+									setProfile( [ 'search', 'popular' ], [ ...popular, r.term.charAt( 0 ).toUpperCase() + r.term.slice( 1 ) ] );
+									toast( `${ __( 'Añadida a las populares de' ) } «${ profile.title }»: ${ r.term }` );
+								} }
+							>
+								{ has( r.term ) ? <Check aria-hidden /> : <Plus aria-hidden /> }
+							</Button>
+						) }
+					</li>
+				) ) }
+			</ul>
+			<More total={ rows.length } shown={ 10 } all={ all } onChange={ setAll } />
 		</>
 	);
 }

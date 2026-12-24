@@ -36,6 +36,7 @@ final class Defaults {
 				'enabled'   => false,
 				'server'    => true,
 				'ga4'       => true,
+				'terms'     => true, // qué se busca y qué no aparece
 				'sample'    => 100,
 				'retention' => 180,
 			),

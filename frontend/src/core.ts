@@ -123,7 +123,7 @@ function hasCurrent( frag: DocumentFragment ): boolean {
 
 // ── Analítica y prefetch (opcionales, configurados en data-imm-cfg) ─────────────────────────────
 
-export type Cfg = { p?: number; pf?: number; a?: { s: number; g: number; r: number; u: string } };
+export type Cfg = { p?: number; pf?: number; a?: { s: number; g: number; t?: number; r: number; u: string } };
 /**
  * Configuración del JS: se lee solo de los nodos propios (el contenido de una entrada podría traer
  * otro data-imm-cfg) y se valida; la analítica solo se envía al mismo sitio.
@@ -150,7 +150,7 @@ const sampled = !! cfg.a && Math.random() * 100 < cfg.a.r;
  * Evento de analítica. El código de envío vive en track.js y solo se descarga en sitios con la
  * analítica activa, con el primer evento (sendBeacon sobrevive a la navegación).
  */
-function track( e: 'open' | 'click' | 'search' | 'bbar', id = '', label = '' ): void {
+function track( e: 'open' | 'click' | 'search' | 'bbar' | 'term', id = '', label = '' ): void {
 	if ( ! cfg.a || ! sampled ) return;
 	lazy( 'track' ).then( ( m: { send: ( c: Cfg, e: string, id: string, label: string ) => void } ) => m.send( cfg, e, id, label ) ).catch( () => {} );
 }
@@ -488,7 +488,7 @@ function initSearch( s: HTMLDialogElement ): void {
 	openSearch = ( from?: HTMLElement | null ) => {
 		searchOpener = from || null;
 		// Búsquedas recientes y resultados mientras se escribe: módulos bajo demanda.
-		for ( const m of [ 'recent', 'live' ] as const ) if ( s.dataset[ m ] ) lazy( m ).then( ( x ) => x.open( s ) ).catch( () => {} );
+		for ( const m of [ 'recent', 'live' ] as const ) if ( s.dataset[ m ] ) lazy( m ).then( ( x ) => x.open( s, track ) ).catch( () => {} );
 		show( s );
 		input?.focus();
 	};

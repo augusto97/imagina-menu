@@ -181,6 +181,7 @@ export function SettingsScreen() {
 						<>
 							<ToggleRow label={ __( 'Guardar en este sitio' ) } hint={ __( 'Totales por día en una tabla propia, con envío por sendBeacon y escritura en lote (no consulta la base de datos en cada clic).' ) } checked={ a.server } onChange={ ( v ) => setAnalytics( 'server', v ) } />
 							<ToggleRow label={ __( 'Enviar a Google Analytics 4' ) } hint={ __( 'Eventos a dataLayer (GA4 o Tag Manager) si existe en la página.' ) } checked={ a.ga4 } onChange={ ( v ) => setAnalytics( 'ga4', v ) } />
+							<ToggleRow label={ __( 'Guardar qué se busca' ) } hint={ __( 'Las palabras buscadas y si apareció algo, sin saber quién buscó. Correos, teléfonos y documentos se descartan.' ) } checked={ a.terms } onChange={ ( v ) => setAnalytics( 'terms', v ) } />
 							<Row label={ __( 'Muestreo' ) } hint={ __( 'Porcentaje de visitas que se miden. Bájalo en sitios con mucho tráfico.' ) }>
 								<Range value={ a.sample } min={ 1 } max={ 100 } unit="%" onChange={ ( v ) => setAnalytics( 'sample', v ) } />
 							</Row>

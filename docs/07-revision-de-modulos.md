@@ -30,7 +30,7 @@ Sin probar: iPhone/Safari y Android reales, lectores de pantalla en celular, WPM
 | Buscador | Buscar por código (SKU) en el buscador propio | SKU; categorías con foto antes de escribir también cuando hay búsquedas populares |
 | Diseño | — | Guardar un estilo propio y usarlo en otros perfiles o sitios |
 | Perfiles | Duplicar un perfil; condiciones búsqueda, error 404 y archivos | Las dos |
-| Analítica | Ítems que nadie toca, porcentaje que abre y toca | Las dos, más qué se busca y qué no da resultados, y exportar a CSV |
+| Analítica | Porcentaje que abre y toca (los ítems que nadie toca ya se veían) | Eso, más qué se busca y qué no da resultados, y exportar a CSV |
 | Ficha de producto | — | Elegir talla, color y cantidad en una hoja desde abajo (Temu, AliExpress); «Quedan 3» |
 | Listado | Filtros de Imagina Search (espera cambios de ese plugin) | Accesos rápidos «En oferta» y «Disponibles», filtros activos con «×», una o dos columnas |
 | Página de categorías | — | Buscador arriba y banner por categoría |
@@ -41,5 +41,5 @@ Sin probar: iPhone/Safari y Android reales, lectores de pantalla en celular, WPM
 ## Orden sugerido
 
 1. **Vender más** (hecho en la 0.11.0): hoja de talla y color, franja de anuncio, accesos rápidos del listado, búsqueda por código.
-2. **Decidir mejor**: analítica con ítems sin uso, qué se busca y qué no aparece; duplicar perfiles y condiciones que faltan.
+2. **Decidir mejor** (hecho en la 0.12.0): analítica con ítems sin uso, qué se busca y qué no aparece; duplicar perfiles y condiciones que faltan.
 3. **Más flexible**: bloque libre, botón «Llamar», icono propio, compartir, mini-carrito, estilos propios, moneda, importar de otros plugins.
