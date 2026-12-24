@@ -27,7 +27,8 @@ final class Storage {
 	/** En multisitio cada sitio tiene su carpeta: publicar en uno no toca la configuración de otro. */
 	public static function config_dir(): string {
 		$dir = WP_CONTENT_DIR . '/imagina-menu';
-		return is_multisite() && ! is_main_site() ? $dir . '/site-' . get_current_blog_id() : $dir;
+		// Como WordPress con uploads: en una instalación con varias redes, cada una tiene su sitio principal.
+		return is_multisite() && ! ( is_main_network() && is_main_site() ) ? $dir . '/site-' . get_current_blog_id() : $dir;
 	}
 
 	/** Archivo de configuración vigente (o el de versiones anteriores si aún no hay puntero). */
@@ -87,9 +88,10 @@ final class Storage {
 		}
 		$previous = get_option( self::POINTER_OPTION );
 		update_option( self::POINTER_OPTION, $hash, true );
-		// Se conserva el anterior un rato (requests en curso); el resto se borra.
+		// Se conserva el anterior (requests en curso) y lo recién escrito (otra compilación a la vez, que puede
+		// ser la vigente); el resto se borra.
 		foreach ( (array) glob( $dir . '/config*.php' ) as $old ) {
-			if ( is_string( $old ) && $old !== $file && basename( $old ) !== 'config-' . $previous . '.php' ) {
+			if ( is_string( $old ) && $old !== $file && basename( $old ) !== 'config-' . $previous . '.php' && filemtime( $old ) < time() - 10 * MINUTE_IN_SECONDS ) {
 				wp_delete_file( $old );
 			}
 		}
@@ -106,7 +108,8 @@ final class Storage {
 			return null;
 		}
 		$path = $pub['dir'] . '/' . $name;
-		if ( ! is_file( $path ) && ! self::atomic_write( $path, $css ) ) {
+		// Si existe pero no mide lo mismo quedó a medias (disco lleno, copia interrumpida): se rehace.
+		if ( ( ! is_file( $path ) || filesize( $path ) !== strlen( $css ) ) && ! self::atomic_write( $path, $css ) ) {
 			return null;
 		}
 		return $pub['url'] . '/' . $name;

@@ -162,6 +162,17 @@ Pendiente: barra superior móvil (M8), bloques Banner/Promo, Moneda y Vistos rec
 - Sitios sin tienda: al instalar no se activan cuenta ni carrito, el menú inicial usa el menú de WordPress o las páginas con sus subpáginas, y los enlaces de contacto solo aparecen si la página existe. «Ingresar o registrarse» dice «Ingresar» si no se permite el registro.
 - Logo: otra imagen solo para la cabecera del panel y, al instalar, cabecera clara si el logo no se lee sobre la oscura.
 
+## Estado de la implementación (v0.14.1) — auditoría de seguridad
+
+Segunda auditoría, con siete revisores en paralelo (`docs/06`, hallazgos del 24-12-2026). Ninguno crítico ni alto. Cambia el comportamiento en tres cosas:
+
+- Un ítem que enlaza a algo en borrador, privado o borrado ya no se muestra; vuelve solo al publicarlo. El Panel avisa cuáles son.
+- Los vaciados de caché que provoca el contenido tienen tope (cuatro cada 20 minutos); «Publicar» vacía siempre.
+- Los enlaces de «Ordenar» y de filtros activos ya no arrastran `utm_*`, `gclid` ni similares.
+
+- **Presupuesto**: no se subió ningún límite; `core.js` queda en 3,97 de 4 KB.
+- **Pruebas**: once nuevas en `SecurityTest` y `SellMoreTest`; `tests/ci/security.php` comprueba en WordPress real lo que necesita base de datos y corre en los dos sitios del CI; `run.mjs` abre el menú con una copia puesta en el contenido. El CI comprueba también que `admin/dist` corresponda al código.
+
 ## Estado de la implementación (v0.14.0) — sitios sin tienda
 
 Los seis puntos de `docs/07`, sección «Sitios sin e-commerce»: barra de acción, directorios, secciones a un toque, inicio por tipo de sitio, sedes y horario, y sección actual marcada. Detalle en `docs/02` (M19).

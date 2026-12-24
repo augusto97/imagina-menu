@@ -23,6 +23,13 @@ function sanitize_text_field( $v ) { return trim( preg_replace( '/[\r\n\t ]+/', 
 function sanitize_key( $v ) { return preg_replace( '/[^a-z0-9_\-]/', '', strtolower( (string) $v ) ); }
 function sanitize_html_class( $v ) { return preg_replace( '/[^A-Za-z0-9_-]/', '', (string) $v ); }
 function wp_kses_post( $v ) { return strip_tags( (string) $v, '<a><strong><em><p><br><ul><li><img>' ); }
+function force_balance_tags( $v ) { // Cierra lo que quedó abierto (el de WordPress hace más).
+	$open = array();
+	foreach ( preg_match_all( '#<(/?)(a|strong|em|p|ul|li)\\b[^>]*>#i', (string) $v, $m, PREG_SET_ORDER ) ? $m : array() as $t ) {
+		if ( '' === $t[1] ) { $open[] = strtolower( $t[2] ); } elseif ( end( $open ) === strtolower( $t[2] ) ) { array_pop( $open ); }
+	}
+	return $v . implode( '', array_map( static fn( $t ) => "</$t>", array_reverse( $open ) ) );
+}
 function wpautop( $v ) { return '<p>' . str_replace( "\n", '<br>', trim( (string) $v ) ) . '</p>'; }
 function wp_strip_all_tags( $v ) { return trim( strip_tags( preg_replace( '@<(script|style)[^>]*?>.*?</\\1>@si', '', (string) $v ) ) ); }
 function esc_url_raw( $url, $protocols = null ) {

@@ -221,6 +221,9 @@ final class Languages {
 		if ( $other === $id || self::object_title( $id, $kind ) !== $label ) {
 			return $label;
 		}
+		if ( 'post' === $kind && ( 'publish' !== get_post_status( $other ) || '' !== (string) get_post_field( 'post_password', $other ) ) ) {
+			return $label; // La traducción aún es un borrador: su título no se adelanta.
+		}
 		$title = self::object_title( $other, $kind );
 		return '' !== $title ? $title : $label;
 	}

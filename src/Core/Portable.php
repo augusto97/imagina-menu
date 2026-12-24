@@ -77,10 +77,20 @@ final class Portable {
 		return $refs;
 	}
 
+	/** El archivo nunca nombra lo que no se ve en el sitio: una página privada, un cupón, un pedido. */
+	private static function is_public( \WP_Post $post ): bool {
+		return 'publish' === $post->post_status && '' === $post->post_password && is_post_type_viewable( $post->post_type );
+	}
+
+	/** Taxonomías públicas y los menús de WordPress (una fuente puede apuntar a uno). */
+	private static function taxonomy_ok( string $taxonomy ): bool {
+		return 'nav_menu' === $taxonomy || ( taxonomy_exists( $taxonomy ) && is_taxonomy_viewable( $taxonomy ) );
+	}
+
 	/** @return array<string, string>|null */
 	private static function post_ref( int $id ): ?array {
 		$post = get_post( $id );
-		if ( ! $post instanceof \WP_Post ) {
+		if ( ! $post instanceof \WP_Post || ! self::is_public( $post ) ) {
 			return null;
 		}
 		$ref = array(
@@ -99,7 +109,7 @@ final class Portable {
 	/** @return array<string, string>|null */
 	private static function term_ref( int $id ): ?array {
 		$term = get_term( $id );
-		return $term instanceof \WP_Term ? array(
+		return $term instanceof \WP_Term && self::taxonomy_ok( $term->taxonomy ) ? array(
 			'type' => $term->taxonomy,
 			'path' => $term->slug,
 		) : null;
@@ -115,13 +125,13 @@ final class Portable {
 		$type  = is_array( $ref ) && is_string( $ref['type'] ?? null ) ? sanitize_key( $ref['type'] ) : '';
 		$path  = is_array( $ref ) && is_string( $ref['path'] ?? null ) ? $ref['path'] : '';
 		$found = 0;
-		if ( 'term' === $kind && '' !== $path && taxonomy_exists( $type ) ) {
+		if ( 'term' === $kind && '' !== $path && self::taxonomy_ok( $type ) ) {
 			$term  = get_term_by( 'slug', $path, $type );
 			$found = $term instanceof \WP_Term ? (int) $term->term_id : 0;
 		} elseif ( 'post' === $kind && '' !== $path && post_type_exists( $type ) ) {
 			$role  = is_string( $ref['role'] ?? null ) && in_array( $ref['role'], self::ROLES, true ) ? (int) get_option( $ref['role'] ) : 0;
 			$post  = $role > 0 ? get_post( $role ) : get_page_by_path( $path, OBJECT, $type );
-			$found = $post instanceof \WP_Post && 'publish' === $post->post_status ? (int) $post->ID : 0;
+			$found = $post instanceof \WP_Post && self::is_public( $post ) ? (int) $post->ID : 0;
 		}
 		if ( 0 === $found && '' !== $label ) {
 			$this->missing[ $label ] = true;

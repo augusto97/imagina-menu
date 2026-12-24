@@ -5,6 +5,7 @@ namespace ImaginaMenu\Frontend;
 
 defined( 'ABSPATH' ) || exit;
 
+use ImaginaMenu\Model\Normalizer;
 use ImaginaMenu\Compiler\ContentParts;
 use ImaginaMenu\Compiler\Renderer;
 
@@ -65,7 +66,7 @@ final class ActionBar {
 			$html = str_replace( array( $start, $end, ContentParts::FIELD_URL . $n . '%%' ), array( '', '', $url ), $html );
 		}
 		if ( str_contains( $html, ContentParts::TITLE_ON ) ) {
-			$html = str_replace( array( ContentParts::TITLE_ON, ContentParts::TITLE_OFF ), array( esc_html( self::title() ), '' ), $html );
+			$html = str_replace( array( ContentParts::TITLE_ON, ContentParts::TITLE_OFF ), array( Normalizer::inert( esc_html( self::title() ) ), '' ), $html );
 		}
 		return str_contains( $html, '<a ' ) || str_contains( $html, '<button' ) ? $html : '';
 	}
@@ -82,7 +83,7 @@ final class ActionBar {
 			$up   = $post->post_parent > 0 ? Trail::above( '', (string) wp_make_link_relative( (string) get_permalink( $post ) ) ) : array();
 			$back = $up ? home_url( self::inside( $up[0] ) ) : (string) ( $backs[ $post->post_type ] ?? '' );
 		}
-		return str_replace( array( Renderer::P_TITLE, Renderer::P_BACK ), array( esc_html( self::title() ), esc_url( '' !== $back ? $back : home_url( '/' ) ) ), $html );
+		return str_replace( array( Renderer::P_TITLE, Renderer::P_BACK ), array( Normalizer::inert( esc_html( self::title() ) ), esc_url( '' !== $back ? $back : home_url( '/' ) ) ), $html );
 	}
 
 	/** Ruta desde la portada: WordPress puede estar en una carpeta (/sitio/servicios/ → /servicios/). */
@@ -121,6 +122,6 @@ final class ActionBar {
 			return '';
 		}
 		$url = ContentParts::action_url( $action, $value, (string) ( $f['m'] ?? '' ) );
-		return esc_url( $url, array( 'http', 'https', 'tel', 'mailto' ) );
+		return Normalizer::inert( esc_url( $url, array( 'http', 'https', 'tel', 'mailto' ) ) );
 	}
 }

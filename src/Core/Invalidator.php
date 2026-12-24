@@ -133,12 +133,32 @@ final class Invalidator {
 
 	/** Un proyecto pasa a otro sector: cambia de grupo en su directorio. */
 	public static function post_terms( mixed $post_id = 0, mixed $terms = array(), mixed $tt_ids = array(), mixed $taxonomy = '', mixed $append = false, mixed $old = array() ): void {
+		if ( 'product_visibility' === $taxonomy && is_array( $tt_ids ) && is_array( $old ) ) {
+			self::product_visibility( array_map( 'intval', $tt_ids ), array_map( 'intval', $old ), (bool) $append );
+			return;
+		}
 		if ( ! is_array( $tt_ids ) || ! is_array( $old ) || ! in_array( (int) $post_id, self::refs()['posts'], true ) || ! self::uses_taxonomy( $taxonomy ) ) {
 			return;
 		}
 		$tt_ids = array_map( 'intval', $tt_ids );
 		$old    = array_map( 'intval', $old );
 		if ( array_diff( $tt_ids, $old ) || ( ! $append && array_diff( $old, $tt_ids ) ) ) {
+			self::dirty();
+		}
+	}
+
+	/**
+	 * Un producto se oculta del catálogo o vuelve a él. WooCommerce guarda ahí también las existencias y la
+	 * calificación: esos cambios (cada venta, cada reseña) no recompilan nada.
+	 *
+	 * @param list<int> $now
+	 * @param list<int> $old
+	 */
+	private static function product_visibility( array $now, array $old, bool $append ): void {
+		$hidden = function_exists( 'wc_get_product_visibility_term_ids' ) ? (int) ( wc_get_product_visibility_term_ids()['exclude-from-catalog'] ?? 0 ) : 0;
+		$was    = in_array( $hidden, $old, true );
+		$is     = in_array( $hidden, $now, true ) || ( $append && $was );
+		if ( $hidden > 0 && $was !== $is && in_array( 'product', self::refs()['post_types'], true ) ) {
 			self::dirty();
 		}
 	}

@@ -20,7 +20,16 @@ final class Listing {
 	private static bool $done = false;
 
 	/** Parámetros de la URL que no se conservan al cambiar el orden. */
-	private const DROP = array( 'orderby', 'paged', 'product-page', 'add-to-cart', 'imm_off' );
+	private const DROP = array( 'orderby', 'paged', 'product-page', 'add-to-cart', 'imm_off', 'customer-logout', 'wc-ajax', 'remove_item', 'removed_item', 'undo_item' );
+
+	/**
+	 * Tampoco los de campañas ni los de un solo uso: muchas cachés guardan la misma página con y sin ellos,
+	 * y el clic de un anuncio de una persona quedaría en los enlaces que ven las demás.
+	 */
+	private const TRACKING = '/^(utm_|gad_|hsa_|pk_|mtm_|matomo_|_hs|_gac)|^(gclid|gclsrc|dclid|gbraid|wbraid|fbclid|msclkid|ttclid|twclid|yclid|ysclid|li_fat_id|igshid|igsh|srsltid|epik|mc_cid|mc_eid|_ga|_gl|_kx|ref)$|nonce/i';
+
+	/** Valores de filtro que se muestran como máximo. */
+	private const MAX_CHIPS = 12;
 
 	/** @param array<string, mixed> $l Opciones compiladas del listado. */
 	public static function applies( array $l ): bool {
@@ -235,15 +244,20 @@ final class Listing {
 				++$n;
 				$html .= $chip( array_diff_key( $args, $price ), implode( ' · ', $price ), true );
 			}
+			$seen = array();
 			foreach ( $args as $key => $value ) {
-				$key = (string) $key;
-				if ( 'rating_filter' !== $key && ! str_starts_with( $key, 'filter_' ) ) {
+				$key  = (string) $key;
+				$same = strtolower( $key ); // filter_color y filter_COLOR son el mismo filtro.
+				if ( ( 'rating_filter' !== $key && ! str_starts_with( $key, 'filter_' ) ) || isset( $seen[ $same ] ) || $n >= self::MAX_CHIPS ) {
 					continue;
 				}
-				$values = array_filter( explode( ',', rawurldecode( $value ) ), static fn( $v ) => '' !== $v );
-				foreach ( $values as $v ) {
-					$name = 'rating_filter' === $key ? str_replace( '%s', (string) (int) $v, $stars ) : self::filter_name( substr( $key, 7 ), $v );
-					if ( '' === $name || ++$n > 12 ) {
+				$seen[ $same ] = true;
+				$values        = array_values( array_unique( array_filter( explode( ',', rawurldecode( $value ) ), static fn( $v ) => '' !== $v ) ) );
+				$shown         = array_slice( $values, 0, self::MAX_CHIPS );
+				$names         = 'rating_filter' === $key ? array() : self::filter_names( substr( $key, 7 ), $shown );
+				foreach ( $shown as $v ) {
+					$name = 'rating_filter' === $key ? str_replace( '%s', (string) (int) $v, $stars ) : ( $names[ $v ] ?? '' );
+					if ( '' === $name || ++$n > self::MAX_CHIPS ) {
 						continue;
 					}
 					$rest  = array_diff( $values, array( $v ) );
@@ -262,13 +276,40 @@ final class Listing {
 		return in_array( $key, array( ListingQuery::SALE, ListingQuery::STOCK, 'min_price', 'max_price', 'rating_filter' ), true ) || str_starts_with( $key, 'filter_' ) || str_starts_with( $key, 'query_type_' );
 	}
 
-	/** Nombre (ya escapado) de un valor de filtro: «Rojo», «Agotado»… Vacío si no existe. */
-	private static function filter_name( string $attribute, string $value ): string {
+	/**
+	 * Nombres (ya escapados) de los valores de un filtro: «Rojo», «Agotado»… Sin los que no existen. Una
+	 * sola consulta por filtro, vengan los valores que vengan en la URL.
+	 *
+	 * @param list<string> $values
+	 * @return array<int|string, string>
+	 */
+	private static function filter_names( string $attribute, array $values ): array {
+		$out = array();
 		if ( 'stock_status' === $attribute ) {
-			return esc_html( (string) ( wc_get_product_stock_status_options()[ $value ] ?? '' ) );
+			foreach ( $values as $value ) {
+				$out[ $value ] = esc_html( (string) ( wc_get_product_stock_status_options()[ $value ] ?? '' ) );
+			}
+			return $out;
 		}
-		$term = get_term_by( 'slug', $value, wc_attribute_taxonomy_name( $attribute ) );
-		return $term instanceof \WP_Term ? esc_html( html_entity_decode( $term->name, ENT_QUOTES, 'UTF-8' ) ) : '';
+		$taxonomy = wc_attribute_taxonomy_name( $attribute );
+		$terms    = $values && taxonomy_exists( $taxonomy ) ? get_terms(
+			array(
+				'taxonomy'   => $taxonomy,
+				'slug'       => $values,
+				'hide_empty' => false,
+				'number'     => self::MAX_CHIPS,
+			)
+		) : array();
+		$names    = array();
+		foreach ( is_array( $terms ) ? $terms : array() as $term ) {
+			if ( $term instanceof \WP_Term ) {
+				$names[ $term->slug ] = esc_html( html_entity_decode( $term->name, ENT_QUOTES, 'UTF-8' ) );
+			}
+		}
+		foreach ( $values as $value ) {
+			$out[ $value ] = $names[ sanitize_title( $value ) ] ?? '';
+		}
+		return $out;
 	}
 
 	/**
@@ -282,7 +323,7 @@ final class Listing {
 		$out = array();
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- solo lectura.
 		foreach ( $_GET as $key => $value ) {
-			if ( count( $out ) >= 20 || ! is_string( $key ) || ! is_string( $value ) || ( in_array( $key, self::DROP, true ) && ! in_array( $key, $also, true ) ) || ! preg_match( '/^[A-Za-z0-9_\-]{1,40}$/', $key ) ) {
+			if ( count( $out ) >= 20 || ! is_string( $key ) || ! is_string( $value ) || ( in_array( $key, self::DROP, true ) && ! in_array( $key, $also, true ) ) || ! preg_match( '/^[A-Za-z0-9_\-]{1,40}$/', $key ) || preg_match( self::TRACKING, $key ) ) {
 				continue;
 			}
 			$out[ $key ] = rawurlencode( mb_substr( sanitize_text_field( wp_unslash( $value ) ), 0, 200 ) );

@@ -62,9 +62,10 @@ final class Compiler {
 	 * Una sola compilación a la vez: si hay otra en curso espera hasta $wait segundos. Si aun así no
 	 * termina, queda pendiente para el cron y el estado lleva 'queued'.
 	 *
+	 * @param bool $auto Nadie pulsó «Publicar» (cambió una categoría, una página…): el vaciado de la caché tiene tope.
 	 * @return array<string, mixed> Estado de la compilación.
 	 */
-	public function publish( bool $purge = true, int $wait = 15 ): array {
+	public function publish( bool $purge = true, int $wait = 15, bool $auto = false ): array {
 		if ( ! Lock::acquire( self::LOCK, 2 * MINUTE_IN_SECONDS, $wait ) ) {
 			self::mark_dirty();
 			if ( ! wp_next_scheduled( 'imm_recompile' ) ) {
@@ -111,11 +112,22 @@ final class Compiler {
 				}
 				$state['next_change'] = \ImaginaMenu\Core\Schedule::sync( $bounds );
 				if ( $purge && ! $same ) {
-					$state['purged'] = CachePurge::purge_all();
+					$state['purged'] = $auto ? CachePurge::automatic() : CachePurge::purge_all();
 				}
 			}
 			update_option( self::STATE_OPTION, $state, false );
 			do_action( 'imm/compiled', $config, $state );
+			return $state;
+		} catch ( \Throwable $e ) {
+			// Otro plugin (o una traducción mal hecha) falló a mitad: el sitio sigue con el menú que tenía, y quien
+			// administra ve el motivo en vez de un error 500.
+			error_log( 'Imagina Menu: no se pudo compilar: ' . $e->getMessage() . ' (' . $e->getFile() . ':' . $e->getLine() . ')' ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+			$state = array(
+				'ok'    => false,
+				'time'  => time(),
+				'error' => __( 'No se pudo preparar el menú; el sitio sigue con el anterior. Motivo:', 'imagina-menu' ) . ' ' . $e->getMessage(),
+			) + $this->state();
+			update_option( self::STATE_OPTION, $state, false );
 			return $state;
 		} finally {
 			Lock::release( self::LOCK );
@@ -163,9 +175,27 @@ final class Compiler {
 	/**
 	 * Configuración completa. Con $draft usa los borradores (vista previa) y deja el CSS inline.
 	 *
+	 * Se arma como la ve un visitante sin sesión: el resultado es el mismo para todos, y un plugin de
+	 * membresía o de permisos le enseñaría de más a quien pulsa «Publicar».
+	 *
 	 * @return array<string, mixed>
 	 */
 	public function build( bool $draft ): array {
+		$user = get_current_user_id();
+		if ( $user > 0 ) {
+			wp_set_current_user( 0 );
+		}
+		try {
+			return $this->assemble( $draft );
+		} finally {
+			if ( $user > 0 ) {
+				wp_set_current_user( $user );
+			}
+		}
+	}
+
+	/** @return array<string, mixed> */
+	private function assemble( bool $draft ): array {
 		$this->resolver = new SourceResolver();
 		Languages::forget_urls();
 		$this->labels   = array();
@@ -261,7 +291,7 @@ final class Compiler {
 		// Primero los perfiles con condiciones (en su orden); los generales al final.
 		usort( $profiles, static fn( $a, $b ) => ( $a['rules']['conditions'] ? 0 : 1 ) <=> ( $b['rules']['conditions'] ? 0 : 1 ) );
 		$config['profiles'] = $profiles;
-		$config['hash']     = substr( md5( (string) wp_json_encode( array( $profiles, $config['settings'], $config['hit_ids'] ?? array(), $config['cats'] ?? null, $this->maps, $config['home'], IMM_VERSION ) ) ), 0, 12 );
+		$config['hash']     = substr( md5( (string) wp_json_encode( array( $profiles, $config['settings'], $config['hit_ids'] ?? array(), $config['cats'] ?? null, $this->visible_maps(), $config['home'], IMM_VERSION ) ) ), 0, 12 );
 		return apply_filters( 'imm/compile/config', $config, $draft );
 	}
 
@@ -275,7 +305,7 @@ final class Compiler {
 	private function compile_profile( array $profile, array $menus, array $settings, bool $draft, array &$warnings ): array {
 		if ( 'theme_selector' === $profile['trigger']['mode'] && '' === $profile['trigger']['selector'] ) {
 			/* translators: %s: nombre del perfil */
-			$warnings[] = sprintf( __( 'El perfil «%s» se abre con el botón del tema, pero falta el selector.', 'imagina-menu' ), $profile['title'] );
+			$warnings[] = self::notice( __( 'El perfil «%s» se abre con el botón del tema, pero falta el selector.', 'imagina-menu' ), $profile['title'] );
 		}
 
 		if ( $profile['bottom_bar']['enabled'] ) {
@@ -283,17 +313,17 @@ final class Compiler {
 				$from = array( 'phone' => 'call', 'whatsapp' => 'whatsapp' )[ $item['action'] ] ?? '';
 				if ( '' === $item['url'] && '' !== $from && '' === $profile['drawer'][ $from ]['number'] ) {
 					/* translators: 1: texto del botón, 2: nombre del perfil */
-					$warnings[] = sprintf( __( 'El botón «%1$s» de la barra inferior no se muestra en «%2$s»: falta el número.', 'imagina-menu' ), $item['label'], $profile['title'] );
+					$warnings[] = self::notice( __( 'El botón «%1$s» de la barra inferior no se muestra en «%2$s»: falta el número.', 'imagina-menu' ), $item['label'], $profile['title'] );
 				}
 			}
 		}
 		if ( $profile['bottom_bar']['enabled'] && '' === $profile['bottom_bar']['hide_theme'] && \ImaginaMenu\Integrations\Environment::theme_bar() ) {
 			/* translators: 1: nombre del tema, 2: nombre del perfil */
-			$warnings[] = sprintf( __( '%1$s tiene su propia barra inferior y se asoma detrás de la de «%2$s». Ocúltala en Barra inferior → Barra del tema.', 'imagina-menu' ), (string) wp_get_theme()->get( 'Name' ), $profile['title'] );
+			$warnings[] = self::notice( __( '%1$s tiene su propia barra inferior y se asoma detrás de la de «%2$s». Ocúltala en Barra inferior → Barra del tema.', 'imagina-menu' ), (string) wp_get_theme()->get( 'Name' ), $profile['title'] );
 		}
 		if ( $profile['app_bar']['enabled'] && '' === $profile['app_bar']['hide_header'] ) {
 			/* translators: %s: nombre del perfil */
-			$warnings[] = sprintf( __( 'En «%s» la barra superior está activa y la cabecera del tema también se ve en el celular. Indica cuál ocultar en Barra superior → Cabecera del tema.', 'imagina-menu' ), $profile['title'] );
+			$warnings[] = self::notice( __( 'En «%s» la barra superior está activa y la cabecera del tema también se ve en el celular. Indica cuál ocultar en Barra superior → Cabecera del tema.', 'imagina-menu' ), $profile['title'] );
 		}
 
 		$content = $this->content( $profile, $warnings );
@@ -342,12 +372,12 @@ final class Compiler {
 				$count   = max( $count, self::count_items( $items ) );
 				foreach ( $this->resolver->missing() as $label ) {
 					/* translators: %s: texto del enlace del menú */
-					$warnings[] = sprintf( __( '«%s» enlaza a una página o categoría que ya no existe o no está publicada: se muestra sin enlace.', 'imagina-menu' ), $label );
+					$warnings[] = self::notice( __( '«%s» enlaza a una página o categoría que ya no existe o no está publicada: no se muestra (si tiene submenú, sale sin enlace).', 'imagina-menu' ), $label );
 				}
 
 				if ( $profile['drawer']['enabled'] && ! $items ) {
 					/* translators: %s: nombre del perfil */
-					$warnings[] = sprintf( __( 'El perfil «%s» tiene el panel activo pero su menú está vacío.', 'imagina-menu' ), $profile['title'] );
+					$warnings[] = self::notice( __( 'El perfil «%s» tiene el panel activo pero su menú está vacío.', 'imagina-menu' ), $profile['title'] );
 				}
 
 				$depth = (string) $settings['html_depth'];
@@ -470,7 +500,7 @@ final class Compiler {
 						);
 					} elseif ( '' === $value && 'share' !== $b['action'] ) {
 						/* translators: 1: texto del botón, 2: nombre del perfil */
-						$warnings[] = sprintf( __( 'El botón «%1$s» de la barra de acción no se muestra en «%2$s»: falta el número o el enlace.', 'imagina-menu' ), '' !== $b['label'] ? $b['label'] : $b['action'], $profile['title'] );
+						$warnings[] = self::notice( __( 'El botón «%1$s» de la barra de acción no se muestra en «%2$s»: falta el número o el enlace.', 'imagina-menu' ), '' !== $b['label'] ? $b['label'] : $b['action'], $profile['title'] );
 					}
 				}
 				$bars[] = array(
@@ -504,6 +534,7 @@ final class Compiler {
 							'roots'    => 'page' === $item['type'] ? $item['pages'] : array(),
 							'images'   => 'chips' !== $sec['style'],
 							'counts'   => (bool) $sec['count'],
+							'hide_empty' => (bool) $sec['hide_empty'],
 							'directories' => $dirs,
 						)
 					),
@@ -516,7 +547,7 @@ final class Compiler {
 			foreach ( $profile['directory']['items'] as $dir ) {
 				if ( ! ContentMap::type_ok( $dir['type'] ) || ( '' !== $dir['taxonomy'] && ! ContentMap::taxonomy_ok( $dir['taxonomy'], $dir['type'] ) ) ) {
 					/* translators: 1: título del directorio, 2: nombre del perfil */
-					$warnings[] = sprintf( __( 'El directorio «%1$s» de «%2$s» usa un tipo de contenido que ya no existe.', 'imagina-menu' ), '' !== $dir['title'] ? $dir['title'] : $dir['id'], $profile['title'] );
+					$warnings[] = self::notice( __( 'El directorio «%1$s» de «%2$s» usa un tipo de contenido que ya no existe.', 'imagina-menu' ), '' !== $dir['title'] ? $dir['title'] : $dir['id'], $profile['title'] );
 					continue;
 				}
 				$out['directory'][ $dir['id'] ] = array(
@@ -529,6 +560,7 @@ final class Compiler {
 							'orderby'  => $dir['orderby'],
 							'images'   => $dir['images'],
 							'excerpt'  => 'cards' === $dir['layout'] && $dir['excerpt'],
+							'hide_empty' => (bool) $dir['hide_empty'],
 						)
 					),
 					'css'  => CssBuilder::directory( $dir ),
@@ -547,9 +579,40 @@ final class Compiler {
 	private function map( array $o ): string {
 		$key = substr( md5( (string) wp_json_encode( $o ) ), 0, 10 );
 		if ( ! isset( $this->maps[ $key ] ) ) {
-			$this->maps[ $key ] = ContentMap::build( $o, $this->resolver );
+			$this->maps[ $key ]       = ContentMap::build( $o, $this->resolver );
+			$this->hide_empty[ $key ] = ! empty( $o['hide_empty'] );
 		}
 		return $key;
+	}
+
+	/** @var array<string, bool> Mapas donde lo vacío no se muestra. */
+	private array $hide_empty = array();
+
+	/**
+	 * Los mapas sin los temas vacíos que nadie ve. Es lo que cuenta para saber si algo cambió: una
+	 * etiqueta nueva sin contenido (la puede crear cualquier colaborador) no vacía la caché del sitio.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function visible_maps(): array {
+		$out = $this->maps;
+		foreach ( $out as $key => $map ) {
+			if ( empty( $this->hide_empty[ $key ] ) ) {
+				continue;
+			}
+			$empty = array_keys( array_filter( $map['cats'], static fn( $c ) => 1 > (int) $c['c'] ) );
+			if ( ! $empty ) {
+				continue;
+			}
+			$out[ $key ]['cats'] = array_diff_key( $map['cats'], array_flip( $empty ) );
+			foreach ( array( 'kids', 'roots' ) as $list ) {
+				foreach ( $map[ $list ] as $parent => $ids ) {
+					$out[ $key ][ $list ][ $parent ] = array_values( array_diff( $ids, $empty ) );
+				}
+				$out[ $key ][ $list ] = array_filter( $out[ $key ][ $list ] );
+			}
+		}
+		return $out;
 	}
 
 	/**
@@ -568,16 +631,47 @@ final class Compiler {
 			$this->resolver->ref_post( $id );
 			if ( is_post_type_hierarchical( $type ) ) {
 				$this->resolver->ref_type( $type );
-				$inside = get_pages(
-					array(
-						'child_of'  => $id,
-						'post_type' => $type,
-					)
-				);
-				$all    = array_merge( $all, array_map( 'intval', wp_list_pluck( is_array( $inside ) ? $inside : array(), 'ID' ) ) );
+				$all = array_merge( $all, self::inside( $id, $type ) );
 			}
 		}
 		return array_values( array_unique( $all ) );
+	}
+
+	/**
+	 * Todo lo publicado dentro de una página, a cualquier nivel. No se usa get_pages( child_of ): con dos
+	 * páginas que se tienen una a otra de padre (bases importadas a mano) WordPress no termina nunca.
+	 *
+	 * @return list<int>
+	 */
+	private static function inside( int $root, string $type ): array {
+		static $parents = array();
+		if ( ! isset( $parents[ $type ] ) ) {
+			$parents[ $type ] = array();
+			foreach ( get_posts( array( 'post_type' => $type, 'post_status' => 'publish', 'posts_per_page' => -1, 'fields' => 'id=>parent', 'no_found_rows' => true, 'orderby' => 'none' ) ) as $id => $parent ) {
+				$parents[ $type ][ (int) ( is_object( $parent ) ? $parent->post_parent : $parent ) ][] = (int) ( is_object( $parent ) ? $parent->ID : $id );
+			}
+		}
+		$out  = array();
+		$next = $parents[ $type ][ $root ] ?? array();
+		while ( $next ) {
+			$id = array_shift( $next );
+			if ( $id !== $root && ! isset( $out[ $id ] ) ) {
+				$out[ $id ] = $id;
+				array_push( $next, ...( $parents[ $type ][ $id ] ?? array() ) );
+			}
+		}
+		return array_values( $out );
+	}
+
+	/**
+	 * Aviso con datos. Una traducción con marcadores de más no puede impedir que se publique el menú.
+	 */
+	private static function notice( string $format, string ...$values ): string {
+		try {
+			return vsprintf( $format, $values );
+		} catch ( \Throwable $e ) {
+			return $format . ' ' . implode( ', ', $values );
+		}
 	}
 
 	/**

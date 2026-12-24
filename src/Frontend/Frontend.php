@@ -5,6 +5,7 @@ namespace ImaginaMenu\Frontend;
 
 defined( 'ABSPATH' ) || exit;
 
+use ImaginaMenu\Model\Normalizer;
 use ImaginaMenu\Compiler\Compiler;
 use ImaginaMenu\Compiler\Renderer;
 use ImaginaMenu\Compiler\Storage;
@@ -171,7 +172,7 @@ final class Frontend {
 		unset( $profile['i18n'] );
 		self::$profile   = $profile;
 		self::$show_bbar = '' !== $profile['parts']['bbar'] && ! self::bbar_hidden_here( $profile['bbar_hide_on'] );
-		self::$product   = ( '' !== ( $profile['parts']['buy'] ?? '' ) || '' !== ( $profile['parts']['prodhead'] ?? '' ) ) && function_exists( 'is_product' ) && is_product();
+		self::$product   = ( '' !== ( $profile['parts']['buy'] ?? '' ) || '' !== ( $profile['parts']['prodhead'] ?? '' ) ) && function_exists( 'is_product' ) && is_product() && ! post_password_required( (int) get_queried_object_id() );
 		self::$listing   = '' !== ( $profile['parts']['listing'] ?? '' ) && ! empty( $profile['listing'] ) && Listing::applies( $profile['listing'] );
 		if ( self::$listing ) {
 			Listing::hooks( $profile['listing'] );
@@ -387,7 +388,7 @@ final class Frontend {
 			// Página de resultados: qué se buscó y si encontró algo (la página en caché es la misma para todos).
 			// Con Imagina Search instalado, los resultados y su analítica son suyos.
 			global $wp_query;
-			echo wp_get_inline_script_tag( 'import(' . wp_json_encode( str_replace( '/core.js?', '/track.js?', self::script_url() ) ) . ').then(m=>m.page(' . $p['cfg'] . ',' . wp_json_encode( (string) get_search_query( false ), JSON_HEX_TAG | JSON_HEX_AMP ) . ',' . (int) $wp_query->found_posts . ')).catch(()=>{})', array( 'type' => 'module' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- código propio; las variables van como JSON (sin «<») y número.
+			echo wp_get_inline_script_tag( 'import(' . wp_json_encode( str_replace( '/core.js?', '/track.js?', self::script_url() ) ) . ').then(m=>m.page(' . $p['cfg'] . ',' . wp_json_encode( (string) get_search_query( false ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ',' . (int) $wp_query->found_posts . ')).catch(()=>{})', array( 'type' => 'module' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- código propio; las variables van como JSON (sin «<») y número.
 		}
 		if ( $config && 'interaction' === $config['settings']['load_js'] && ! self::eager( $p ) ) {
 			// El panel abre sin JS (Popover API); el JS se descarga con el primer gesto del usuario.
@@ -547,7 +548,7 @@ final class Frontend {
 		$buy    = $anchor;
 		if ( $product instanceof \WC_Product_External ) {
 			// Afiliado: el botón lleva a la tienda externa, con su texto; «Comprar ahora» sobra.
-			$link = '<a class="imm-buy-b imm-buy-1" href="' . esc_url( (string) $product->get_product_url() ) . '" target="_blank" rel="nofollow noopener">' . esc_html( (string) $product->get_button_text() ) . '</a>';
+			$link = Normalizer::inert( '<a class="imm-buy-b imm-buy-1" href="' . esc_url( (string) $product->get_product_url() ) . '" target="_blank" rel="nofollow noopener">' . esc_html( (string) $product->get_button_text() ) . '</a>' );
 			$html = self::swap( $html, Renderer::P_ADD_ON, Renderer::P_ADD_OFF, $link );
 			$html = self::swap( $html, Renderer::P_BUY_ON, Renderer::P_BUY_OFF, '' );
 		} elseif ( ! $product->is_in_stock() || ( ! $product->is_type( 'grouped' ) && ! $product->is_purchasable() ) ) { // Un grupo no tiene precio propio: se compran sus productos.
@@ -585,7 +586,7 @@ final class Frontend {
 		$back  = is_string( $back ) && '' !== $back ? $back : (string) ( function_exists( 'wc_get_page_permalink' ) ? wc_get_page_permalink( 'shop' ) : home_url( '/' ) );
 		return str_replace(
 			array( Renderer::P_PRICE, Renderer::P_ADD, Renderer::P_BUY, Renderer::P_TITLE, Renderer::P_BACK, Renderer::P_STATE, Renderer::P_ADD_ON, Renderer::P_ADD_OFF, Renderer::P_BUY_ON, Renderer::P_BUY_OFF, Renderer::P_OOS_ON, Renderer::P_OOS_OFF, Renderer::P_LEFT_ON, Renderer::P_LEFT_OFF, Renderer::P_LAST_ON, Renderer::P_LAST_OFF ),
-			array( $price, esc_url( $add ), esc_url( $buy ), esc_html( wp_strip_all_tags( $product->get_name() ) ), esc_url( $back ), $state, '', '', '', '', '', '', '', '', '', '' ),
+			array( $price, esc_url( $add ), esc_url( $buy ), Normalizer::inert( esc_html( wp_strip_all_tags( $product->get_name() ) ) ), esc_url( $back ), $state, '', '', '', '', '', '', '', '', '', '' ),
 			$left > 1 ? self::swap( $html, Renderer::P_LEFT_ON, Renderer::P_LEFT_OFF, str_replace( '%s', (string) $left, self::inner( $html, Renderer::P_LEFT_ON, Renderer::P_LEFT_OFF ) ) ) : $html
 		);
 	}

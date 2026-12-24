@@ -55,7 +55,7 @@ const money = ( minor: number, c: Money ) => {
 export async function open( from: HTMLAnchorElement ): Promise<void> {
 	const { u, c, i, t } = JSON.parse( from.dataset.immCart || '' ) as Conf;
 	// En el carrito y en el pago la página no se enteraría del cambio: se sigue el enlace. Y solo contra este sitio.
-	if ( doc.body.matches( '.woocommerce-cart,.woocommerce-checkout' ) || new URL( u ).origin !== location.origin ) throw 0;
+	if ( doc.body.matches( '.woocommerce-cart,.woocommerce-checkout' ) || [ u, c ].some( ( x ) => new URL( x ).origin !== location.origin ) ) throw 0;
 
 	let nonce = '';
 	const call = async ( path = '', body?: object ): Promise<Cart> => {

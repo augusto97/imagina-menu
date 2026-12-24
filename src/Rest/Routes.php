@@ -547,11 +547,16 @@ final class Routes {
 		if ( ! is_array( $data['menu'] ?? null ) ) {
 			return self::incomplete();
 		}
+		return $repo->exclusive( $id, static fn(): WP_REST_Response|WP_Error => self::save_menu_now( $repo, $id, $data['menu'], self::known( $data ) ) );
+	}
+
+	/** @param array<mixed> $sent */
+	private static function save_menu_now( MenuRepository $repo, int $id, array $sent, string $known ): WP_REST_Response|WP_Error {
 		$rev = $repo->rev( $id );
-		if ( '' !== $rev && '' !== (string) ( $data['rev'] ?? '' ) && $rev !== $data['rev'] ) {
+		if ( '' !== $rev && '' !== $known && $rev !== $known ) {
 			return self::conflict( self::menu_out( $repo->get( $id, true ) ), $rev );
 		}
-		if ( ! $repo->save_draft( $id, $data['menu'] ) ) {
+		if ( ! $repo->save_draft( $id, $sent ) ) {
 			return new WP_Error( 'imm_not_found', __( 'El menú no existe.', 'imagina-menu' ), array( 'status' => 404 ) );
 		}
 		$menu = $repo->get( $id, true );
@@ -560,9 +565,19 @@ final class Routes {
 				'menu'    => $menu,
 				'rev'     => $repo->rev( $id ),
 				// Ítems que no caben (más de 6 niveles o de 1.500 ítems): el admin avisa, no se pierden callados.
-				'dropped' => max( 0, self::count_items( $data['menu']['items'] ?? array() ) - self::count_items( $menu['items'] ?? array() ) ),
+				'dropped' => max( 0, self::count_items( $sent['items'] ?? array() ) - self::count_items( $menu['items'] ?? array() ) ),
 			)
 		);
+	}
+
+	/**
+	 * Revisión que tenía el admin al guardar.
+	 *
+	 * @param mixed $data
+	 */
+	private static function known( $data ): string {
+		$rev = is_array( $data ) ? $data['rev'] ?? '' : '';
+		return is_scalar( $rev ) ? (string) $rev : '';
 	}
 
 	/** @param mixed $items */
@@ -648,8 +663,13 @@ final class Routes {
 		if ( ! is_array( $doc ) ) {
 			return self::incomplete();
 		}
+		return $repo->exclusive( $id, static fn(): WP_REST_Response|WP_Error => self::save_profile_now( $repo, $id, $doc, self::known( $data ) ) );
+	}
+
+	/** @param array<mixed> $doc */
+	private static function save_profile_now( ProfileRepository $repo, int $id, array $doc, string $known ): WP_REST_Response|WP_Error {
 		$rev = $repo->rev( $id );
-		if ( '' !== $rev && '' !== (string) ( $data['rev'] ?? '' ) && $rev !== $data['rev'] ) {
+		if ( '' !== $rev && '' !== $known && $rev !== $known ) {
 			return self::conflict( self::out( $repo->get( $id, true ) ), $rev );
 		}
 		$doc = self::guard_css( $doc, $repo->get( $id, true ) );
@@ -823,6 +843,7 @@ final class Routes {
 				's'              => $q,
 				'post_type'      => $types,
 				'post_status'    => 'publish',
+				'has_password'   => false,
 				'posts_per_page' => 12,
 				'orderby'        => '' === $q ? 'date' : 'relevance',
 				'no_found_rows'  => true,

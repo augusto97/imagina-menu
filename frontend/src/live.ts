@@ -161,7 +161,7 @@ export function open( s: HTMLDialogElement, track: ( e: 'term', found: string, q
 	};
 
 	let menu: Item[] | undefined;
-	const index = () => ( menu ||= links( doc.querySelector( '#imm-drawer' ) || el( 'div' ), [] ) );
+	const index = () => ( menu ||= links( [ ...doc.querySelectorAll( 'dialog#imm-drawer' ) ].pop() || el( 'div' ), [] ) );
 	const inMenu = ( q: string[] ) => {
 		const hits = ( w: string[] ) => q.filter( ( x ) => w.some( ( y ) => y.startsWith( x ) ) ).length;
 		// «celulares samsung» encuentra «Samsung», dentro de «Celulares».

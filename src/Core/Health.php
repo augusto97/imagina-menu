@@ -27,7 +27,8 @@ final class Health {
 		}
 		foreach ( (array) $config['profiles'] as $profile ) {
 			$url = (string) ( $profile['css_url'] ?? '' );
-			if ( '' !== $url && ! is_file( Storage::public_dir()['dir'] . '/' . basename( $url ) ) ) {
+			$css = Storage::public_dir()['dir'] . '/' . basename( $url );
+			if ( '' !== $url && ( ! is_file( $css ) || 0 === filesize( $css ) ) ) {
 				return 'css';
 			}
 		}
@@ -58,7 +59,11 @@ final class Health {
 			return null;
 		}
 		self::wait();
-		$state = Plugin::compiler()->publish( true, 0 );
+		try {
+			$state = Plugin::compiler()->publish( true, 0, true );
+		} catch ( \Throwable $e ) {
+			return null; // Es la visita de alguien: la página se ve sin menú, nunca un error.
+		}
 		if ( empty( $state['ok'] ) || ! empty( $state['queued'] ) ) {
 			return null;
 		}

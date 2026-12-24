@@ -6,6 +6,7 @@ namespace ImaginaMenu\Compiler;
 defined( 'ABSPATH' ) || exit;
 
 use ImaginaMenu\Integrations\Languages;
+use ImaginaMenu\Model\Normalizer;
 
 /**
  * Traduce los textos escritos por el usuario (etiquetas, descripciones, insignias y textos del perfil)
@@ -59,7 +60,8 @@ final class Translator {
 		$p['drawer']['cta']['label']      = $this->t( $b . 'cta', (string) $p['drawer']['cta']['label'] );
 		$p['drawer']['call']['label']     = $this->t( $b . 'call', (string) $p['drawer']['call']['label'] );
 		if ( $p['drawer']['block']['enabled'] ) {
-			$p['drawer']['block']['content'] = $this->t( $b . 'block', (string) $p['drawer']['block']['content'] );
+			// Es HTML: la traducción (que puede escribir otra persona) se limpia igual que el original.
+			$p['drawer']['block']['content'] = Normalizer::rich( $this->t( $b . 'block', (string) $p['drawer']['block']['content'] ) );
 		}
 		foreach ( $p['drawer']['footer_links'] as $i => $link ) {
 			$p['drawer']['footer_links'][ $i ]['label'] = Languages::local_label_of_url( $this->t( $b . 'link' . $i, (string) $link['label'] ), (string) $link['url'], $this->lang );

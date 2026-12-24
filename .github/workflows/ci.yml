@@ -69,6 +69,8 @@ jobs:
       - run: npm ci
       - run: npx tsc --noEmit -p .
       - run: npm run build
+      - name: admin/dist corresponde al código fuente
+        run: git diff --exit-code -- dist
       - name: Dependencias que llegan al navegador sin avisos
         run: npm audit --omit=dev
 
@@ -130,6 +132,9 @@ jobs:
             unzip -q "$RUNNER_TEMP/woo.zip" -d "$IMM_WP/wp-content/plugins"
             bash tests/ci/setup.sh tienda
           fi
+      - name: Seguridad (regresiones que necesitan WordPress)
+        if: ${{ ! matrix.page }}
+        run: wp --path="$IMM_WP" --allow-root eval-file tests/ci/security.php
       - name: Servidor
         run: |
           PHP_CLI_SERVER_WORKERS=4 php -d opcache.enable_cli=1 -d zlib.output_compression=1 -S localhost:8890 -t "$IMM_WP" tests/ci/router.php > "$RUNNER_TEMP/server.log" 2>&1 &

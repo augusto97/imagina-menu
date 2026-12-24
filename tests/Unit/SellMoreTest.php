@@ -168,6 +168,21 @@ final class SellMoreTest extends TestCase {
 		$this->assertStringNotContainsString( 'imm-q', self::listing( array( 'chips' => false ), array( 'min_price' => '1000' ) ) );
 	}
 
+	public function test_crafted_filters_do_not_multiply_queries(): void {
+		$GLOBALS['imm_test']['terms']   = array( 'pa_color' => array( 'rojo' => 'Rojo' ) );
+		$GLOBALS['imm_test']['queries'] = 0;
+		$many = implode( ',', array_map( static fn( $i ) => 'v' . $i, range( 1, 60 ) ) );
+		$html = self::listing( array(), array( 'filter_color' => 'rojo,rojo,rojo,' . $many, 'filter_Color' => 'rojo,' . $many ) );
+		$this->assertSame( 1, $GLOBALS['imm_test']['queries'], 'Una consulta por filtro, con los valores que vengan' );
+		$this->assertSame( array( 'Rojo' ), array_keys( self::chips( $html ) ), 'Repetido, sale una vez' );
+	}
+
+	public function test_links_forget_ads_and_one_time_values(): void {
+		$get  = array( 'filter_size' => 'm', 'lang' => 'en', 'utm_source' => 'x', 'gclid' => 'abc', 'fbclid' => 'abc', 'gbraid' => 'a', 'msclkid' => 'a', 'mc_eid' => '1', '_ga' => '1', '_wpnonce' => 'abc', 'customer-logout' => 'true', 'preview_nonce' => 'x', 'wc-ajax' => 'x' );
+		$link = self::chips( self::listing( array( 'quick' => array( 'sale' ) ), $get ) )['En oferta'];
+		$this->assertSame( 'https://tienda.test/c/moda/?filter_size=m&lang=en&imm_sale=1', $link );
+	}
+
 	public function test_columns_button(): void {
 		$html = self::listing( array( 'columns' => true ) );
 		$this->assertStringContainsString( 'data-imm-cols hidden', $html );

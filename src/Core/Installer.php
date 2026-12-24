@@ -368,11 +368,11 @@ final class Installer {
 				wp_trash_post( $page );
 			}
 		}
-		foreach ( array( SettingsRepository::OPTION, Compiler::STATE_OPTION, Compiler::DIRTY_OPTION, Compiler::REFS_OPTION, Compiler::PENDING_OPTION, self::VERSION_OPTION, \ImaginaMenu\Repository\IconRepository::OPTION, \ImaginaMenu\Repository\StyleRepository::OPTION, 'imm_labels', 'imm_i18n_strings', Storage::POINTER_OPTION, 'imm_draft_rev', 'imm_upgrade_lock', 'imm_compile_lock', \ImaginaMenu\Integrations\OffersPage::OPTION, \ImaginaMenu\Integrations\CatalogPage::OPTION, \ImaginaMenu\Integrations\DirectoryPage::OPTION ) as $option ) {
+		foreach ( array( SettingsRepository::OPTION, Compiler::STATE_OPTION, Compiler::DIRTY_OPTION, Compiler::REFS_OPTION, Compiler::PENDING_OPTION, self::VERSION_OPTION, \ImaginaMenu\Repository\IconRepository::OPTION, \ImaginaMenu\Repository\StyleRepository::OPTION, 'imm_labels', 'imm_i18n_strings', Storage::POINTER_OPTION, 'imm_draft_rev', 'imm_upgrade_lock', 'imm_compile_lock', 'imm_write_lock', 'imm_purges', \ImaginaMenu\Analytics\Stats::DAY_OPTION, \ImaginaMenu\Integrations\OffersPage::OPTION, \ImaginaMenu\Integrations\CatalogPage::OPTION, \ImaginaMenu\Integrations\DirectoryPage::OPTION ) as $option ) {
 			delete_option( $option );
 		}
 		// La página «Ofertas» (si se creó) es contenido del sitio: se conserva.
-		foreach ( array( 'imm_recompile', 'imm_upgrade', Compiler::DAILY, Schedule::HOOK ) as $hook ) {
+		foreach ( array( 'imm_recompile', 'imm_upgrade', Compiler::DAILY, Schedule::HOOK, \ImaginaMenu\Integrations\CachePurge::HOOK ) as $hook ) {
 			wp_clear_scheduled_hook( $hook );
 		}
 		global $wpdb;

@@ -172,8 +172,8 @@ final class ContentParts {
 		}
 		switch ( $action ) {
 			case 'whatsapp':
-				$url = Renderer::whatsapp_url( $value, $message );
-				return 'https://wa.me/' === $url ? '' : $url;
+				// Sin número («consultar», vacío) no hay botón: el enlace abriría WhatsApp sin destinatario.
+				return '' !== \ImaginaMenu\Model\Normalizer::phone( $value ) ? Renderer::whatsapp_url( $value, $message ) : '';
 			case 'phone':
 				$number = \ImaginaMenu\Model\Normalizer::phone( $value );
 				return '' !== $number ? 'tel:' . $number : '';

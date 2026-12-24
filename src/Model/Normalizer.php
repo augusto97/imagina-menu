@@ -682,7 +682,27 @@ final class Normalizer {
 			return '';
 		}
 		$value = sanitize_text_field( (string) $value );
-		return mb_substr( $value, 0, $max );
+		return mb_substr( self::inert( $value ), 0, $max );
+	}
+
+	/**
+	 * Sin marcadores del plugin (%%IMM_…%%): en cada visita se cambian por datos de quien visita (su nombre,
+	 * la dirección con la que cierra su sesión), y dentro de una dirección ajena llegarían a otro sitio.
+	 */
+	public static function inert( string $value ): string {
+		return str_replace( '%%IMM_', '%%IMM-', $value );
+	}
+
+	/** Quita lo que coincide hasta que no queda nada: «@im@importport» no puede volver a formar «@import». */
+	private static function without( string $value, string $pattern ): string {
+		for ( $i = 0; $i < 20; $i++ ) {
+			$clean = preg_replace( $pattern, '', $value ) ?? '';
+			if ( $clean === $value ) {
+				return $value;
+			}
+			$value = $clean;
+		}
+		return ''; // Tantas capas no son un descuido.
 	}
 
 	/** Teléfono: solo dígitos, con «+» al principio si lo lleva. */
@@ -691,14 +711,24 @@ final class Normalizer {
 		return '' === $digits ? '' : ( str_starts_with( ltrim( $value ), '+' ) ? '+' : '' ) . substr( $digits, 0, 20 );
 	}
 
-	/** Texto con el HTML que se permite en una entrada (sin scripts, estilos ni marcos). */
+	/**
+	 * Texto con el HTML que se permite en una entrada (sin scripts, estilos ni marcos). Se recorta antes de
+	 * limpiar, nunca después: un corte en medio de una etiqueta dejaría una comilla abierta que se traga lo que
+	 * sigue en la página. Sin comentarios: el plugin usa los suyos como marcadores.
+	 */
 	public static function rich( mixed $value ): string {
-		return is_scalar( $value ) ? trim( mb_substr( wp_kses_post( (string) $value ), 0, 5000 ) ) : '';
+		if ( ! is_scalar( $value ) ) {
+			return '';
+		}
+		$comments = '/<!--.*?(?:-->|$)/s';
+		$value    = self::without( mb_substr( (string) $value, 0, 5000 ), $comments );
+		$value    = self::without( wp_kses_post( $value ), $comments );
+		return trim( self::inert( force_balance_tags( $value ) ) );
 	}
 
 	/** URL permitida: http(s), relativa a la raíz, ancla, mailto, tel. Todo lo demás se descarta. */
 	public static function url( string $value ): string {
-		$value = trim( $value );
+		$value = trim( self::inert( $value ) );
 		if ( '' === $value ) {
 			return '';
 		}
@@ -746,7 +776,6 @@ final class Normalizer {
 		return preg_match( '/^[a-z0-9][a-z0-9\-]{0,80}$/', $value ) ? $value : '';
 	}
 
-	/** Selector CSS para ocultar o vincular elementos del tema. Sin llaves ni "<" para no salir de la regla. */
 	/**
 	 * Selector CSS para ocultar o capturar el botón del tema. Va dentro de una regla CSS crítica: no
 	 * puede abrir ni cerrar bloques, comentarios ni cadenas. Se permiten combinadores (`>`, `+`, `~`)
@@ -755,12 +784,9 @@ final class Normalizer {
 	 */
 	public static function selector( string $value ): string {
 		$value = trim( wp_strip_all_tags( $value ) );
-		$value = str_replace( array( '{', '}', ';', '<', '/*', '*/', '@', "\n", "\r" ), '', $value );
+		$value = self::without( $value, '~[{};<@\n\r]|/\*|\*/~' );
 		$value = rtrim( mb_substr( $value, 0, 300 ), '\\ ' );
-		$depth = array(
-			'(' => 0,
-			'[' => 0,
-		);
+		$open  = array(); // Lo que está abierto, en orden: «:is([)]» no es válido aunque las cuentas cuadren.
 		$quote = '';
 		$len   = strlen( $value );
 		for ( $i = 0; $i < $len; $i++ ) {
@@ -776,23 +802,19 @@ final class Normalizer {
 			if ( '"' === $ch || "'" === $ch ) {
 				$quote = $ch;
 			} elseif ( '(' === $ch || '[' === $ch ) {
-				++$depth[ $ch ];
-			} elseif ( ')' === $ch && --$depth['('] < 0 ) {
-				return '';
-			} elseif ( ']' === $ch && --$depth['['] < 0 ) {
+				$open[] = '(' === $ch ? ')' : ']';
+			} elseif ( ( ')' === $ch || ']' === $ch ) && array_pop( $open ) !== $ch ) {
 				return '';
 			}
 		}
-		return ( '' === $quote && 0 === $depth['('] && 0 === $depth['['] ) ? $value : '';
+		return '' === $quote && ! $open ? $value : '';
 	}
 
 	/** CSS propio: sin salir de la etiqueta style, sin imports, sin expresiones de IE. */
 	public static function css( string $value ): string {
 		$value = wp_strip_all_tags( $value );
-		$value = preg_replace( '#</?style[^>]*>#i', '', $value ) ?? '';
-		$value = preg_replace( '/@import[^;]*;?/i', '', $value ) ?? '';
-		$value = preg_replace( '/expression\s*\(/i', '', $value ) ?? '';
 		$value = str_replace( '<', '', $value );
+		$value = self::without( $value, '/@import[^;]*;?|expression\s*\(/i' );
 		return mb_substr( $value, 0, self::MAX_CUSTOM_CSS );
 	}
 

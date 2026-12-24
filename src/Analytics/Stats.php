@@ -34,6 +34,12 @@ final class Stats {
 	private const MAX_PER_IP_ITEM = 50;
 	/** Búsquedas distintas que se guardan por día (nadie puede llenar la tabla con textos inventados). */
 	private const MAX_TERMS_PER_DAY = 1000;
+	/** Búsquedas por IP y día: la lista de lo que se busca no la escribe una sola persona. */
+	private const MAX_TERMS_PER_IP = 60;
+	/** Lo que lleva hoy cada origen, para que los topes sean del día y no de cada vaciado de la cola. */
+	public const DAY_OPTION = 'imm_hits_day';
+	/** Orígenes que se recuerdan: los más activos. */
+	private const MAX_ORIGINS = 4000;
 	/** Freno por minuto e IP (con APCu). */
 	private const MAX_PER_MINUTE = 120;
 
@@ -98,6 +104,7 @@ final class Stats {
 		if ( $enabled && ! $next ) {
 			wp_schedule_event( time() + 5 * MINUTE_IN_SECONDS, 'imm_5min', self::CRON );
 		} elseif ( ! $enabled && $next ) {
+			self::flush(); // Lo que quedaba en la cola no se queda en un archivo.
 			wp_clear_scheduled_hook( self::CRON );
 		}
 	}
@@ -124,12 +131,27 @@ final class Stats {
 	 */
 	public static function client_ip(): string {
 		$remote = isset( $_SERVER['REMOTE_ADDR'] ) ? (string) $_SERVER['REMOTE_ADDR'] : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- se valida abajo.
+		$remote = self::ip4( $remote );
 		$remote = false !== filter_var( $remote, FILTER_VALIDATE_IP ) ? $remote : '';
 		$cf     = isset( $_SERVER['HTTP_CF_CONNECTING_IP'] ) ? (string) $_SERVER['HTTP_CF_CONNECTING_IP'] : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
 		if ( '' !== $remote && false !== filter_var( $cf, FILTER_VALIDATE_IP ) && self::in_ranges( $remote, self::CLOUDFLARE ) ) {
 			return $cf;
 		}
 		return $remote;
+	}
+
+	/** Servidores que escuchan en IPv6 dan las direcciones IPv4 así: ::ffff:203.0.113.7. */
+	private static function ip4( string $ip ): string {
+		return 1 === preg_match( '/^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i', $ip, $m ) ? $m[1] : $ip;
+	}
+
+	/**
+	 * De dónde viene una dirección. En IPv6 cada conexión tiene 2^64 direcciones y puede usar una distinta en
+	 * cada petición: cuenta el bloque (/64), que es el que identifica a la conexión.
+	 */
+	public static function origin( string $ip ): string {
+		$bin = @inet_pton( $ip ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		return is_string( $bin ) && 16 === strlen( $bin ) ? bin2hex( substr( $bin, 0, 8 ) ) : $ip;
 	}
 
 	/** @param list<string> $ranges */
@@ -164,7 +186,7 @@ final class Stats {
 	 * @return array{visitor: string, ip: string} visitor = IP + navegador; ip = solo la IP.
 	 */
 	public static function visitor(): array {
-		$ip   = self::client_ip();
+		$ip   = self::origin( self::client_ip() );
 		$ua   = isset( $_SERVER['HTTP_USER_AGENT'] ) ? substr( (string) $_SERVER['HTTP_USER_AGENT'], 0, 200 ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- solo dentro de un hash.
 		$salt = wp_salt( 'nonce' ) . gmdate( 'Y-m-d' );
 		return array(
@@ -245,15 +267,19 @@ final class Stats {
 			$work = $file . '.' . wp_generate_password( 12, false ) . '.php';
 			if ( @rename( $file, $work ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.rename_rename
 				$counts      = array();
-				$per_visitor = array();
 				$per_item    = array();
-				$per_ip      = array();
 				$per_ip_item = array();
 				$terms       = array();
-				foreach ( (array) file( $work, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES ) as $line ) {
-					$parts = explode( "\t", (string) $line );
+				$today       = self::day_counters();
+				$per_visitor = $today['v'];
+				$per_ip      = $today['i'];
+				$per_ip_term = $today['t'];
+				// Línea por línea: la cola puede pesar 2 MB y no hay por qué tenerla entera en memoria.
+				$fh = fopen( $work, 'rb' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
+				while ( $fh && false !== ( $line = fgets( $fh, 1024 ) ) ) { // phpcs:ignore Generic.CodeAnalysis.AssignmentInCondition, WordPress.CodeAnalysis.AssignmentInCondition
+					$parts = explode( "\t", rtrim( $line, "\r\n" ) );
 					$term  = self::TERM === ( $parts[2] ?? '' ) ? self::clean_term( (string) ( $parts[6] ?? '' ) ) : '';
-					if ( ( '' !== $term ? 7 : 6 ) !== count( $parts ) || ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $parts[0] ) || ! ctype_digit( $parts[1] ) || ( '' === $term && ! in_array( $parts[2], self::EVENTS, true ) ) || ! preg_match( '/^[a-z0-9_]{0,24}$/', $parts[3] ) ) {
+					if ( ( '' !== $term ? 7 : 6 ) !== count( $parts ) || ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $parts[0] ) || ! ctype_digit( $parts[1] ) || ( '' === $term && ! in_array( $parts[2], self::EVENTS, true ) ) || ! preg_match( '/^[a-z0-9_-]{0,24}$/', $parts[3] ) ) {
 						continue; // Incluye la línea de cabecera de la cola.
 					}
 					[ $day, $profile, $event, $item, $visitor, $ip ] = $parts;
@@ -275,6 +301,10 @@ final class Stats {
 						continue;
 					}
 					if ( '' !== $term ) {
+						$per_ip_term[ $pkey ] = ( $per_ip_term[ $pkey ] ?? 0 ) + 1;
+						if ( $per_ip_term[ $pkey ] > self::MAX_TERMS_PER_IP ) {
+							continue;
+						}
 						// Una persona cuenta una vez por búsqueda y día: escribir, borrar y volver no la repite.
 						// Si en algún momento encontró algo (en la página de resultados), se encontró.
 						$terms[ $day ][ $term ][ $visitor ] = $found || ! empty( $terms[ $day ][ $term ][ $visitor ] );
@@ -283,6 +313,10 @@ final class Stats {
 					$key            = $day . "\t" . $profile . "\t" . $event . "\t" . $item;
 					$counts[ $key ] = ( $counts[ $key ] ?? 0 ) + 1;
 				}
+				if ( $fh ) {
+					fclose( $fh ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+				}
+				self::save_day_counters( array( 'v' => $per_visitor, 'i' => $per_ip, 't' => $per_ip_term ) );
 				$table = self::table();
 				foreach ( $counts as $key => $n ) {
 					[ $day, $profile, $event, $item ] = explode( "\t", $key );
@@ -309,10 +343,53 @@ final class Stats {
 				wp_delete_file( $work );
 			}
 		}
+		// Colas de un vaciado que se interrumpió (el servidor lo cortó a mitad).
+		foreach ( (array) glob( $file . '.*.php' ) as $old ) {
+			if ( is_string( $old ) && filemtime( $old ) < time() - HOUR_IN_SECONDS ) {
+				wp_delete_file( $old );
+			}
+		}
+		self::prune();
+	}
+
+	/** Borra lo que pasa del tiempo elegido en Ajustes. También con la analítica apagada (una vez al día). */
+	public static function prune(): void {
+		global $wpdb;
 		$retention = (int) ( new SettingsRepository() )->get()['analytics']['retention'];
+		$quiet     = $wpdb->suppress_errors( true ); // Si alguien borró las tablas a mano, no hay nada que limpiar.
 		foreach ( array( self::table(), self::terms_table() ) as $table ) {
 			$wpdb->query( $wpdb->prepare( "DELETE FROM $table WHERE day < %s", wp_date( 'Y-m-d', time() - $retention * DAY_IN_SECONDS ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
 		}
+		$wpdb->suppress_errors( $quiet );
+	}
+
+	/**
+	 * Lo que lleva cada origen hoy y ayer (la cola puede traer eventos de antes de medianoche). Las claves
+	 * son la fecha y la huella anónima del día: ninguna IP.
+	 *
+	 * @return array{v: array<string, int>, i: array<string, int>, t: array<string, int>} Visitante, IP y búsquedas por IP.
+	 */
+	private static function day_counters(): array {
+		$saved = get_option( self::DAY_OPTION );
+		$out   = array();
+		foreach ( array( 'v', 'i', 't' ) as $kind ) {
+			$out[ $kind ] = is_array( $saved ) && is_array( $saved[ $kind ] ?? null ) ? $saved[ $kind ] : array();
+		}
+		return $out;
+	}
+
+	/** @param array{v: array<string, int>, i: array<string, int>, t: array<string, int>} $counters */
+	private static function save_day_counters( array $counters ): void {
+		$since = (string) wp_date( 'Y-m-d', time() - DAY_IN_SECONDS );
+		foreach ( $counters as $kind => $list ) {
+			$list = array_filter( $list, static fn( $key ) => strcmp( substr( (string) $key, 0, 10 ), $since ) >= 0, ARRAY_FILTER_USE_KEY );
+			if ( count( $list ) > self::MAX_ORIGINS ) {
+				arsort( $list );
+				$list = array_slice( $list, 0, self::MAX_ORIGINS, true );
+			}
+			$counters[ $kind ] = $list;
+		}
+		update_option( self::DAY_OPTION, $counters, false );
 	}
 
 	/** @param array<int|string, array<string, bool>> $list Búsqueda → visitante → si encontró algo. */

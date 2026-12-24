@@ -10,6 +10,7 @@ if ( ! class_exists( 'WP_Term' ) ) {
 		public int $term_id = 0;
 		public int $parent  = 0;
 		public string $name = '';
+		public string $slug     = '';
 		public string $taxonomy = '';
 		public function __construct( int $id, int $parent = 0 ) {
 			$this->term_id = $id;
@@ -33,14 +34,20 @@ if ( ! function_exists( 'is_product_category' ) ) {
 	function wp_unslash( $v ) { return $v; }
 	function wp_get_inline_script_tag( $js ) { return '<script>' . $js . '</script>'; }
 	function wc_attribute_taxonomy_name( $v ) { return 'pa_' . $v; }
-	function get_term_by( $by, $value, $tax ) {
-		$name = $GLOBALS['imm_test']['terms'][ $tax ][ $value ] ?? '';
-		if ( '' === $name ) {
-			return false;
+	function taxonomy_exists( $tax ) { return true; }
+	function sanitize_title( $v ) { return strtolower( (string) $v ); }
+	function get_terms( $args ) {
+		$GLOBALS['imm_test']['queries'] = 1 + ( $GLOBALS['imm_test']['queries'] ?? 0 );
+		$out = array();
+		foreach ( $GLOBALS['imm_test']['terms'][ $args['taxonomy'] ] ?? array() as $slug => $name ) {
+			if ( in_array( $slug, (array) $args['slug'], true ) ) {
+				$term       = new WP_Term( 1 );
+				$term->name = $name;
+				$term->slug = $slug;
+				$out[]      = $term;
+			}
 		}
-		$term       = new WP_Term( 1 );
-		$term->name = $name;
-		return $term;
+		return $out;
 	}
 	function wc_price( $v ) { return '<span>$' . number_format( (float) $v, 0, ',', '.' ) . '</span>'; }
 }

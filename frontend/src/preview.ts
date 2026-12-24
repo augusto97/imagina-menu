@@ -21,6 +21,8 @@ const PARTS = [ 'div.imm-appbar', 'div.imm-ann', 'svg.imm-sprite', 'button.imm-f
 const TOKEN = /^\d+\.\d+\.[a-f0-9]{32}$/;
 
 const qs = <T extends Element>( sel: string, ctx: ParentNode = doc ) => ctx.querySelector<T>( sel );
+/** El último: el menú se imprime al final de la página (como en core.ts). */
+const own = ( sel: string ) => Array.from( doc.querySelectorAll<HTMLDialogElement>( sel ) ).pop() || null;
 const menu = () => ( window as unknown as { immMenu?: Menu } ).immMenu;
 const isOpen = ( el: HTMLDialogElement | null ) => !! el && ( el.open || el.matches( ':popover-open' ) );
 
@@ -47,7 +49,7 @@ function quiet( fn: () => void ): void {
 	E.focus = function () {};
 	for ( const el of doc.querySelectorAll( '.imm-search [autofocus]' ) ) el.removeAttribute( 'autofocus' );
 	// Abrir un <dialog> (también como popover) enfoca su primer elemento: inerte mientras se abre, no.
-	const dialogs = [ qs<HTMLDialogElement>( DRAWER ), qs<HTMLDialogElement>( SEARCH ) ].filter( ( x ): x is HTMLDialogElement => !! x && ! x.inert );
+	const dialogs = [ own( DRAWER ), own( SEARCH ) ].filter( ( x ): x is HTMLDialogElement => !! x && ! x.inert );
 	for ( const x of dialogs ) x.inert = true;
 	clearTimeout( restore );
 	try {
@@ -68,8 +70,8 @@ function hide( el: HTMLDialogElement | null ): void {
 
 /** Muestra el panel, el buscador o la página, en un nivel o pestaña si se indica. */
 function show( mode: Mode, level = '', tab = '' ): void {
-	const d = qs<HTMLDialogElement>( DRAWER );
-	const s = qs<HTMLDialogElement>( SEARCH );
+	const d = own( DRAWER );
+	const s = own( SEARCH );
 	const m = menu();
 	quiet( () => {
 		if ( mode !== 'search' ) hide( s );
@@ -97,10 +99,10 @@ function show( mode: Mode, level = '', tab = '' ): void {
 
 /** Estado visible: qué está abierto, en qué nivel o pestaña y el desplazamiento. */
 function state(): { mode: Mode; level: string; tab: string; top: number } {
-	const d = qs<HTMLDialogElement>( DRAWER );
+	const d = own( DRAWER );
 	const cur = d ? qs<Level>( '.imm-vp > .imm-level[data-pos="cur"]', d ) : null;
 	return {
-		mode: isOpen( qs( SEARCH ) ) ? 'search' : isOpen( d ) ? 'drawer' : 'none',
+		mode: isOpen( own( SEARCH ) ) ? 'search' : isOpen( d ) ? 'drawer' : 'none',
 		level: cur?._from?.id || '',
 		tab: ( d && qs<HTMLInputElement>( '.imm-tp-r:checked', d )?.id ) || '',
 		top: ( cur || ( d && qs( '.imm-d-in', d ) ) )?.scrollTop || 0,
@@ -146,7 +148,7 @@ function swap( next: Document ): void {
 	doc.documentElement.classList.remove( 'imm-lock' );
 	menu()?.r();
 	show( before.mode, before.level, before.tab );
-	const d = qs<HTMLDialogElement>( DRAWER );
+	const d = own( DRAWER );
 	const cur = d ? qs<HTMLElement>( '.imm-vp > .imm-level[data-pos="cur"]', d ) || qs<HTMLElement>( '.imm-d-in', d ) : null;
 	if ( cur ) cur.scrollTop = before.top;
 }

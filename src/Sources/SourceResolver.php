@@ -101,35 +101,51 @@ final class SourceResolver {
 			$item['label']    = $linked
 				? Languages::local_label( (string) $item['label'], (string) ( $object['kind'] ?? '' ), (string) ( $object['type'] ?? '' ), (int) $object['id'], $this->lang )
 				: Languages::local_label_of_url( (string) $item['label'], (string) $item['url'], $this->lang );
-			$item['url']      = $this->item_url( $item );
+			$url              = $this->item_url( $item );
+			$item['url']      = (string) $url;
 			$item['children'] = $this->resolve( $item['children'] ?? array() );
-			$out[]            = $item;
+			if ( null === $url && ! $item['children'] ) {
+				continue; // Lo que enlaza se borró o dejó de ser público: ni su nombre ni su dirección. Vuelve solo al publicarlo.
+			}
+			$out[] = $item;
 		}
 		return $out;
 	}
 
-	/** @param array<string, mixed> $item */
-	private function item_url( array $item ): string {
+	/** Dirección de algo publicado. Con contraseña también: quien arma el menú lo eligió, y la página la sigue pidiendo. */
+	private function post_url( int $id ): string {
+		$this->refs['posts'][ $id ] = true;
+		$type = get_post_type( $id );
+		$link = $type && is_post_type_viewable( $type ) && 'publish' === get_post_status( $id ) ? get_permalink( $id ) : '';
+		return is_string( $link ) ? $link : '';
+	}
+
+	private function term_url( int $id, string $taxonomy ): string {
+		$this->refs['taxonomies'][ $taxonomy ] = true;
+		$link = taxonomy_exists( $taxonomy ) && is_taxonomy_viewable( $taxonomy ) ? get_term_link( $id, $taxonomy ) : '';
+		return is_string( $link ) ? $link : '';
+	}
+
+	/**
+	 * Dirección de un ítem; null si enlaza a algo que ya no existe o no es público.
+	 *
+	 * @param array<string, mixed> $item
+	 */
+	private function item_url( array $item ): ?string {
 		$object = $item['object'] ?? array();
-		$id     = Languages::object_id( (int) ( $object['id'] ?? 0 ), (string) ( $object['kind'] ?? '' ), (string) ( $object['type'] ?? '' ), $this->lang );
-		if ( $id > 0 && 'post' === ( $object['kind'] ?? '' ) ) {
-			$this->refs['posts'][ $id ] = true;
-			$link = get_permalink( $id );
-			$type = get_post_type( $id );
-			if ( is_string( $link ) && 'publish' === get_post_status( $id ) && $type && is_post_type_viewable( $type ) && '' === (string) get_post_field( 'post_password', $id ) ) {
+		$kind   = (string) ( $object['kind'] ?? '' );
+		$type   = (string) ( $object['type'] ?? '' );
+		$id     = (int) ( $object['id'] ?? 0 );
+		// Primero la traducción; si aún es un borrador, la página en su idioma original.
+		foreach ( $id > 0 ? array_unique( array( Languages::object_id( $id, $kind, $type, $this->lang ), $id ) ) : array() as $target ) {
+			$link = 'post' === $kind ? $this->post_url( $target ) : ( 'term' === $kind ? $this->term_url( $target, $type ) : '' );
+			if ( '' !== $link ) {
 				return $link;
 			}
 		}
-		if ( $id > 0 && 'term' === ( $object['kind'] ?? '' ) ) {
-			$this->refs['taxonomies'][ (string) ( $object['type'] ?? '' ) ] = true;
-			$tax  = (string) ( $object['type'] ?? '' );
-			$link = taxonomy_exists( $tax ) && is_taxonomy_viewable( $tax ) ? get_term_link( $id, $tax ) : null;
-			if ( is_string( $link ) ) {
-				return $link;
-			}
-		}
-		if ( $id > 0 && '' !== ( $object['kind'] ?? '' ) && '' === (string) $item['url'] ) {
+		if ( $id > 0 && '' !== $kind ) {
 			$this->missing[ (string) $item['label'] ] = true;
+			return null; // La dirección guardada llevaría a un error 404 o contaría lo que ya es privado.
 		}
 		$local = Languages::local_url( (string) $item['url'], $this->lang );
 		return '' !== $local ? $local : self::absolute( (string) $item['url'] );
@@ -223,6 +239,17 @@ final class SourceResolver {
 					'title'      => 'ASC',
 				);
 		}
+		if ( 'product' === $type && taxonomy_exists( 'product_visibility' ) ) {
+			// «Visibilidad en el catálogo: oculto»: tampoco en el menú.
+			$args['tax_query'] = array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- al compilar, no en la visita.
+				array(
+					'taxonomy' => 'product_visibility',
+					'field'    => 'name',
+					'terms'    => array( 'exclude-from-catalog' ),
+					'operator' => 'NOT IN',
+				),
+			);
+		}
 		$args['update_post_term_cache'] = false;
 		$posts   = ( new \WP_Query( $args ) )->posts;
 		$exclude = array_fill_keys( array_map( 'intval', (array) ( $source['exclude'] ?? array() ) ), true );
@@ -297,6 +324,12 @@ final class SourceResolver {
 		foreach ( $by_parent[ $parent ] ?? array() as $menu_item ) {
 			if ( 'post_type' === $menu_item->type ) {
 				$this->refs['posts'][ (int) $menu_item->object_id ] = true;
+				if ( 'publish' !== get_post_status( (int) $menu_item->object_id ) ) {
+					// WordPress seguiría mostrando el nombre de una página que pasó a borrador o a privada. Lo que
+					// tenía dentro sube un nivel.
+					array_push( $out, ...$this->wp_menu_level( $by_parent, (int) $menu_item->ID, $level, $max ) );
+					continue;
+				}
 			} elseif ( 'taxonomy' === $menu_item->type ) {
 				$this->refs['taxonomies'][ (string) $menu_item->object ] = true;
 			}

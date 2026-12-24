@@ -11,6 +11,42 @@ defined( 'ABSPATH' ) || exit;
  */
 final class CachePurge {
 
+	/** Vaciado en espera. */
+	public const HOOK = 'imm_purge';
+
+	private const LOG = 'imm_purges';
+
+	/** Vaciados que puede provocar el contenido (sin pulsar «Publicar») cada WINDOW segundos. */
+	private const MAX_AUTO = 4;
+
+	private const WINDOW = 20 * MINUTE_IN_SECONDS;
+
+	/** Llegó la hora del vaciado en espera (WP-Cron). */
+	public static function pending(): void {
+		self::automatic();
+	}
+
+	/**
+	 * Vaciado por un cambio de contenido. Un autor que publica y despublica sin parar no puede dejar el
+	 * sitio sin caché: pasados los primeros, los demás cambios esperan y salen juntos.
+	 *
+	 * @return list<string> Plugins de caché purgados.
+	 */
+	public static function automatic(): array {
+		$now = time();
+		$log = array_values( array_filter( array_map( 'intval', (array) get_option( self::LOG, array() ) ), static fn( int $t ): bool => $t > $now - self::WINDOW && $t <= $now ) );
+		if ( count( $log ) >= self::MAX_AUTO ) {
+			if ( ! wp_next_scheduled( self::HOOK ) ) {
+				wp_schedule_single_event( min( $log ) + self::WINDOW + 1, self::HOOK );
+			}
+			return array();
+		}
+		$log[] = $now;
+		update_option( self::LOG, $log, false );
+		return self::purge_all();
+	}
+
+
 	/**
 	 * Un plugin de caché que falle no puede impedir que se publique el menú ni que se vacíen los demás.
 	 *
@@ -18,6 +54,7 @@ final class CachePurge {
 	 */
 	public static function purge_all(): array {
 		$done = array();
+		wp_clear_scheduled_hook( self::HOOK ); // Si había uno en espera, ya no hace falta.
 		foreach ( self::purgers() as $name => $purge ) {
 			try {
 				$purge();

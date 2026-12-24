@@ -87,13 +87,49 @@ abstract class JsonPostRepository {
 		}
 		$doc       = $this->normalize( $data );
 		$doc['id'] = $id;
-		update_post_meta( $id, self::DRAFT_META, wp_slash( $this->encode( $doc ) ) );
+		$this->exclusive( $id, fn() => update_post_meta( $id, self::DRAFT_META, wp_slash( $this->encode( $doc ) ) ) );
 		\ImaginaMenu\Frontend\Preview::bump();
 		return true;
 	}
 
+	private const LOCK = 'imm_write_lock';
+
+	private static bool $locked = false;
+
+	/**
+	 * Una escritura a la vez: lo que alguien guarda mientras otra persona publica no se pierde, y dos
+	 * guardados simultáneos no pasan los dos la comprobación de rev(). Si el cerrojo no llega en unos
+	 * segundos se sigue sin él: es peor no poder guardar.
+	 *
+	 * @template T
+	 * @param callable(): T $write
+	 * @return T
+	 */
+	public function exclusive( int $id, callable $write ) {
+		if ( self::$locked ) {
+			return $write();
+		}
+		$locked       = \ImaginaMenu\Core\Lock::acquire( self::LOCK, 30, 5 );
+		self::$locked = true;
+		// Lo que se leyó antes de esperar puede ser viejo.
+		wp_cache_delete( $id, 'posts' );
+		wp_cache_delete( $id, 'post_meta' );
+		try {
+			return $write();
+		} finally {
+			self::$locked = false;
+			if ( $locked ) {
+				\ImaginaMenu\Core\Lock::release( self::LOCK );
+			}
+		}
+	}
+
 	/** Pasa el borrador a publicado (crea una revisión). */
 	public function publish( int $id ): bool {
+		return $this->exclusive( $id, fn(): bool => $this->publish_now( $id ) );
+	}
+
+	private function publish_now( int $id ): bool {
 		$draft = get_post_meta( $id, self::DRAFT_META, true );
 		if ( ! is_string( $draft ) || '' === $draft ) {
 			return true; // Nada pendiente.
@@ -171,6 +207,7 @@ abstract class JsonPostRepository {
 	 */
 	public static function boot(): void {
 		add_filter( 'wp_insert_post_empty_content', array( self::class, 'block_insert' ), 99, 2 );
+		add_filter( 'wp_insert_post_data', array( self::class, 'block_type' ), PHP_INT_MAX, 2 );
 		add_filter( 'pre_delete_post', array( self::class, 'block_delete' ), 99, 2 );
 		add_filter( 'pre_trash_post', array( self::class, 'block_delete' ), 99, 2 );
 	}
@@ -183,11 +220,24 @@ abstract class JsonPostRepository {
 		if ( self::$writing || ! is_array( $postarr ) ) {
 			return (bool) $empty;
 		}
-		$type = (string) ( $postarr['post_type'] ?? '' );
-		if ( ! empty( $postarr['ID'] ) ) {
-			$type = (string) get_post_type( (int) $postarr['ID'] );
+		// El tipo que tiene y el que tendría: convertir una entrada en perfil también es escribir uno.
+		$types = array( (string) ( $postarr['post_type'] ?? '' ), empty( $postarr['ID'] ) ? '' : (string) get_post_type( (int) $postarr['ID'] ) );
+		return array_intersect( $types, self::TYPES ) ? true : (bool) $empty;
+	}
+
+	/**
+	 * Otro plugin puede cambiar el tipo después de la comprobación anterior: se deja el que tenía.
+	 *
+	 * @param mixed $data
+	 * @param mixed $postarr
+	 * @return mixed
+	 */
+	public static function block_type( $data, $postarr = array() ) {
+		if ( ! self::$writing && is_array( $data ) && in_array( $data['post_type'] ?? '', self::TYPES, true ) ) {
+			$before            = is_array( $postarr ) && ! empty( $postarr['ID'] ) ? (string) get_post_type( (int) $postarr['ID'] ) : '';
+			$data['post_type'] = '' !== $before && ! in_array( $before, self::TYPES, true ) ? $before : 'post';
 		}
-		return in_array( $type, self::TYPES, true ) ? true : (bool) $empty;
+		return $data;
 	}
 
 	/**

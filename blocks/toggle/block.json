@@ -26,6 +26,10 @@
 		"only": {
 			"type": "string",
 			"default": ""
+		},
+		"class": {
+			"type": "string",
+			"default": ""
 		}
 	},
 	"supports": {

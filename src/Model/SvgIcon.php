@@ -17,6 +17,10 @@ final class SvgIcon {
 	private const MAX_IN  = 60000;
 	private const MAX_OUT = 16000;
 
+	/** Un icono no pasa de esto; sin tope, un archivo pequeño preparado a propósito ocuparía el servidor. */
+	private const MAX_NODES   = 2000;
+	private const MAX_CLASSES = 8;
+
 	private const SHAPES = array( 'path', 'circle', 'ellipse', 'rect', 'line', 'polyline', 'polygon' );
 
 	private const NUM = '/^-?(\d+\.?\d*|\.\d+)(e-?\d+)?(px)?$/i';
@@ -58,14 +62,18 @@ final class SvgIcon {
 
 	private bool $shapes = false;
 
+	private int $nodes = 0;
+
 	/**
 	 * @return array{vb: string, body: string, mono: bool}|null
 	 */
 	public static function clean( string $svg ): ?array {
 		$svg = trim( $svg );
-		if ( '' === $svg || strlen( $svg ) > self::MAX_IN || ! class_exists( \DOMDocument::class ) || false !== stripos( $svg, '<!ENTITY' ) ) {
+		// Solo UTF-8: en otra codificación, los filtros de abajo no verían lo que el lector sí entiende.
+		if ( '' === $svg || strlen( $svg ) > self::MAX_IN || ! class_exists( \DOMDocument::class ) || ! mb_check_encoding( $svg, 'UTF-8' ) || str_contains( $svg, "\0" ) || false !== stripos( $svg, '<!ENTITY' ) ) {
 			return null;
 		}
+		$svg = (string) preg_replace( '/^(?:\xEF\xBB\xBF)?\s*<\?xml[^>]*\?>/i', '', $svg ); // Sin la línea que dice otra codificación.
 		// El DOCTYPE de Illustrator apunta a una dirección de Internet: fuera antes de leerlo.
 		$svg  = (string) preg_replace( '/<!DOCTYPE[^>]*>/i', '', $svg );
 		$dom  = new \DOMDocument();
@@ -73,7 +81,7 @@ final class SvgIcon {
 		$ok   = $dom->loadXML( $svg, LIBXML_NONET | LIBXML_NOWARNING | LIBXML_NOERROR );
 		libxml_clear_errors();
 		libxml_use_internal_errors( $prev );
-		$root = $ok ? $dom->documentElement : null;
+		$root = $ok && null === $dom->doctype ? $dom->documentElement : null;
 		if ( ! $root || 'svg' !== strtolower( $root->localName ) ) {
 			return null;
 		}
@@ -94,7 +102,7 @@ final class SvgIcon {
 		}
 		// Primera pasada: qué colores usa. Con uno solo, el icono toma el color del menú.
 		$this->node( $root, false );
-		if ( ! $this->shapes ) {
+		if ( ! $this->shapes || $this->nodes > self::MAX_NODES ) {
 			return null;
 		}
 		$mono = count( $this->colors ) < 2;
@@ -128,8 +136,9 @@ final class SvgIcon {
 		$out = array();
 		foreach ( explode( ';', $css ) as $line ) {
 			$parts = explode( ':', $line, 2 );
-			if ( 2 === count( $parts ) ) {
-				$out[ strtolower( trim( $parts[0] ) ) ] = trim( $parts[1] );
+			$name  = strtolower( trim( $parts[0] ) );
+			if ( 2 === count( $parts ) && ( isset( self::ATTRS[ $name ] ) || in_array( $name, array( 'fill', 'stroke', 'display', 'visibility' ), true ) ) ) {
+				$out[ $name ] = trim( $parts[1] );
 			}
 		}
 		return $out;
@@ -139,7 +148,7 @@ final class SvgIcon {
 	private function node( \DOMElement $el, bool $mono, int $depth = 0 ): string {
 		$name = strtolower( $el->localName );
 		$top  = 0 === $depth;
-		if ( $depth > 12 || ( ! $top && 'g' !== $name && ! in_array( $name, self::SHAPES, true ) ) ) {
+		if ( ++$this->nodes > 2 * self::MAX_NODES || $depth > 12 || ( ! $top && 'g' !== $name && ! in_array( $name, self::SHAPES, true ) ) ) {
 			return ''; // defs, mask, use, image, text, script…
 		}
 		$shape = ! $top && 'g' !== $name;
@@ -166,7 +175,7 @@ final class SvgIcon {
 			$raw[ strtolower( $attr->nodeName ) ] = trim( (string) $attr->nodeValue );
 		}
 		// Orden de CSS: atributos, clases y, al final, style.
-		foreach ( (array) preg_split( '/\s+/', $raw['class'] ?? '' ) as $class ) {
+		foreach ( (array) preg_split( '/\s+/', $raw['class'] ?? '', self::MAX_CLASSES ) as $class ) {
 			$raw = array_merge( $raw, $this->classes[ (string) $class ] ?? array() );
 		}
 		$raw = array_merge( $raw, self::declarations( $raw['style'] ?? '' ) );

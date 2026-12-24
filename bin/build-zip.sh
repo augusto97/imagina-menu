@@ -21,14 +21,21 @@ npm run --silent build >/dev/null
 node bin/size.mjs >/dev/null || { echo "El frontend supera el presupuesto de rendimiento"; exit 1; }
 ( cd admin && npm run --silent build >/dev/null )
 
-cp imagina-menu.php uninstall.php "$DEST/"
-[ -f readme.txt ] && cp readme.txt "$DEST/"
-cp -r src assets icons blocks "$DEST/"
-mkdir -p "$DEST/admin" && cp -r admin/dist "$DEST/admin/dist"
-[ -d languages ] && cp -r languages "$DEST/"
+# Solo lo que está en git: un archivo suelto en estas carpetas (una prueba, una copia, credenciales) no
+# llega a los sitios, y lo compilado tiene que ser lo mismo que se revisó.
+FILES=( imagina-menu.php uninstall.php src assets icons blocks admin/dist )
+for extra in readme.txt languages; do [ -e "$extra" ] && FILES+=( "$extra" ); done
+loose=$( git ls-files --others -- "${FILES[@]}" )
+if [ -n "$loose" ]; then
+	echo "Hay archivos que no están en git dentro de lo que se distribuye:"; echo "$loose"; exit 1
+fi
+if ! git diff --quiet HEAD -- "${FILES[@]}"; then
+	echo "Lo que se distribuye no es igual a lo confirmado en git (¿falta compilar o confirmar?):"
+	git diff --stat HEAD -- "${FILES[@]}"; exit 1
+fi
+git archive HEAD -- "${FILES[@]}" composer.json | tar -x -C "$DEST"
 
 # Autoloader optimizado (classmap-authoritative): sin búsquedas en disco por clase.
-cp composer.json "$DEST/"
 COMPOSER_ALLOW_SUPERUSER=1 composer --working-dir="$DEST" dump-autoload --classmap-authoritative --no-dev --quiet
 rm -f "$DEST/composer.json"
 

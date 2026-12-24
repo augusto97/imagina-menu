@@ -605,6 +605,26 @@ if ( ( await fetch( BASE + '/servicio/consultoria/' ) ).status === 200 ) {
 	await plain.ctx.close();
 }
 
+// ── Una copia del menú dentro del contenido no lo suplanta ──────────────────────────────────────
+{
+	const { ctx, page, errors } = await mobile();
+	await page.route( BASE + '/', async ( r ) => {
+		const res = await r.fetch();
+		const cfg = JSON.stringify( { p: 1, a: { s: 1, g: 0, r: 100, u: BASE + '/?otra=1' } } ).replaceAll( '"', '&quot;' );
+		await r.fulfill( { response: res, body: ( await res.text() ).replace( /(<body[^>]*>)/, `$1<dialog id="imm-drawer" class="imm-drawer" data-copia data-imm-cfg="${ cfg }"><p>Copia</p></dialog>` ) } );
+	} );
+	const asked = [];
+	page.on( 'request', ( r ) => r.url().includes( 'otra=1' ) && asked.push( r.url() ) );
+	await page.goto( BASE + '/', { waitUntil: 'networkidle' } );
+	await page.evaluate( () => import( [ ...document.querySelectorAll( 'script[type=module]' ) ].map( ( x ) => x.src || x.textContent.match( /"([^"]*core\.js[^"]*)"/ )?.[ 1 ]?.replaceAll( '\\/', '/' ) ).find( ( u ) => u?.includes( 'core.js' ) ) ) );
+	await page.evaluate( () => window.immMenu.open() );
+	await page.waitForTimeout( 500 );
+	const got = await page.evaluate( () => [ ...document.querySelectorAll( 'dialog#imm-drawer' ) ].map( ( d ) => ( d.hasAttribute( 'data-copia' ) ? 'copia' : 'menú' ) + ( d.open ? ' abierto' : '' ) ).join( ', ' ) );
+	check( got === 'copia, menú abierto', 'Con una copia en el contenido se abre el menú de verdad', got );
+	check( asked.length === 0 && errors.length === 0, 'Y no usa la configuración de la copia', [ ...asked, ...errors ].join( ' | ' ) );
+	await ctx.close();
+}
+
 await browser.close();
 console.log( failures ? `\n${ failures } prueba(s) fallida(s)` : '\nTodo en verde' );
 process.exit( failures ? 1 : 0 );

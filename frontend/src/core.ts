@@ -21,12 +21,14 @@ const qsa = <T extends Element>( sel: string, ctx: ParentNode = doc ) => Array.f
 const OWN = '[class^=imm-]';
 const LEVEL_KEY = 'imm-level';
 
-// Solo los nodos propios (dialog + clase): un elemento del contenido con el mismo id no los suplanta.
+// Solo los nodos propios (dialog + clase) y, si hay varios, el último: el menú se imprime al final de la
+// página, así que una copia puesta en el contenido de una entrada queda antes y no lo suplanta.
 // `let`: la vista previa en vivo los cambia por los del borrador y vuelve a arrancar (boot).
 const DRAWER = 'dialog#imm-drawer.imm-drawer';
 const SEARCH = 'dialog#imm-search.imm-search';
-let drawer = qs<HTMLDialogElement>( DRAWER );
-let search = qs<HTMLDialogElement>( SEARCH );
+const own = <T extends HTMLElement = HTMLDialogElement>( sel: string ) => qsa<T>( sel ).pop();
+let drawer = own( DRAWER );
+let search = own( SEARCH );
 
 // ── Utilidades de diálogos (modal con JS; popover si ya se abrió sin JS) ─────────────────────────
 
@@ -129,7 +131,7 @@ export type Cfg = { p?: number; pf?: number; a?: { s: number; g: number; t?: num
  * otro data-imm-cfg) y se valida; la analítica solo se envía al mismo sitio.
  */
 function readCfg(): Cfg {
-	const host = drawer || search || qs<HTMLElement>( 'nav.imm-bbar' );
+	const host = drawer || search || own<HTMLElement>( 'nav.imm-bbar' );
 	let raw: unknown = null;
 	try {
 		raw = JSON.parse( host?.dataset.immCfg || '{}' );
@@ -137,7 +139,7 @@ function readCfg(): Cfg {
 	if ( ! raw || typeof raw !== 'object' ) return {};
 	const c = raw as Cfg;
 	try {
-		if ( c.a && new URL( c.a.u, location.href ).origin !== location.origin ) delete c.a;
+		if ( c.a && ( new URL( c.a.u ).origin !== location.origin || ! /\/v1\/hit\b/.test( c.a.u ) ) ) delete c.a;
 	} catch {
 		delete c.a;
 	}
@@ -380,9 +382,9 @@ function initDrawer( d: HTMLDialogElement ): void {
 		if ( d.dataset.recall === '1' && ! was ) {
 			try {
 				const id = sessionStorage.getItem( LEVEL_KEY );
-				if ( id ) target = doc.getElementById( id );
+				if ( id ) target = qs( '#' + CSS.escape( id ), d );
 			} catch {}
-			if ( target instanceof HTMLDetailsElement && d.contains( target ) ) {
+			if ( target instanceof HTMLDetailsElement ) {
 				reveal( target );
 				if ( slide ) forward( target, false );
 				target = null;
@@ -396,7 +398,7 @@ function initDrawer( d: HTMLDialogElement ): void {
 	};
 
 	goTo = ( id: string ) => {
-		const details = doc.getElementById( 'imm-s-' + id );
+		const details = qs( '#imm-s-' + CSS.escape( id ), d );
 		if ( ! isOpen( d ) ) open( null );
 		reset();
 		if ( details instanceof HTMLDetailsElement ) {
@@ -659,8 +661,8 @@ addEventListener( 'pointerdown', bindJq, { once: true, passive: true } );
 let drawerReady = false;
 let searchReady = false;
 function boot(): void {
-	drawer = qs<HTMLDialogElement>( DRAWER );
-	search = qs<HTMLDialogElement>( SEARCH );
+	drawer = own( DRAWER );
+	search = own( SEARCH );
 	for ( const fn of [
 		() => drawer && ! drawer.classList.contains( 'imm-js' ) && ( initDrawer( drawer ), ( drawerReady = true ) ),
 		() => search && ! search.hasAttribute( 'closedby' ) && ( initSearch( search ), ( searchReady = true ) ),

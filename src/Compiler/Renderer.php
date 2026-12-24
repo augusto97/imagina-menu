@@ -267,6 +267,11 @@ final class Renderer {
 		);
 	}
 
+	/** Texto con un solo dato («Hola, %s»). No falla si una traducción trae marcadores de más. */
+	private static function with( string $format, string $value ): string {
+		return str_replace( array( '%1$s', '%s' ), $value, $format );
+	}
+
 	private function s( string $source ): string {
 		if ( isset( $this->site['ui'][ $source ] ) ) {
 			return (string) $this->site['ui'][ $source ];
@@ -572,7 +577,7 @@ final class Renderer {
 	private function account(): string {
 		$url = (string) ( $this->site['account_url'] ?? '' );
 		if ( 'user' === $this->variant ) {
-			$hello = sprintf( /* translators: %s: nombre */ $this->s( 'Hola, %s' ), self::NAME_TOKEN );
+			$hello = self::with( $this->s( 'Hola, %s' ), self::NAME_TOKEN );
 			$cta   = $this->s( 'Mi cuenta' );
 		} else {
 			$hello = $this->s( 'Hola, inicia sesión' );
@@ -860,7 +865,7 @@ final class Renderer {
 				$inner = '<button type="button"' . $class . $panel . $drop . '>' . esc_html( $item['label'] ) . $this->icons->use( 'chevron-right' ) . '</button>';
 			} else {
 				$inner = '<a' . $class . ' href="' . esc_url( $item['url'] ) . '"' . $this->link_attrs( $item ) . '>' . esc_html( $item['label'] ) . '</a>'
-					. ( '' !== $drop ? '<button type="button"' . $panel . $drop . ' aria-label="' . esc_attr( sprintf( $this->s( 'Subcategorías de %s' ), $item['label'] ) ) . '">' . $this->icons->use( 'chevron-right' ) . '</button>' : '' );
+					. ( '' !== $drop ? '<button type="button"' . $panel . $drop . ' aria-label="' . esc_attr( self::with( $this->s( 'Subcategorías de %s' ), (string) $item['label'] ) ) . '">' . $this->icons->use( 'chevron-right' ) . '</button>' : '' );
 			}
 			$li .= $this->gate( $item, '<li>' . $inner . '</li>' );
 		}

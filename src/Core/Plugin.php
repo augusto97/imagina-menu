@@ -30,6 +30,7 @@ final class Plugin {
 		\ImaginaMenu\Frontend\ListingQuery::boot();
 		\ImaginaMenu\Frontend\SkuSearch::boot();
 		Invalidator::boot();
+		ContentGuard::boot();
 		\ImaginaMenu\Repository\JsonPostRepository::boot();
 		\ImaginaMenu\Analytics\Stats::boot();
 		Schedule::boot();
@@ -43,6 +44,7 @@ final class Plugin {
 		add_action( 'imm_recompile', array( self::class, 'recompile' ) );
 		add_action( Compiler::DAILY, array( self::class, 'daily' ) );
 		add_action( 'imm_upgrade', array( Installer::class, 'maybe_upgrade' ) );
+		add_action( \ImaginaMenu\Integrations\CachePurge::HOOK, array( \ImaginaMenu\Integrations\CachePurge::class, 'pending' ), 10, 0 );
 
 		// Los menús y perfiles solo se escriben desde la API del plugin: nunca por XML-RPC.
 		add_filter( 'xmlrpc_allow_post_type_writes', array( self::class, 'block_xmlrpc' ), 10, 2 );
@@ -135,12 +137,13 @@ final class Plugin {
 	/** Recompilación en segundo plano (WP-Cron) tras un cambio de menús, términos o enlaces. */
 	public static function recompile(): void {
 		if ( Compiler::is_dirty() ) {
-			self::compiler()->publish();
+			self::compiler()->publish( true, 15, true );
 		}
 	}
 
 	/** Una vez al día: si nada cambió no escribe nada ni vacía la caché. */
 	public static function daily(): void {
-		self::compiler()->publish();
+		self::compiler()->publish( true, 15, true );
+		\ImaginaMenu\Analytics\Stats::prune();
 	}
 }

@@ -95,7 +95,11 @@ final class LiveSearch {
 			'search-result',
 			'imm_img',
 			array(
-				'get_callback' => static fn( $item ) => (string) get_the_post_thumbnail_url( (int) ( $item['id'] ?? 0 ), 'thumbnail' ),
+				// Al buscar categorías el número es de un término: no se usa como si fuera de una entrada.
+				'get_callback' => static function ( $item, $field = '', $request = null ): string {
+					$id = (int) ( $item['id'] ?? 0 );
+					return 'post' === ( $request['type'] ?? '' ) && is_post_publicly_viewable( $id ) ? (string) get_the_post_thumbnail_url( $id, 'thumbnail' ) : '';
+				},
 				'schema'       => array(
 					'type'     => 'string',
 					'context'  => array( 'view', 'embed' ),

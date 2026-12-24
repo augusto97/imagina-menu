@@ -2,6 +2,8 @@
 
 Auditoría completa el 18-11-2026 (v0.3.1): revisión propia + dos revisores independientes (PHP y JavaScript del sitio y del admin), con cada hallazgo confirmado en un WordPress real y corregido con su prueba de regresión. Ningún hallazgo crítico ni alto; se corrigieron todos los medios y bajos (detalle al final).
 
+Segunda auditoría el 24-12-2026 (v0.14.0 → 0.14.1): siete revisores en paralelo, uno por superficie. Seis terminaron; el que iba a probar sitios en marcha se detuvo antes de entregar resultados. Ningún hallazgo crítico ni alto. Hallazgos, correcciones y lo que quedó sin revisar, al final.
+
 ## Modelo de amenazas
 
 | Quién | Qué puede tocar | Qué no debe poder hacer |
@@ -16,7 +18,10 @@ Auditoría completa el 18-11-2026 (v0.3.1): revisión propia + dos revisores ind
 ## Defensas por capa
 
 **Entrada de datos**
-- `Model\Normalizer`: lista blanca guiada por los valores por defecto. Enumerados cerrados (también los nombres de archivos de estilo: sin rutas), números con rango, colores hexadecimales, ids `[a-z0-9_]`, iconos por expresión regular contra una biblioteca fija, URLs solo `http(s)`, `mailto`, `tel`, relativas o anclas (`//x` → `https://x`), selectores CSS sin `{ } ; < /* */ @`, sin barra final y con paréntesis, corchetes y comillas equilibrados, CSS propio sin `<`, `@import` ni `expression(`.
+- `Model\Normalizer`: lista blanca guiada por los valores por defecto. Enumerados cerrados (también los nombres de archivos de estilo: sin rutas), números con rango, colores hexadecimales, ids `[a-z0-9_]`, iconos por expresión regular contra una biblioteca fija, URLs solo `http(s)`, `mailto`, `tel`, relativas o anclas (`//x` → `https://x`), selectores CSS sin `{ } ; < /* */ @`, sin barra final y con paréntesis, corchetes y comillas equilibrados y bien anidados, CSS propio sin `<`, `@import` ni `expression(`. Lo que se quita se busca otra vez hasta que no queda nada (`@im@importport` no vuelve a formar `@import`).
+- Texto libre: se recorta **antes** de limpiarlo, sin comentarios y con las etiquetas cerradas. Un corte después de limpiar podía dejar una comilla abierta que se tragara lo que sigue en la página.
+- Ningún texto ni dirección puede llevar los marcadores internos (`%%IMM_…%%`), que en cada visita se cambian por datos de quien visita.
+- `Core\ContentGuard`: a quien WordPress ya le limpia el HTML (sin `unfiltered_html`) se le quitan del contenido los `id="imm-…"` y los `data-imm-*` reservados. `data-imm-open` sí se puede usar.
 - Límites: 1.500 ítems, profundidad 6, 20 condiciones × 200 ids, 30 menús/perfiles por importación, cuerpo de `/hit` ≤ 600 bytes.
 
 **Permisos**
@@ -25,6 +30,9 @@ Auditoría completa el 18-11-2026 (v0.3.1): revisión propia + dos revisores ind
 - CSS propio y selectores del tema: solo con `edit_css` (como el «CSS adicional» de WordPress); a los demás se les conserva el valor (el admin los muestra bloqueados).
 - «Borrar al desinstalar», «cookie con el nombre» e importar ajustes globales: solo con `manage_options`.
 - La búsqueda de contenidos, los nombres de las reglas, las URLs del constructor y las fuentes dinámicas solo muestran contenido publicado, sin contraseña, de tipos y taxonomías públicos.
+- **Lo que deja de ser público sale del menú**: un ítem que enlaza a una página en borrador, privada, programada o borrada no se muestra (si tiene submenú, queda sin enlace), tampoco dentro de un menú de WordPress. Vuelve solo al publicarla. Una página con contraseña sí se enlaza si quien arma el menú la eligió: la página la sigue pidiendo. Los productos ocultos del catálogo no salen en las fuentes. Para enlazar una página privada a propósito, usar un enlace escrito a mano.
+- El menú se compila **como un visitante sin sesión**: un plugin de membresía no le enseña de más a quien publica.
+- Los archivos de exportación solo nombran contenido público.
 
 **Salida**
 - Todo el HTML se escapa al compilar (`esc_html`, `esc_attr`, `esc_url`); el nombre del usuario y el selector de idioma se insertan escapados en tiempo de ejecución.
@@ -36,14 +44,14 @@ Auditoría completa el 18-11-2026 (v0.3.1): revisión propia + dos revisores ind
 - Todos los PHP cortan si se piden directo por URL (`defined( 'ABSPATH' ) || exit`). Las carpetas llevan `index.php`.
 - La cola de analítica y los temporales de la carpeta privada son `.php` (con `exit`) de nombre impredecible: no se pueden descargar aunque el servidor ignore `.htaccess` (OpenLiteSpeed, nginx).
 - Escritura atómica (temporal aleatorio + `rename`). La configuración cambia de nombre en cada compilación y una opción con autocarga apunta a la vigente: OPcache nunca sirve una versión vieja (compilaciones por WP-CLI o cron del sistema, `validate_timestamps=0`).
-- `bin/build-zip.sh` empaqueta por lista blanca: ni tests, ni herramientas, ni documentación, ni `composer.*`/`package*`, ni mapas de fuentes. Falla si algún PHP no tiene la protección de acceso directo.
+- `bin/build-zip.sh` empaqueta por lista blanca: ni tests, ni herramientas, ni documentación, ni `composer.*`/`package*`, ni mapas de fuentes. Sale de lo confirmado en git (`git archive`): un archivo suelto en esas carpetas, o lo compilado que no corresponda al código, detiene el empaquetado. Falla si algún PHP no tiene la protección de acceso directo.
 
 **Endpoint público `/hit`**
 - Solo existe con la analítica en el servidor activa; responde siempre 204.
 - Solo acepta eventos conocidos y ítems que existen en el menú publicado; rechaza envíos de otros sitios (`Sec-Fetch-Site`, `Origin`).
-- Lo que se busca es el único texto libre: se limpia al recibirlo y al guardarlo (letras, números y pocos signos, 60 como máximo; sin correos, teléfonos, documentos ni enlaces), se guarda aparte y con un máximo de 1.000 búsquedas distintas por día. En el admin se pinta como texto y en el CSV no puede ser una fórmula.
+- Lo que se busca es el único texto libre: se limpia al recibirlo y al guardarlo (letras, números y pocos signos, 60 como máximo; sin correos, teléfonos, documentos ni enlaces), se guarda aparte y con un máximo de 1.000 búsquedas distintas por día (60 por conexión). En el admin se pinta como texto y en el CSV no puede ser una fórmula.
 - Nada de base de datos por petición: una línea en la cola (con cerrojo y cabecera garantizada); se agrega cada 5 min.
-- Antirrelleno al agregar: por visitante anónimo (hash diario de IP + navegador; sin guardar la IP) 60 eventos/día y 3 por ítem; por IP 400/día y 50 por ítem (aunque se cambie de navegador). `CF-Connecting-IP` solo se cree si la conexión viene de los rangos de Cloudflare. Con APCu, además, freno de 120 peticiones/min por IP. Con la cola casi llena se muestrea en vez de perderlo todo.
+- Antirrelleno al agregar: por visitante anónimo (hash diario de IP + navegador; sin guardar la IP) 60 eventos/día y 3 por ítem; por IP 400/día y 50 por ítem (aunque se cambie de navegador). Los totales por visitante y por IP se recuerdan todo el día (`imm_hits_day`, solo huellas anónimas de hoy y ayer); los topes por ítem son por vaciado de la cola. En IPv6 cuenta el bloque /64, que es lo que identifica a una conexión. `CF-Connecting-IP` solo se cree si la conexión viene de los rangos de Cloudflare. Con APCu, además, freno de 120 peticiones/min por IP. Con la cola casi llena se muestrea en vez de perderlo todo.
 - Medido: 300 clics falsos → 0 (ids inventados); 150 clics de un mismo origen → 3; 120 cambiando de navegador → 50.
 
 **Resultados mientras se escribe (v0.10)**
@@ -54,7 +62,7 @@ Auditoría completa el 18-11-2026 (v0.3.1): revisión propia + dos revisores ind
 - El archivo se trata como no confiable: menús, perfiles y ajustes pasan por `Normalizer`. Los identificadores de otro sitio nunca se conservan. Las imágenes del sitio de origen no se descargan desde el servidor (evita peticiones a direcciones elegidas por el archivo).
 
 **Frontend (JS)**
-- Configuración leída solo de los nodos propios (`dialog#imm-drawer.imm-drawer`…) y validada; la analítica solo se envía al mismo origen. Un `data-imm-cfg` o un `id="imm-drawer"` en una entrada no desvía ni rompe nada.
+- Configuración leída solo de los nodos propios (`dialog#imm-drawer.imm-drawer`…) y validada; la analítica solo se envía al mismo origen. Si hay varios, cuenta el último: el menú se imprime al final de la página. Un `data-imm-cfg` o un `id="imm-drawer"` en una entrada no desvía ni rompe nada.
 - Cookies y localStorage se validan; cada parte del JS arranca aislada (un fallo no deja al resto sin funcionar) y el popover solo se intercepta cuando su JS está listo.
 - Precarga (solo si ni WordPress 6.8+ ni Imagina Turbo la hacen): nunca URLs con parámetros (`?add-to-cart=`), `wp-login`/`wp-admin`/`wp-content`, descargas, `nofollow`/`sponsored`/`ugc`, `.no-prefetch` ni con ahorro de datos; con el dedo espera intención y se cancela si es un desplazamiento.
 - Iconos: lista blanca de elementos y atributos geométricos al compilar `icons.json`.
@@ -83,7 +91,7 @@ Auditoría completa el 18-11-2026 (v0.3.1): revisión propia + dos revisores ind
 **Listado de categoría (v0.7.0)**
 - Opciones por listas cerradas; el selector de los filtros pasa por el mismo saneador que los demás selectores y solo lo cambia quien tiene `edit_css` (`guard_css`): el JS mueve esas partes del tema.
 - Los datos de las categorías se escapan al compilar (`esc_html`, `esc_url`); en cada visita solo se juntan.
-- La URL pedida se lee solo para los enlaces de «Ordenar» y el contador: `orderby` por `sanitize_key` y contra la lista de WooCommerce; se conservan como mucho 20 parámetros con nombre simple (`[A-Za-z0-9_-]`, valores de texto de hasta 200 caracteres, `sanitize_text_field` y codificados); nunca `paged`, `add-to-cart` ni `imm_off`. Todo sale por `esc_url`. Las etiquetas de orden de otros plugins se imprimen sin HTML.
+- La URL pedida se lee solo para los enlaces de «Ordenar» y el contador: `orderby` por `sanitize_key` y contra la lista de WooCommerce; se conservan como mucho 20 parámetros con nombre simple (`[A-Za-z0-9_-]`, valores de texto de hasta 200 caracteres, `sanitize_text_field` y codificados); nunca `paged`, `add-to-cart`, `imm_off`, los de un solo uso (`_wpnonce`) ni los de campañas (`utm_*`, `gclid`, `fbclid`…), que en una página en caché quedarían en los enlaces de otras personas. Los nombres de los filtros activos salen de una consulta por filtro, con 12 valores como máximo. Todo sale por `esc_url`. Las etiquetas de orden de otros plugins se imprimen sin HTML.
 - `listing.js` no usa `innerHTML`: mueve nodos existentes (con un comentario como marca para devolverlos) y nunca algo del propio menú ni el `<body>`. Un selector inválido no rompe la página (try/catch).
 
 **Página de categorías (v0.8.0)**
@@ -93,7 +101,7 @@ Auditoría completa el 18-11-2026 (v0.3.1): revisión propia + dos revisores ind
 
 **Más flexible (v0.13)**
 - **SVG propio** (`Model\SvgIcon`): no se guarda el archivo. Se leen sus formas y se escriben de nuevo con una lista corta de elementos y atributos geométricos, cada valor con su patrón; nada de scripts, enlaces, imágenes, estilos ni referencias. Entrada ≤ 60 KB, salida ≤ 16 KB, 100 iconos. Al importar de otro sitio se vuelve a limpiar.
-- **Texto libre del panel**: `wp_kses_post` al guardar y 5.000 caracteres; los shortcodes corren como en una entrada, con los mismos permisos de quien ya administra el menú.
+- **Texto libre del panel**: 5.000 caracteres y `wp_kses_post` al guardar, y otra vez a cada traducción; los shortcodes corren como en una entrada, con los mismos permisos de quien ya administra el menú.
 - **Ítems por rol**: a quien no le tocan no le llegan en el HTML. Es para ordenar el menú, no para proteger una página: quien tenga la URL entra si la página se lo permite.
 - **Mini-carrito**: usa la Store API de WooCommerce con su nonce; precios y nombres se pintan como texto (`textContent`) y los enlaces e imágenes solo si son `http(s)`.
 - **Barra horizontal**: `desktop.bar.hide` pasa por el saneador de selectores y solo lo cambia quien tiene `edit_css`. `hbar.js` copia nodos del propio panel (`cloneNode`), sin `innerHTML`.
@@ -116,6 +124,9 @@ Auditoría completa el 18-11-2026 (v0.3.1): revisión propia + dos revisores ind
 **Rendimiento como seguridad (DoS)**
 - Cero consultas propias por visita (las reglas por categoría llevan las subcategorías precalculadas). `admin_init` no hace trabajo en `admin-ajax.php` ni para visitantes; la actualización tras cambiar de versión se agenda en WP-Cron con cerrojo atómico.
 - Compilación con cerrojo atómico; si el resultado no cambió, no se reescribe ni se vacía la caché del sitio.
+- Los vaciados de caché que provoca el contenido (nadie pulsó «Publicar») tienen tope: cuatro cada 20 minutos; los demás esperan y salen juntos. Las etiquetas vacías que nadie ve no cuentan como cambio.
+- Un SVG con más de 2.000 elementos se rechaza y solo cuentan 8 clases por elemento.
+- Un fallo de otro plugin al compilar no llega a la visita ni quita el menú: sigue el anterior y el Panel muestra el motivo.
 
 ## Riesgos aceptados (documentados)
 
@@ -124,6 +135,9 @@ Auditoría completa el 18-11-2026 (v0.3.1): revisión propia + dos revisores ind
 - **El token de vista previa va en la URL** (QR, historial, analítica de terceros del sitio): da acceso solo a ver los borradores del menú durante 30 min.
 - **CSS propio** (solo administradores) puede usar `url()` a otros dominios; es decisión de quien lo escribe.
 - **Analítica**: es imposible distinguir con certeza un clic real de uno falso sin rastrear a la persona; los topes acotan el daño, no lo eliminan. No es un dato de seguridad.
+
+- **Topes por ítem de la analítica**: son por vaciado de la cola (cada 5 minutos), no por día; el total por visitante y por IP sí es diario y pone el límite.
+- **Acciones de GitHub por versión** (`@v4`), no por huella: el CI solo tiene permiso de lectura y no publica nada; el ZIP se arma fuera del CI.
 
 ## Recomendaciones de servidor
 
@@ -134,11 +148,36 @@ Auditoría completa el 18-11-2026 (v0.3.1): revisión propia + dos revisores ind
 
 ```bash
 composer test && npm run size && (cd admin && npm audit --omit=dev)
+wp eval-file tests/ci/security.php   # en el sitio de pruebas: crea lo que usa y lo borra
 IMM_URL=http://sitio-de-pruebas npm run test:e2e
 IMM_URL=http://sitio-de-pruebas IMM_USER=… IMM_PASS=… npm run test:admin
 IMM_URL=http://sitio-de-pruebas npm run test:lighthouse   # el sitio necesita tests/ci/off.php en mu-plugins
 bash bin/release.sh   # empaqueta con bin/build-zip.sh y publica en la rama release
 ```
+
+## Hallazgos de la auditoría del 24-12-2026 (corregidos en la 0.14.1)
+
+| Gravedad | Hallazgo | Corrección |
+|---|---|---|
+| Media | Una dirección con cientos de valores de filtro hacía cientos de consultas en los listados, sin sesión | Una consulta por filtro, sin repetidos y con tope |
+| Media | El texto libre del panel se recortaba después de limpiarlo: podía quedar una etiqueta abierta (con WordPress 6.5 a 6.9, usable para meter código en la página de resultados). Pide `imm_manage` | Se recorta antes y se cierran las etiquetas; las comillas del script van codificadas |
+| Media | La traducción del texto libre (WPML) se imprimía sin limpiar | Pasa por la misma limpieza |
+| Baja–media | Un autor podía imitar el panel dentro de una entrada (WordPress 7.2 deja escribir `<dialog>`) | Cuenta el último nodo, configuración solo de la ruta del plugin e identificadores reservados |
+| Baja–media | El menú se compilaba con la sesión de quien publica | Se compila sin sesión |
+| Baja–media | Crear etiquetas o publicar y despublicar sin parar vaciaba la caché del sitio cada minuto | Tope de vaciados automáticos; lo vacío no cuenta |
+| Baja | Páginas en borrador, privadas o borradas seguían en el menú con su nombre; productos ocultos en las fuentes; títulos de traducciones sin publicar | Solo lo publicado |
+| Baja | Los topes «diarios» de la analítica eran cada 5 minutos; una conexión IPv6 los esquivaba; la cola se leía entera en memoria | Totales del día, bloque /64, lectura por líneas |
+| Baja | Marcadores internos en una imagen o en un campo personalizado mandaban a otro sitio el nombre y el enlace de salida de quien visita; comentarios del plugin en el texto libre cortaban el panel | No se aceptan |
+| Baja | Ficha con contraseña: la barra de compra mostraba nombre y precio | No sale hasta escribir la contraseña |
+| Baja | La exportación nombraba contenido privado; la foto del buscador podía ser de una entrada sin publicar | Solo público |
+| Baja | Dos personas guardando a la vez podían perder cambios; un proceso que caducó soltaba el cerrojo de otro; una entrada se podía convertir en menú | Una escritura a la vez, cerrojo con dueño y tipo fijo |
+| Baja | Un SVG preparado a propósito ocupaba el servidor varios segundos; páginas que se tienen una a otra de padre agotaban la memoria al compilar | Topes y recorrido sin repetir |
+| Baja | Un fallo de otro plugin al compilar daba error 500 en la visita que reparaba el menú | Se captura y se avisa |
+| Info | Desinstalar en multisitio solo limpiaba un sitio; el ZIP podía llevar archivos sueltos; CSS a medias no se rehacía; parámetros de campañas en los enlaces de orden; WhatsApp sin número; tres avisos en dependencias de desarrollo | Corregidos |
+
+**Revisado y bien**: permisos y nonces de la API REST, inyección SQL, XSS reflejado, redirecciones abiertas, peticiones del servidor a direcciones ajenas, lectura de objetos serializados, token de vista previa, escritura de archivos, ZIP publicado igual al código, historial de git sin claves y dependencias que llegan al navegador sin avisos.
+
+**Sin revisar**: la auditoría dinámica (sitios de prueba en marcha, con peticiones reales) se detuvo antes de terminar; las correcciones se comprobaron con las pruebas del repositorio. El bloque de licencia lo añade Imagina Updater al distribuir: no está en este repositorio. WPML solo se probó simulando sus filtros.
 
 ## Hallazgos de la auditoría del 18-11-2026 (todos corregidos)
 

@@ -27,6 +27,8 @@ final class Toggle {
 			is_array( $atts ) ? $atts : array(),
 			'imagina_menu_toggle'
 		);
+		// Un bloque editado a mano puede traer una lista donde va un texto.
+		$atts    = array_map( static fn( $value ): string => is_scalar( $value ) ? (string) $value : '', (array) $atts );
 		$profile = Frontend::profile();
 		if ( ! $profile || '' === $profile['parts']['drawer_guest'] ) {
 			return '';
