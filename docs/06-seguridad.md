@@ -91,6 +91,15 @@ Auditoría completa el 18-11-2026 (v0.3.1): revisión propia + dos revisores ind
 - `?cat=` se lee con `absint` y solo elige qué categoría se ve, entre las del mapa.
 - Sin JS propio; los datos vienen del mapa compilado (ya escapados).
 
+**Más flexible (v0.13)**
+- **SVG propio** (`Model\SvgIcon`): no se guarda el archivo. Se leen sus formas y se escriben de nuevo con una lista corta de elementos y atributos geométricos, cada valor con su patrón; nada de scripts, enlaces, imágenes, estilos ni referencias. Entrada ≤ 60 KB, salida ≤ 16 KB, 100 iconos. Al importar de otro sitio se vuelve a limpiar.
+- **Texto libre del panel**: `wp_kses_post` al guardar y 5.000 caracteres; los shortcodes corren como en una entrada, con los mismos permisos de quien ya administra el menú.
+- **Ítems por rol**: a quien no le tocan no le llegan en el HTML. Es para ordenar el menú, no para proteger una página: quien tenga la URL entra si la página se lo permite.
+- **Mini-carrito**: usa la Store API de WooCommerce con su nonce; precios y nombres se pintan como texto (`textContent`) y los enlaces e imágenes solo si son `http(s)`.
+- **Barra horizontal**: `desktop.bar.hide` pasa por el saneador de selectores y solo lo cambia quien tiene `edit_css`. `hbar.js` copia nodos del propio panel (`cloneNode`), sin `innerHTML`.
+- **Estilos propios**: pasan por `Normalizer` como un perfil y no llevan CSS propio.
+- **Importar iconos de otros plugins de menú**: solo se leen metadatos de los ítems; el nombre del icono se busca en una lista fija.
+
 **Vista previa**
 - Token HMAC-SHA256 (sales de WordPress), formato y caducidad estrictos (30 min), comparado con `hash_equals`, inválido si el usuario pierde `imm_manage`.
 - Respuestas `no-store`, `DONOTCACHEPAGE`, sin caché de LiteSpeed, `X-Robots-Tag: noindex` y `Referrer-Policy: no-referrer`. Sin analítica.
@@ -120,6 +129,7 @@ Auditoría completa el 18-11-2026 (v0.3.1): revisión propia + dos revisores ind
 composer test && npm run size && (cd admin && npm audit --omit=dev)
 IMM_URL=http://sitio-de-pruebas npm run test:e2e
 IMM_URL=http://sitio-de-pruebas IMM_USER=… IMM_PASS=… npm run test:admin
+IMM_URL=http://sitio-de-pruebas npm run test:lighthouse   # el sitio necesita tests/ci/off.php en mu-plugins
 bash bin/release.sh   # empaqueta con bin/build-zip.sh y publica en la rama release
 ```
 

@@ -86,7 +86,7 @@ Estructura HTML (simplificada):
 
 - Submenús que se expanden en el sitio con animación de altura (`grid-template-rows: 0fr → 1fr`, sin medir con JS).
 - Sin JS funciona con `<details>/<summary>` (mejora progresiva).
-- Opción «solo uno abierto a la vez».
+- Opción «solo uno abierto a la vez» (v0.13): `<details name>`, así que también funciona sin JS.
 
 ### 3.3 Dos columnas (estilo AliExpress/Temu) — implementado en v0.1 (adelantado de la fase 4)
 
@@ -110,16 +110,21 @@ Sin JS funciona con radios + CSS (`:checked + .imm-tp-pane`); el JS marca la pes
 | Opción | Detalle |
 |---|---|
 | Tipo | enlace, encabezado de sección (sin enlace), divisor, bloque, fuente dinámica |
-| Icono | Lucide (subconjunto de ~400 iconos con buscador), SVG propio (sanitizado), emoji, imagen |
+| Icono | Lucide y marcas con buscador, **emoji** o **SVG propio** (v0.13: se sube en el selector, pestaña «Propios»; hasta 100 por sitio; con un color toma el del menú, con varios conserva los suyos), imagen |
 | Imagen | para dos columnas/rejilla; se genera `imm-thumb` |
 | Insignia | «Nuevo», «Oferta», «Hot», «-X %», texto libre; colores por estilo; opción de pulso animado (desactivable) |
 | Descripción | segunda línea de texto pequeña |
 | Destacado | color de acento / fondo suave para resaltar (p. ej. «Ofertas del día») |
 | «Ver todo» | añade el enlace al padre como primer ítem del submenú |
 | Destino | `_self` / `_blank` (con `rel="noopener"`), `rel` opcional (`nofollow`, `sponsored`) |
-| Visibilidad | conectado / no conectado, roles, programación (desde/hasta fecha), dispositivo |
+| Visibilidad | conectado / no conectado, **roles** (v0.13: a los demás el ítem no les llega en el HTML), programación (desde/hasta fecha), dispositivo |
 | Clases CSS | extra, para personalizar |
 | Atributos de seguimiento | etiqueta de evento para GA4 (ver M10) |
+
+### Buscar e importar (v0.13)
+
+- **Buscar en el menú**: campo sobre el árbol del Constructor; muestra los ítems que coinciden con sus padres.
+- **Importar un menú de WordPress** trae también los iconos que guardaron WP Mobile Menu, Max Mega Menu, Responsive Menu, ShiftNav, Menu Icons y Menu Image, aunque el plugin ya esté desactivado. Dashicons y Font Awesome se cambian por su equivalente de Lucide; los que no lo tienen quedan sin icono.
 
 ### Fuentes dinámicas: taxonomías y contenido (v0.5.13)
 
@@ -150,10 +155,12 @@ Piezas que se colocan en la cabecera, entre ítems o en el pie del panel.
 | **Rejilla de categorías** | Tarjetas con imagen (Woo o manual), 2–4 columnas. | 4 |
 | **Botón CTA** | Botón grande («Vende con nosotros», «Agenda tu cita»). | 2 |
 | **Idioma** | WPML / Polylang / TranslatePress. | 5 |
-| **Moneda** | Pendiente: hoy se resuelve con los enlaces de servicio (`?currency=USD` en WOOCS, `?wmc-currency=USD` en CURCY). | 5 |
+| **Moneda** | **v0.13** (`drawer.currency`): una pastilla por moneda en el pie, con FOX (WOOCS) o CURCY. Son enlaces a la misma página con la moneda en la URL. Con caché de página, el plugin de moneda tiene que tener su modo compatible activado. Aelia y WCML no están. | 5 |
 | **Modo oscuro** | Interruptor (solo si el tema lo soporta o se usa el modo oscuro del menú). | 5 |
 | **Vistos recientemente** | Descartado: es recomendación de productos, no navegación (lo hace Imagina Turbo). | — |
-| **HTML / Shortcode** | Contenido libre, con aviso de rendimiento (los shortcodes se renderizan al compilar, no en cada visita, cuando son estáticos). | 3 |
+| **Texto libre** | **v0.13** (`drawer.block`): HTML sencillo (el de una entrada) y shortcodes, bajo el buscador o en el pie: horario, sellos de pago, un formulario. | 3 |
+| **Llamar** | **v0.13** (`drawer.call`): botón que abre el teléfono con el número marcado. | 2 |
+| **«Mis pedidos» y «Salir»** | **v0.13** (`drawer.account_links`): bajo el saludo, solo con la sesión iniciada. | 1 |
 
 ## M6. Barra de navegación inferior — fase 3
 
@@ -176,6 +183,12 @@ La «app» dentro de la web.
 | Háptica | `navigator.vibrate(10)` opcional en Android | apagado |
 
 **Plantillas** (v0.5.9): galería con miniaturas que usan los accesos y colores actuales: Clásica, Línea superior, Minimal, Solo iconos, Redondeada, Isla flotante, Botón central y Vidrio. Cada una fija forma, etiquetas, indicador, translúcida y botón central (que se pone en el acceso del medio entre los que se ven; con un número par de accesos el admin avisa que no queda centrado); los accesos no cambian. **Paletas de color** de un clic (clara, gris, oscura y con el acento) que cambian los colores de la barra en el diseño del perfil. El CSS de cada opción va en su archivo (`assets/dist/bbar/`) y solo se incluye el elegido.
+
+**Acciones nuevas** (v0.13):
+
+- **Compartir**: abre el menú de compartir del celular con la página que se ve; donde no existe, copia el enlace y lo dice.
+- **Abrir una categoría**: el panel sale directo en esa categoría. Sin JS es un enlace a su página. Con WPML/Polylang lleva a su traducción.
+- **Mini-carrito** (`cart.mini`, vale para la barra inferior y la superior): el carrito se ve en una hoja desde abajo, con cantidades, quitar, subtotal y «Finalizar compra», sin salir de la página. Usa la Store API de WooCommerce y solo se descarga al tocar el carrito (`cart.js`); con el carrito vacío no hace ninguna petición. Sin JS, el enlace lleva a la página del carrito.
 
 Reglas: se oculta automáticamente en checkout y cuando el teclado virtual está abierto (`visualViewport`), y en escritorio salvo que se pida.
 
@@ -256,6 +269,8 @@ Tres capas, todas editables en **Diseño** con vista previa en el celular:
 
 3. **Tokens** de color y medidas (fondo, texto, acento, cabecera y su segundo color `head_bg2` para degradados, insignias, barra inferior, radio, alto de ítem, tamaño de letra, duración, intensidad del fondo), modo claro/oscuro/automático y CSS propio.
 
+**Tus estilos** (v0.13): guarda el diseño actual (colores, estilo visual y estructura del panel y de la barra) con un nombre, y aplícalo en otro perfil con un clic; se puede actualizar o eliminar. Hasta 30. Viajan en exportar/importar, así que sirven en otros sitios. No incluyen el CSS propio.
+
 **Cómo se mantiene ligero**: cada opción no predeterminada es un archivo CSS pequeño (`frontend/css/styles/{opción}-{valor}.css`) y el compilador incluye **solo** los que usa el perfil. El peor caso (modo pestañas + la variante más pesada de cada opción) pesa 5,2 KB gzip; un preset típico, ~4 KB. El rebote solo se aplica a submenús e ítems (el panel nunca rebota para no dejar un hueco en el borde) y usa `linear()` con respaldo a `cubic-bezier`. Los efectos de :hover solo existen con ratón (`@media (hover: hover)`) para que no se queden pegados en táctiles; al tocar hay respuesta con `:active`. Los 12 presets pasan axe (WCAG 2 AA) con el panel abierto y en un submenú.
 
 ## M10. Analítica y conversión — fase 6
@@ -305,9 +320,9 @@ Todo se decide por URL, no por visitante: compatible con la caché de página (c
 | Elementor | **v0.5**: widget nativo «Botón de Imagina Menu» (texto, estilo, color, solo escritorio/celular). |
 | YITH / TI WooCommerce Wishlist | **v0.5**: acción «Favoritos» e insignia con contador en la barra inferior (probado con YITH 4.21). |
 | WP-CLI | **v0.5**: `wp imagina-menu status | publish | recompile [--no-purge] | export [--file=] | import <archivo> [--settings] [--enable] [--publish]` para replicar la configuración entre sitios. **v0.10**: la exportación anota la ruta de cada página, categoría y menú de WordPress; al importar en otro sitio se reencuentran por esa ruta (las de WooCommerce, por su función), los enlaces pasan al dominio nuevo y se avisa de lo que no existe allá (queda sin enlace) y de las imágenes que siguen en el sitio de origen. Un perfil que pierde sus reglas llega apagado. |
-| Gutenberg | Bloque «Botón de menú» (sin JS en el front) y patrón de cabecera móvil. |
+| Gutenberg | Bloque «Botón de menú» (sin JS en el front) y, desde la v0.13, dos patrones: «Cabecera con el botón del menú» y «Todas las categorías» (con WooCommerce). |
 | LiteSpeed Cache / WP Rocket / Perfmatters / FlyingPress | Detección y recomendaciones: el script module de `core` puede retrasarse sin problema (la apertura no depende de él), pero no debe combinarse con otros archivos. Purga al recompilar. |
-| Plugins de moneda | Selector en el pie del panel. |
+| Plugins de moneda | **v0.13**: selector en el pie del panel con FOX (WOOCS) y CURCY. |
 
 ## M13. Accesibilidad e i18n — transversal
 
@@ -346,7 +361,26 @@ Notas:
 - El ancho de corte es el `breakpoint` de Ajustes (escritorio = más ancho). Todo se decide con CSS: nada depende del dispositivo en PHP (compatible con la caché de página).
 - La cascada usa el mismo HTML del celular: el compilador añade `cascade.css` dentro de `@media (min-width: …)` y `desktop.js` (0,9 KB gzip) se descarga **solo en pantallas anchas** y solo si el perfil la usa. Mueve los niveles con la API pública del menú (`immMenu.goTo`): el estado sigue en `core.js`.
 - Teclado: flecha derecha abre la columna y enfoca su primer enlace; flecha izquierda vuelve; Esc cierra. Los títulos de grupo llevan a la página del grupo.
+- Desde la v0.13 el CSS de la cascada viaja dentro de `desktop.js`: los celulares ya no lo descargan.
 - Si la barra inferior es la que abre el panel en el celular, el botón flotante de escritorio se genera solo para escritorio (`imm-only-desktop`).
+
+### Barra horizontal (v0.13)
+
+«☰ Todo» y las secciones del menú en una fila bajo la cabecera del tema, como Amazon o Falabella. Opcional y por perfil (`desktop.bar`); en celulares no se ve ni se descarga su JS.
+
+| Opción | Valores | Por defecto |
+|---|---|---|
+| Activar | sí / no | no |
+| Botón que abre el panel, y su texto | sí / no · hasta 30 caracteres | sí · «Todo» |
+| Desplegar subcategorías | sí / no | sí |
+| Estilo | simple · como la cabecera del panel · con el acento | simple |
+| Alineación y ancho del contenido | inicio / centro · 0 (todo el ancho) a 2.400 px | inicio · 0 |
+| Dónde | automático o el shortcode `[imagina_menu_bar]` | automático |
+| Ocultar del tema en escritorio | selector CSS (solo con `edit_css`), p. ej. el menú propio del tema | vacío |
+
+- Son enlaces reales del menú publicado (hasta 20 del primer nivel; en pantallas más angostas la fila se desplaza).
+- El desplegable copia las subcategorías que ya están en el panel: no añade HTML a la página. Se abre al pasar el mouse o con la flecha (ratón, táctil y teclado); Esc lo cierra. Sin JS, la flecha abre el panel.
+- **Automático**: después de la cabecera en temas de bloques, Storefront, Astra, GeneratePress, Kadence, Blocksy, OceanWP y Neve (probados), y en Flatsome y Elementor Pro (incluidos, sin probar por ser de pago). En otros temas, el shortcode.
 
 ## M15. Campañas programadas — implementado en v0.5
 
@@ -487,5 +521,6 @@ Comportamiento:
 - **Sin JS**: en «columna y rejilla» y «chips» cada categoría principal es un radio con su etiqueta y su panel; el CSS muestra el del radio marcado (se cambia con el dedo o con las flechas del teclado). En «lista desplegable», `<details>`. `?cat=ID` abre esa categoría.
 - Las fotos de los paneles que no se ven llevan `loading="lazy"`: no se descargan hasta abrirlos (con JS desactivado los navegadores no aplican la carga diferida).
 - Una categoría principal sin subcategorías muestra su propia tarjeta (el panel no queda vacío).
+- **Buscador y banners** (v0.13): un campo arriba que abre el buscador del menú (M7), y hasta 30 banners, arriba de todo o dentro de una categoría, con fechas de campaña y el alto reservado (CLS 0).
 - El botón de la barra inferior con la acción «Página de categorías» no se muestra si la página no existe o se despublica (recompila al cambiar su estado).
 - CSS del módulo ≤ 1,5 KB gzip (hoy 0,76 KB en el peor caso), dentro del bloque y solo en esa página. Sin JS propio.

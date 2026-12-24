@@ -6,6 +6,7 @@ name: CI
 on:
   push:
     branches-ignore: [ release ]
+    paths-ignore: [ 'docs/**', '*.md' ]
   pull_request:
 
 permissions:

@@ -17,8 +17,9 @@
 | INP al abrir el panel | < 100 ms con CPU 4× | Playwright + `PerformanceObserver` de `event` |
 | Ficha de producto (M16, solo en `is_product()`) | `product.js` ≤ 3 KB gzip; `product.css` + `product-head.css` ≤ 1,5 KB gzip (hoy 1,27 KB), impresos inline una vez por página | `npm run size` |
 | Listado de categoría (M17, solo en listados) | `listing.js` ≤ 3 KB gzip; CSS del módulo ≤ 1,5 KB gzip en el peor caso de sus plantillas (hoy 1,46 KB y 1,02 KB de JS), dentro del bloque | `npm run size` |
+| Barra horizontal (M14, solo si el perfil la usa) | CSS ≤ 1 KB gzip (hoy 0,77 KB) dentro del archivo del menú; desplegables en `hbar.js` (hoy 2,41 KB), solo en pantallas anchas | `npm run size` |
 | Página de categorías (M18, solo en esa página) | CSS ≤ 1,5 KB gzip en el peor caso de sus diseños (hoy 0,76 KB), dentro del bloque; 0 JS propio | `npm run size` |
-| Lighthouse móvil en un tema base (Twenty Twenty-Five) | diferencia ≤ 1 punto contra el mismo sitio sin el plugin | Lighthouse CI, 5 corridas, mediana |
+| Lighthouse móvil con el tema por defecto de WordPress | diferencia ≤ 1 punto contra el mismo sitio sin el plugin | `npm run test:lighthouse` en CI, 5 corridas, mediana |
 
 Si algún cambio rompe el presupuesto, se rediseña. Subir un límite requiere acuerdo explícito.
 
@@ -142,9 +143,16 @@ El plugin **detecta** estos plugins y, cuando es posible, añade las exclusiones
 ## Cómo se mide
 
 - **Bench PHP** (`tests/Performance`): 1 000 requests simulados de render con un perfil de 60 ítems → tiempo y memoria propios.
-- **Lighthouse CI** en GitHub Actions contra un WordPress de prueba (wp-env) con tres escenarios: tema base sin plugin, tema base con plugin (todos los módulos), WooCommerce con 300 categorías en modo híbrido.
+- **Lighthouse** en GitHub Actions en cada push (v0.13, `tests/lighthouse/run.mjs`): `tests/ci/setup.sh` instala un WordPress con WooCommerce, los datos de `seed-demo.php` y casi todos los módulos encendidos, y se mide cada página (portada, categoría y producto) con el menú y sin él (`?sin_menu=1`, un mu-plugin que solo existe ahí). Cuenta la diferencia, no el número absoluto, que depende del tema y de la máquina: rendimiento (≤ 1 punto), CLS (≤ 0,002), bloqueo del hilo (≤ 50 ms), primer pintado (≤ 150 ms), LCP (≤ 200 ms), peso (≤ 60 KB), peticiones (≤ 6), y ningún fallo nuevo de accesibilidad, buenas prácticas o SEO.
+  Falta el escenario con 300 categorías en modo híbrido.
 - **Playwright** con emulación de Moto G Power y iPhone 13, CPU 4×, red 4G lenta: abrir/cerrar, drill-down, barra inferior, CLS, INP, conteo de nodos, axe.
 - **Sitios reales**: 3 sitios de clientes (WooCommerce grande, corporativo con Elementor, blog) con RUM de Imagina Turbo antes/después.
+
+### v0.13
+
+- Con casi todos los módulos encendidos, el menú añade entre 15 y 19 KB transferidos y entre 3 y 6 peticiones por página (HTML, CSS, `core.js` y los módulos de esa página), sin cambios medibles de pintado ni de CLS (medido en local con Lighthouse 12.8).
+- El CSS de la cascada pasó a `desktop.js` y el de los submenús deslizantes a `slide.css` (solo si se usan): así caben las piezas nuevas del panel sin subir el tope de 6 KB (peor caso: 5,85 KB).
+- Todo lo nuevo que lleva JS va bajo demanda: compartir y volver arriba (`actions.js`, 0,46 KB), mini-carrito (`cart.js`, 2,87 KB, al tocar el carrito) y desplegables de la barra horizontal (`hbar.js`). `core.js` queda en 3,94 de 4 KB: no le cabe nada más.
 
 ### v0.10
 

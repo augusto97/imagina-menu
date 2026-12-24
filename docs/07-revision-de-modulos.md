@@ -42,4 +42,6 @@ Sin probar: iPhone/Safari y Android reales, lectores de pantalla en celular, WPM
 
 1. **Vender más** (hecho en la 0.11.0): hoja de talla y color, franja de anuncio, accesos rápidos del listado, búsqueda por código.
 2. **Decidir mejor** (hecho en la 0.12.0): analítica con ítems sin uso, qué se busca y qué no aparece; duplicar perfiles y condiciones que faltan.
-3. **Más flexible**: bloque libre, botón «Llamar», icono propio, compartir, mini-carrito, estilos propios, moneda, importar de otros plugins.
+3. **Más flexible** (hecho en la 0.13.0): bloque libre, botón «Llamar», moneda, «Mis pedidos / Salir», icono propio, ítems por rol, buscar en el menú, importar de otros plugins, compartir, abrir una categoría, mini-carrito, estilos propios, buscador y banners en la página de categorías, barra horizontal en escritorio, patrones de Gutenberg y Lighthouse en GitHub Actions.
+
+Queda de la tabla: los filtros de Imagina Search en el listado (esperan cambios de ese plugin). Sigue sin probarse lo de «Sin probar», y además: selector de moneda con caché de página, y la barra horizontal en Flatsome, WoodMart y Elementor Pro.

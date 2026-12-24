@@ -92,7 +92,7 @@ Antes de la fase 1: elegir 3 sitios de clientes representativos (WooCommerce con
 | Tamaño | `size-limit` | CSS y JS contra el presupuesto |
 | E2E móvil | Playwright (Moto G Power, iPhone 13; CPU 4×; 4G lenta) | Abrir/cerrar con y sin JS, drill-down, gestos, foco, teclado, barra inferior, carrito, buscador, RTL, reduced-motion |
 | Accesibilidad | `@axe-core/playwright` + revisión manual | WCAG 2.2 AA |
-| Web vitals | Lighthouse CI + `PerformanceObserver` en Playwright | CLS, INP, TBT, DOM |
+| Web vitals | Lighthouse en CI (con y sin el menú) + `PerformanceObserver` en Playwright | CLS, INP, TBT, DOM |
 | Visual | Capturas de Playwright por preset | Regresiones de diseño |
 | Compatibilidad | Matriz de temas (7) y plugins de optimización (4) | Selector del tema, exclusiones |
 
@@ -161,6 +161,14 @@ Pendiente: barra superior móvil (M8), bloques Banner/Promo, Moneda y Vistos rec
 - Ficha: barra de compra apretada con varios precios en celulares angostos; el aviso de «se añadió al carrito» quedaba debajo de la cabecera transparente.
 - Sitios sin tienda: al instalar no se activan cuenta ni carrito, el menú inicial usa el menú de WordPress o las páginas con sus subpáginas, y los enlaces de contacto solo aparecen si la página existe. «Ingresar o registrarse» dice «Ingresar» si no se permite el registro.
 - Logo: otra imagen solo para la cabecera del panel y, al instalar, cabecera clara si el logo no se lee sobre la oscura.
+
+## Estado de la implementación (v0.13.0) — más flexible
+
+Tercer grupo de `docs/07`. Panel: botón «Llamar», texto libre con shortcodes, moneda, «Mis pedidos / Salir», acordeón con uno abierto. Constructor: SVG propio y emoji, ítems por rol, buscar, iconos de otros plugins de menú. Barra inferior: compartir, abrir una categoría, mini-carrito. Estilos propios, buscador y banners en la página de categorías, barra horizontal en escritorio y patrones. Detalle en `docs/02` (M3 a M6, M9, M12, M14 y M18).
+
+- **Corregido**: el contador del carrito no cambiaba con el carrito de bloques de WooCommerce.
+- **Presupuesto**: no se subió ningún límite; ver `docs/03`.
+- **Pruebas**: el CI instala un WordPress con WooCommerce en cada push y corre ahí `test:e2e`, `test:admin` y `test:lighthouse` (antes el navegador solo se probaba a mano). Nuevas: categoría desde la barra, mini-carrito, barra horizontal y buscador de la página de categorías en `run.mjs`; estilos propios en `admin.mjs`; `tests/Unit/HeaderBarTest.php`. La barra horizontal se comprobó en ocho temas.
 
 ## Estado de la implementación (v0.12.0) — decidir mejor
 

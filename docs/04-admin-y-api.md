@@ -48,10 +48,10 @@ El mismo de Imagina Turbo, para reutilizar componentes y estética:
 | **Barra superior** (v0.5) | Activar la barra tipo app, qué muestra (buscador, logo, cuenta, carrito) y qué se oculta al bajar. |
 | **Ficha de producto** (v0.6) | Barra de compra (cuándo se ve, 6 plantillas, botones, iconos, colores) y cabecera sobre las fotos. La vista previa abre un producto de la tienda (`sample_product`). |
 | **Listado de categorías** (v0.7) | Activar, tienda, automático o shortcode `[imagina_menu_subcats]`, 6 plantillas, subcategorías (diseño, tamaño, «Todo», hermanas, vacías, número, escritorio) y barra de Ordenar / Filtrar (diseño, filtros de la tienda con selector opcional, resultados, fija, ocultar los del tema). La vista previa abre una categoría con subcategorías (`sample_category`) y se actualiza en vivo. |
-| **Página de categorías** (v0.8) | Activar, crear la página «Categorías» (o usar el shortcode), «Usar en la barra inferior», 5 diseños con miniaturas, agrupar, «Ver todo», fotos y vacías. La vista previa abre la página creada. |
-| **Escritorio** (v0.4) | Usar el menú en escritorio, estilo Panel (Amazon) o Cascada (Falabella) con bocetos, anchos, abrir al pasar el mouse, cómo poner el botón (bloque, shortcode con `only`/`style`, selector del tema, flotante) y barra inferior en escritorio. La vista previa cambia sola al marco de escritorio. |
+| **Página de categorías** (v0.8) | Activar, crear la página «Categorías» (o usar el shortcode), «Usar en la barra inferior», 5 diseños con miniaturas, agrupar, «Ver todo», fotos y vacías. v0.13: buscador y banners. La vista previa abre la página creada. |
+| **Escritorio** (v0.4) | Usar el menú en escritorio, estilo Panel (Amazon) o Cascada (Falabella) con bocetos, anchos, abrir al pasar el mouse, cómo poner el botón (bloque, shortcode con `only`/`style`, selector del tema, flotante) y barra inferior en escritorio. v0.13: sección «Barra horizontal» con un boceto en vivo. La vista previa cambia sola al marco de escritorio. |
 | **Barra inferior** | Editor visual: la barra se dibuja grande arriba; los ítems se arrastran; cada ítem tiene acción, icono, etiqueta, insignia; opciones de estilo/indicador/comportamiento con vista previa en vivo (incluido el ocultar-al-scroll simulado). |
-| **Diseño** | Presets en tarjetas; editor de tokens agrupado (Colores, Tipografía, Espaciado, Forma, Movimiento, Insignias) con controles visuales (selector de color con contraste AA calculado, deslizadores de radio/duración, curvas de animación con previsualización). Claro/oscuro. CSS personalizado (editor con resaltado ligero). Exportar/importar diseño. |
+| **Diseño** | Presets en tarjetas; editor de tokens agrupado (Colores, Tipografía, Espaciado, Forma, Movimiento, Insignias) con controles visuales (selector de color con contraste AA calculado, deslizadores de radio/duración, curvas de animación con previsualización). Claro/oscuro. CSS personalizado (editor con resaltado ligero). **Tus estilos** (v0.13): guardar el diseño con un nombre, aplicarlo, actualizarlo o eliminarlo. |
 | **Analítica** | Ítems más tocados, ítems sin clics, aperturas, uso de barra inferior y buscador, embudo, filtro por perfil y rango. Exportar CSV. Configuración: activar, destino (servidor/GA4/ambos), muestreo, retención. |
 | **Integraciones** | Detectadas (WooCommerce, Imagina Turbo, Imagina Search, WPML/Polylang, Elementor, plugins de caché/optimización) con su estado y acciones: «Añadir exclusiones automáticamente», instrucciones paso a paso cuando no se puede. |
 | **Ajustes** | Carga de assets (JS al interactuar, inline vs archivo), profundidad en el HTML (completo/híbrido/diferido), cookies de hidratación (carrito, nombre), prefetch, «solo móvil» por defecto y punto de corte, eliminar datos al desinstalar, exportar/importar todo, recompilar, kill switch, licencia (Imagina Updater), modo depuración. |
@@ -133,6 +133,8 @@ Namespace `imagina-menu/v1`. Todos requieren la capacidad `imm_manage` (asignada
 | GET | `/integrations` · POST `/integrations/{id}/apply` | Estado de integraciones · aplicar exclusiones automáticas |
 | GET | `/stats` | Analítica (`days` = 7/30/90, `profile`): serie diaria, totales por evento, totales del periodo anterior, % de aperturas con toque, ítems más tocados y sin clics, búsquedas y búsquedas sin resultados |
 | POST | `/hit` | **Público**, para la analítica: `{p, e, i}` (perfil, evento `open`/`click`/`search`/`bbar`/`tap`, ítem) o `{p, e: 'term', i: '0'/'1', t}` (lo que se buscó y si apareció algo). Sin cookies. Valida evento, formato del id y que el perfil exista en la config compilada; siempre responde 204. |
+| POST · DELETE | `/icons` · `/icons/{slug}` | Subir un SVG propio (`{name, svg}`; se reescribe con lista blanca) · eliminarlo |
+| POST · DELETE | `/styles` · `/styles/{id}` | Guardar o actualizar un estilo propio · eliminarlo (la lista llega en `/env` como `own_styles`) |
 | GET / POST | `/export` · `/import` | Exportar/importar todo (menús, perfiles, diseño, ajustes) en JSON; la importación valida y muestra un resumen antes de aplicar |
 
 ## Capacidades y seguridad
@@ -152,6 +154,7 @@ Namespace `imagina-menu/v1`. Todos requieren la capacidad `imm_manage` (asignada
 | CPT `imm_profile` | Perfiles (JSON en `post_content`), `menu_order` = prioridad |
 | `imm_settings` (no autoload) | Ajustes globales, diseño global |
 | `imm_compile_state` (no autoload) | Hash, fecha, tamaños, avisos de la última compilación, bandera de «sucio» |
+| `imm_icons` · `imm_styles` (no autoload) | Iconos SVG propios (hasta 100) · estilos propios (hasta 30) |
 | `imm_db_version` | Versión del esquema para migraciones |
 | Tabla `imm_stats` | Agregados diarios de analítica (solo si se activa) |
 | Tabla `imm_terms` | Búsquedas por día: texto, veces y veces sin resultados |

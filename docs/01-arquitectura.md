@@ -55,7 +55,7 @@ imagina-menu/
 ├── admin/                      # App React (Vite + @kucrut/vite-for-wp)
 ├── blocks/toggle/              # Bloque de Gutenberg «Botón de menú» (block.json, sin JS en el front)
 ├── icons/                      # Subconjunto de Lucide en SVG + manifiesto (se incrustan solo los usados)
-├── tests/                      # PHPUnit, Playwright (e2e móvil), Lighthouse CI, bench del render
+├── tests/                      # PHPUnit, Playwright (e2e), Lighthouse con y sin el menú, ci/ (sitio de prueba de GitHub Actions)
 └── docs/
 ```
 
@@ -168,6 +168,10 @@ Módulos activados, tokens de diseño globales, integraciones, analítica, modo 
 
 **Marcar el ítem activo** con `str_replace` permite que el fragmento siga siendo estático y que la caché de página (que ya es por URL) lo sirva correcto. Para los padres del activo (para abrir el panel en el nivel correcto) el JS busca `[aria-current]` y sube por el árbol.
 
+**Ítems por rol** (v0.13): el compilador los encierra entre `<!--imm:rN:roles-->` y `<!--/imm:rN-->`; en cada visita `Frontend::gates()` deja los de la persona y quita los demás del HTML (no se esconden con CSS). Quien no tiene sesión nunca los recibe, así que la caché de página para anónimos sirve igual.
+
+**Barra horizontal** (v0.13): `Frontend\HeaderBar` la coloca después de la cabecera (parte `header` de los temas de bloques o el gancho de cada tema conocido) o donde esté `[imagina_menu_bar]`; nunca dos veces.
+
 **Datos dinámicos sin romper la caché de página** (`Frontend/Hydration`):
 - **Contador del carrito**: el plugin escribe una cookie propia legible por JS (`imm_cc`, solo el número) en `woocommerce_set_cart_cookies`. El JS la lee: **cero peticiones**. Escucha también los eventos de añadir al carrito (WooCommerce clásico, bloques y los de Imagina Turbo) para actualizar sin recargar.
 - **Saludo del usuario**: el HTML trae «Hola, inicia sesión». Para usuarios conectados (que normalmente no reciben caché de página) se renderiza el nombre en el servidor; como respaldo, una cookie opcional `imm_un` con el primer nombre (desactivable por privacidad).
@@ -184,12 +188,14 @@ Módulos activados, tokens de diseño globales, integraciones, analítica, modo 
   - `cart.js` — solo si hay cookie de carrito o se dispara un evento de carrito.
   - `analytics.js` — al primer clic en un ítem (usa `navigator.sendBeacon`).
   - `prefetch.js` — solo si Imagina Turbo no está gestionando Speculation Rules.
+  - `actions.js` — al tocar «Compartir» o «Volver arriba»; `cart.js` del mini-carrito — al tocar el carrito (v0.13).
+  - `desktop.js` — solo en pantallas anchas, con el CSS de la cascada dentro; pide `hbar.js` si está la barra horizontal con desplegables (v0.13).
 - **Opción "Cargar JS al interactuar"**: no se descarga `core.js` hasta el primer `pointerdown`/`keydown`/`scroll`. Como la apertura funciona con Popover API sin JS, el usuario no nota nada y el JS en la carga inicial es 0 KB.
 
 ## Almacenamiento
 
 - CPT: `imm_menu`, `imm_profile` (no públicos, `show_in_rest = false`; el admin usa endpoints propios).
-- Opciones: `imm_settings` (no autoload), `imm_db_version`, `imm_compile_state` (no autoload).
+- Opciones: `imm_settings`, `imm_icons`, `imm_styles`, `imm_compile_state` (no autoload) e `imm_db_version`.
 - Tabla (solo si se activa la analítica): `{$wpdb->prefix}imm_stats` (`day`, `profile_id`, `item_id`, `event`, `count`) con agregados diarios; retención 180 días. `{$wpdb->prefix}imm_terms` (`day`, `term`, `count`, `missing`): qué se busca y qué no aparece.
 - Archivos:
   - `wp-content/uploads/imagina-menu/` → `imm-{hash}.css`, imágenes optimizadas de categorías si se generan tamaños propios. Público.
