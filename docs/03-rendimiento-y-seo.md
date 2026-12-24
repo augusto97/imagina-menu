@@ -143,14 +143,22 @@ El plugin **detecta** estos plugins y, cuando es posible, añade las exclusiones
 ## Cómo se mide
 
 - **Bench PHP** (`tests/Performance`): 1 000 requests simulados de render con un perfil de 60 ítems → tiempo y memoria propios.
-- **Lighthouse** en GitHub Actions en cada push (v0.13, `tests/lighthouse/run.mjs`): `tests/ci/setup.sh` instala un WordPress con WooCommerce, los datos de `seed-demo.php` y casi todos los módulos encendidos, y se mide cada página (portada, categoría y producto) con el menú y sin él (`?sin_menu=1`, un mu-plugin que solo existe ahí). La red y el procesador se limitan de verdad (`--throttling-method=devtools`): con la red simulada, la misma página de un sitio local da 2,4 o 4,2 s según qué archivo termine antes. Cuenta la diferencia, no el número absoluto, que depende del tema y de la máquina: rendimiento (≤ 1 punto), CLS (≤ 0,002), bloqueo del hilo (≤ 50 ms), primer pintado (≤ 150 ms), LCP (≤ 200 ms), peso (≤ 60 KB), peticiones (≤ 6), y ningún fallo nuevo de accesibilidad, buenas prácticas o SEO.
+- **Lighthouse** en GitHub Actions en cada push (v0.13, `tests/lighthouse/run.mjs`): `tests/ci/setup.sh` instala un WordPress con WooCommerce, los datos de `seed-demo.php` y casi todos los módulos encendidos, y se mide cada página (portada, categoría y producto) con el menú y sin él (`?sin_menu=1`, un mu-plugin que solo existe ahí). Se mide con HTTP/2 (`tests/ci/h2.mjs` delante de PHP), como en un sitio real, y si algo se pasa del tope se repite hasta tres tandas y decide la mediana de todas. La red y el procesador se limitan de verdad (`--throttling-method=devtools`): con la red simulada, la misma página de un sitio local da 2,4 o 4,2 s según qué archivo termine antes. Cuenta la diferencia, no el número absoluto, que depende del tema y de la máquina: rendimiento (≤ 1 punto), CLS (≤ 0,002), bloqueo del hilo (≤ 50 ms), primer pintado (≤ 150 ms), LCP (≤ 200 ms), peso (≤ 60 KB), peticiones (≤ 6), y ningún fallo nuevo de accesibilidad, buenas prácticas o SEO.
   Falta el escenario con 300 categorías en modo híbrido.
 - **Playwright** con emulación de Moto G Power y iPhone 13, CPU 4×, red 4G lenta: abrir/cerrar, drill-down, barra inferior, CLS, INP, conteo de nodos, axe.
 - **Sitios reales**: 3 sitios de clientes (WooCommerce grande, corporativo con Elementor, blog) con RUM de Imagina Turbo antes/después.
 
 ### v0.13
 
-- Con casi todos los módulos encendidos, el menú añade entre 15 y 19 KB transferidos y entre 3 y 6 peticiones por página (HTML, CSS, `core.js` y los módulos de esa página), sin cambios medibles de pintado ni de CLS (medido en local con Lighthouse 12.8).
+- Con casi todos los módulos encendidos, el menú añade entre 15 y 22 KB transferidos y entre 3 y 6 peticiones por página. Medido en GitHub Actions (celular simulado, 4G lento, HTTP/2, mediana de 5):
+
+  | Página | Primer pintado | Pintado principal (LCP) | Bloqueo | CLS | Rendimiento |
+  |---|---|---|---|---|---|
+  | Portada | 1965 → 2041 ms | 2039 → 2117 ms | 0 → 0 ms | 0 → 0 | 98 → 97 |
+  | Categoría | 2125 → 2093 ms | 2799 → 2781 ms | 18 → 32 ms | 0 → 0 | 93 → 94 |
+  | Producto | 2298 → 2322 ms | 3684 → 3713 ms | 3 → 4 ms | 0 → 0 | 86 → 86 |
+
+  Una misma página varía sola más de 100 ms entre corridas: diferencias de ese tamaño no se pueden atribuir al menú. En una máquina más lenta (procesador frenado 4 veces sobre un contenedor lento) se midieron +42 ms de bloqueo y 2 puntos menos en el producto.
 - El CSS de la cascada pasó a `desktop.js` y el de los submenús deslizantes a `slide.css` (solo si se usan): así caben las piezas nuevas del panel sin subir el tope de 6 KB (peor caso: 5,85 KB).
 - Todo lo nuevo que lleva JS va bajo demanda: compartir y volver arriba (`actions.js`, 0,46 KB), mini-carrito (`cart.js`, 2,87 KB, al tocar el carrito) y desplegables de la barra horizontal (`hbar.js`). `core.js` queda en 3,94 de 4 KB: no le cabe nada más.
 

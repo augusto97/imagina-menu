@@ -58,6 +58,8 @@ Se montó una empresa de prueba sin WooCommerce (servicios con subservicios, pro
 - Un acceso de la barra inferior que abre una sección sin página propia no hacía nada si el JavaScript no había cargado.
 - Las flechas de la barra horizontal quedaban a distinta distancia según el ítem.
 - «Ficha de producto», «Listado de categorías» y «Página de categorías» salían en el administrador solo para decir «Necesita WooCommerce». Ahora van en un grupo «Tienda» que solo aparece con WooCommerce, y los textos cambian según el sitio.
+- En «Dos columnas» y «Pestañas», las palabras de 11 y 12 letras («Consultoría», «Capacitación», «Smartphones») se partían en un iPhone (también en tiendas).
+- El campo de fecha de las campañas se salía de su panel en el constructor.
 - Un enlace a una sección (`#contacto`) avisa que solo sirve en esa página y ofrece `/#contacto`.
 
 **Falta** (lo que hoy solo tienen las tiendas), por orden de utilidad:
