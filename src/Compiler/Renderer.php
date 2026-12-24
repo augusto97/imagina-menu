@@ -113,6 +113,9 @@ final class Renderer {
 
 	private int $gates = 0;
 
+	/** @var list<array<string, mixed>> Lo que ven todos en el menú: para los accesos de la barra que abren un submenú. */
+	private array $tree = array();
+
 	/** @var array<string, string> id => etiqueta (para la analítica). */
 	private array $labels = array();
 
@@ -214,6 +217,17 @@ final class Renderer {
 			'1 resultado'            => __( '1 resultado', 'imagina-menu' ),
 			/* translators: %s: número de productos del listado */
 			'%s resultados'          => __( '%s resultados', 'imagina-menu' ),
+			'Enlace copiado' => __( 'Enlace copiado', 'imagina-menu' ),
+			'Tu carrito' => __( 'Tu carrito', 'imagina-menu' ),
+			'Tu carrito está vacío' => __( 'Tu carrito está vacío', 'imagina-menu' ),
+			'Seguir comprando' => __( 'Seguir comprando', 'imagina-menu' ),
+			'Subtotal' => __( 'Subtotal', 'imagina-menu' ),
+			'Descuento' => __( 'Descuento', 'imagina-menu' ),
+			'Ver carrito' => __( 'Ver carrito', 'imagina-menu' ),
+			'Ir a pagar' => __( 'Ir a pagar', 'imagina-menu' ),
+			'Quitar' => __( 'Quitar', 'imagina-menu' ),
+			'Cargando…' => __( 'Cargando…', 'imagina-menu' ),
+			'No se pudo cambiar. Inténtalo de nuevo.' => __( 'No se pudo cambiar. Inténtalo de nuevo.', 'imagina-menu' ),
 		);
 	}
 
@@ -278,6 +292,8 @@ final class Renderer {
 			$parts['appbar'] = $this->app_bar();
 		}
 		if ( $this->profile['bottom_bar']['enabled'] && $this->profile['bottom_bar']['items'] ) {
+			$this->variant      = 'guest';
+			list( $this->tree ) = $this->audience( $items );
 			$parts['bbar'] = $this->bottom_bar();
 		}
 		$parts['block']    = (string) $this->profile['drawer']['block']['content']; // Con shortcodes: en cada visita.
@@ -1137,7 +1153,8 @@ final class Renderer {
 				$url = (string) ( $this->site['account_url'] ?? '' );
 				break;
 			case 'cart':
-				$url = (string) ( $this->site['cart_url'] ?? '' );
+				$url   = (string) ( $this->site['cart_url'] ?? '' );
+				$extra = $this->cart_attr();
 				break;
 			case 'wishlist':
 				$url = '' !== $url ? SourceResolver::absolute( $url ) : (string) ( $this->site['wishlist_url'] ?? '' );
@@ -1223,7 +1240,7 @@ final class Renderer {
 			case 'whatsapp':
 				return '' !== $wa ? $a( $wa, 'WhatsApp', $this->icons->use( 'si-whatsapp' ), ' target="_blank" rel="noopener"' ) : '';
 			case 'cart':
-				return $a( (string) $this->site['cart_url'], $this->s( 'Carrito' ), $this->icons->use( 'shopping-cart' ) . '<span class="imm-badge imm-bb-badge" data-imm-count="cart" hidden></span>' );
+				return $a( (string) $this->site['cart_url'], $this->s( 'Carrito' ), $this->icons->use( 'shopping-cart' ) . '<span class="imm-badge imm-bb-badge" data-imm-count="cart" hidden></span>', $this->cart_attr() );
 			case 'wishlist':
 				$url = (string) ( $this->site['wishlist_url'] ?? '' );
 				return '' !== $url ? $a( $url, $this->s( 'Favoritos' ), $this->icons->use( 'heart' ) . '<span class="imm-badge imm-bb-badge" data-imm-count="wishlist" hidden></span>' ) : '';
@@ -1252,7 +1269,7 @@ final class Renderer {
 		if ( $p['share'] ) {
 			$html .= $btn( 'button', ' type="button" data-imm-share hidden aria-label="' . esc_attr( $this->s( 'Compartir' ) ) . '"', $this->icons->inline( 'share-2' ) );
 		}
-		$html .= $btn( 'a', ' href="' . esc_url( (string) $this->site['cart_url'] ) . '"', self::sr( $this->s( 'Carrito' ) ) . $this->icons->inline( 'shopping-cart' ) . '<span class="imm-badge imm-bb-badge" data-imm-count="cart" hidden></span>' );
+		$html .= $btn( 'a', ' href="' . esc_url( (string) $this->site['cart_url'] ) . '"' . $this->cart_attr(), self::sr( $this->s( 'Carrito' ) ) . $this->icons->inline( 'shopping-cart' ) . '<span class="imm-badge imm-bb-badge" data-imm-count="cart" hidden></span>' );
 		if ( $this->profile['drawer']['enabled'] ) {
 			$html .= $btn( 'button', ' type="button" popovertarget="imm-drawer" aria-controls="imm-drawer" aria-expanded="false" aria-label="' . esc_attr( $this->s( 'Abrir menú' ) ) . '" data-imm-open', $this->icons->inline( $this->profile['trigger']['icon'] ) );
 		}
@@ -1361,8 +1378,13 @@ final class Renderer {
 				return '<button type="button"' . $attrs . ' popovertarget="imm-drawer" aria-controls="imm-drawer" aria-expanded="false" data-imm-open>' . $inner . '</button>';
 			case 'search':
 				return '<button type="button"' . $attrs . ' popovertarget="imm-search" data-imm-search>' . $inner . '</button>';
+			case 'submenu':
+				return $this->submenu_button( $item, $attrs, $inner );
+			case 'share':
+				// Sin JS (o sin el menú de compartir del celular) queda el enlace para enviarla por WhatsApp.
+				return '<a' . $attrs . ' href="' . esc_url( 'https://wa.me/?text=' . self::PAGE_URL_TOKEN ) . '" target="_blank" rel="noopener nofollow" data-imm-do="share" data-ok="' . esc_attr( $this->s( 'Enlace copiado' ) ) . '">' . $inner . '</a>';
 			case 'top':
-				return '<a' . $attrs . ' href="#" data-imm-top>' . $inner . '</a>';
+				return '<a' . $attrs . ' href="#" data-imm-do="top">' . $inner . '</a>';
 			case 'categories':
 				// La página de categorías (Página de categorías → Crear la página); sin ella, no se muestra.
 				$url = (string) ( $this->site['catalog_url'] ?? '' );
@@ -1371,7 +1393,8 @@ final class Renderer {
 				}
 				break;
 			case 'cart':
-				$url = (string) ( $this->site['cart_url'] ?? '' );
+				$url    = (string) ( $this->site['cart_url'] ?? '' );
+				$attrs .= '' !== $url ? $this->cart_attr() : '';
 				break;
 			case 'account':
 				$url = (string) ( $this->site['account_url'] ?? '' );
@@ -1395,6 +1418,80 @@ final class Renderer {
 			$url = $this->site['home_url'];
 		}
 		return '<a' . $attrs . ' href="' . esc_url( $url ) . '">' . $inner . '</a>';
+	}
+
+	/**
+	 * Acceso que abre el panel en una categoría. Sin JS (o si no tiene submenú) lleva a su página.
+	 *
+	 * @param array<string, mixed> $item
+	 */
+	private function submenu_button( array $item, string $attrs, string $inner ): string {
+		$path = '' !== $item['target'] ? $this->path_to( $this->tree, (string) $item['target'] ) : array();
+		$last = end( $path );
+		if ( ! $last ) {
+			return ''; // Ya no está en el menú (o solo lo ven algunos roles).
+		}
+		$url = (string) $last['url'];
+		if ( $last['children'] && $this->profile['drawer']['enabled'] ) {
+			// En dos columnas se abre la pestaña de su primer nivel; en catálogos grandes, del tercer nivel en adelante llega al abrir.
+			$panes  = in_array( $this->profile['drawer']['submenu_mode'], array( 'two_pane', 'tabs' ), true );
+			$open   = $path[ $panes ? 0 : min( 1, count( $path ) - 1 ) ];
+			$attrs .= ' data-imm-open="' . esc_attr( (string) $open['id'] ) . '" aria-haspopup="dialog"';
+			if ( '' === $url ) {
+				return '<button type="button"' . $attrs . '>' . $inner . '</button>';
+			}
+		}
+		return '' !== $url ? '<a' . $attrs . ' href="' . esc_url( $url ) . '">' . $inner . '</a>' : '';
+	}
+
+	/**
+	 * Ítems desde el primer nivel hasta el buscado (los encabezados no cuentan: no son un nivel).
+	 *
+	 * @param list<array<string, mixed>> $items
+	 * @param list<array<string, mixed>> $path
+	 * @return list<array<string, mixed>>
+	 */
+	private function path_to( array $items, string $id, array $path = array() ): array {
+		foreach ( $items as $item ) {
+			$here = 'heading' === $item['type'] ? $path : array_merge( $path, array( $item ) );
+			if ( $id === (string) $item['id'] && 'link' === $item['type'] ) {
+				return $here;
+			}
+			$found = $this->path_to( $item['children'], $id, $here );
+			if ( $found ) {
+				return $found;
+			}
+		}
+		return array();
+	}
+
+	/** El carrito de las barras se abre en una hoja (cart.js, con la Store API de WooCommerce). */
+	private function cart_attr(): string {
+		$api = (string) ( $this->site['cart_api'] ?? '' );
+		if ( ! $this->profile['cart']['mini'] || '' === $api ) {
+			return '';
+		}
+		$conf = array(
+			'u' => $api,
+			'c' => (string) ( $this->site['checkout_url'] ?? '' ),
+			'i' => empty( $this->site['cart_tax'] ) ? 0 : 1,
+			't' => array(
+				't' => $this->s( 'Tu carrito' ),
+				'x' => $this->s( 'Cerrar' ),
+				'e' => $this->s( 'Tu carrito está vacío' ),
+				'k' => $this->s( 'Seguir comprando' ),
+				's' => $this->s( 'Subtotal' ),
+				'd' => $this->s( 'Descuento' ),
+				'v' => $this->s( 'Ver carrito' ),
+				'p' => $this->s( 'Ir a pagar' ),
+				'q' => $this->s( 'Quitar' ),
+				'm' => $this->s( 'Menos' ),
+				'a' => $this->s( 'Más' ),
+				'l' => $this->s( 'Cargando…' ),
+				'f' => $this->s( 'No se pudo cambiar. Inténtalo de nuevo.' ),
+			),
+		);
+		return ' data-imm-do="cart" data-imm-cart="' . esc_attr( (string) wp_json_encode( $conf, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) ) . '"';
 	}
 
 	/** @param array<string, mixed> $item */

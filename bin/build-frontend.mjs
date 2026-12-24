@@ -39,7 +39,7 @@ const inlineCss = {
 	},
 };
 
-const entries = [ 'core', 'track', 'prefetch', 'desktop', 'preview', 'gestures', 'recent', 'live', 'hours', 'product', 'options', 'listing', 'announce' ];
+const entries = [ 'core', 'track', 'prefetch', 'desktop', 'preview', 'gestures', 'recent', 'live', 'hours', 'product', 'options', 'listing', 'announce', 'actions', 'cart' ];
 await build( {
 	entryPoints: entries.map( ( name ) => `frontend/src/${ name }.ts` ),
 	outdir: 'assets/dist',

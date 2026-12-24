@@ -21,6 +21,10 @@ final class Hydration {
 
 	public static function boot(): void {
 		add_action( 'woocommerce_set_cart_cookies', array( self::class, 'cart_cookie' ) );
+		// Con la Store API (mini-carrito, carrito de bloques) cambiar o quitar un producto no pasa por la acción anterior.
+		foreach ( array( 'woocommerce_after_cart_item_quantity_update', 'woocommerce_cart_item_removed', 'woocommerce_cart_item_restored' ) as $hook ) {
+			add_action( $hook, array( self::class, 'cart_changed' ), 99, 0 );
+		}
 		add_action( 'wp_login', array( self::class, 'login' ), 10, 2 );
 		add_action( 'wp_logout', array( self::class, 'logout' ) );
 	}
@@ -28,6 +32,10 @@ final class Hydration {
 	private static function enabled( string $key ): bool {
 		$config = Frontend::config();
 		return (bool) ( $config['settings'][ $key ] ?? false );
+	}
+
+	public static function cart_changed(): void {
+		self::cart_cookie();
 	}
 
 	/** Último valor enviado en este request (WooCommerce dispara la acción más de una vez). */

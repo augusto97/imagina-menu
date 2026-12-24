@@ -116,7 +116,7 @@ export interface Menu {
 	items: MenuItem[];
 }
 
-export type BottomAction = 'link' | 'drawer' | 'search' | 'cart' | 'account' | 'wishlist' | 'whatsapp' | 'phone' | 'top' | 'categories';
+export type BottomAction = 'link' | 'drawer' | 'search' | 'cart' | 'account' | 'wishlist' | 'whatsapp' | 'phone' | 'top' | 'categories' | 'submenu' | 'share';
 
 export interface CatalogPage {
 	id: number;
@@ -154,6 +154,8 @@ export interface BottomItem {
 	label: string;
 	icon: string;
 	url: string;
+	/** Con «submenu»: id del ítem del menú que se abre. */
+	target: string;
 	badge: 'none' | 'cart' | 'wishlist' | 'custom';
 	badge_text: string;
 	prominent: boolean;
@@ -276,6 +278,8 @@ export interface Profile {
 		badge_bg: string;
 		badge_fg: string;
 	};
+	/** El carrito de las barras se abre en una hoja, sin salir de la página. */
+	cart: { mini: boolean };
 	search: {
 		placeholder: string;
 		post_type: 'auto' | 'any' | 'product' | 'post';
@@ -543,6 +547,7 @@ export interface SearchResult {
 }
 
 export interface SourcePreviewItem {
+	id: string;
 	label: string;
 	url: string;
 	image: string;

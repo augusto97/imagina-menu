@@ -86,7 +86,7 @@ final class Normalizer {
 		'item.object.kind'        => array( '', 'post', 'term' ),
 		'item.source.kind'        => array( 'wp_menu', 'woo_categories', 'taxonomy', 'posts' ),
 		'item.source.orderby'     => array( 'menu_order', 'name', 'count', 'date' ),
-		'bottom_item.action'      => array( 'link', 'drawer', 'search', 'cart', 'account', 'wishlist', 'whatsapp', 'phone', 'top', 'categories' ),
+		'bottom_item.action'      => array( 'link', 'drawer', 'search', 'cart', 'account', 'wishlist', 'whatsapp', 'phone', 'top', 'categories', 'submenu', 'share' ),
 		'bottom_item.badge'       => array( 'none', 'cart', 'wishlist', 'custom' ),
 	);
 
@@ -367,6 +367,7 @@ final class Normalizer {
 			$item['id']         = self::id( (string) $item['id'] );
 			$item['label']      = self::text( $item['label'], 24 );
 			$item['icon']       = self::icon_name( (string) $item['icon'] ) ?: 'circle';
+			$item['target']     = 'submenu' === $item['action'] && '' !== (string) $item['target'] ? self::id( (string) $item['target'] ) : '';
 			$item['badge_text'] = self::text( $item['badge_text'], 6 );
 			$item['url']        = 'phone' === $item['action'] || 'whatsapp' === $item['action']
 				? preg_replace( '/[^0-9+]/', '', (string) $item['url'] ) ?? ''

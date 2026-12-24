@@ -810,6 +810,7 @@ final class Routes {
 		$slim  = static function ( array $list ) use ( &$slim ): array {
 			return array_map(
 				static fn( $i ) => array(
+					'id'       => (string) $i['id'],
 					'label'    => $i['label'],
 					'url'      => $i['url'],
 					'image'    => $i['image']['url'],

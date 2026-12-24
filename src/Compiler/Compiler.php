@@ -755,6 +755,10 @@ final class Compiler {
 			'orders_url'       => $woo && '' !== $orders ? (string) wc_get_endpoint_url( 'orders', '', $orders ) : '',
 			'multicurrency'    => '' !== \ImaginaMenu\Integrations\Currency::provider(),
 			'cart_url'         => $woo ? $page( 'woocommerce_cart_page_id' ) : '',
+			// Mini-carrito: la Store API viene con WooCommerce; los textos de precio siguen su ajuste de impuestos.
+			'cart_api'         => $woo && $profile['cart']['mini'] ? rest_url( 'wc/store/v1/cart' ) : '',
+			'checkout_url'     => $woo ? $page( 'woocommerce_checkout_page_id' ) : '',
+			'cart_tax'         => $woo && 'incl' === get_option( 'woocommerce_tax_display_cart' ),
 			'wishlist_url'     => \ImaginaMenu\Integrations\Wishlist::url(),
 			'catalog_url'      => $woo ? self::catalog_url( $lang ) : '',
 			'search_post_type' => $post_type,

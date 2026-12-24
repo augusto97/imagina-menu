@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { ColorField } from '@/components/ColorField';
 import { IconPicker } from '@/components/IconPicker';
 import { IconView } from '@/components/IconView';
+import { MenuItemSelect } from '@/components/MenuItemSelect';
 import { Gallery, MockPage, PageHeader, Row, Section, Segmented, StartWith, ToggleRow } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/feedback';
@@ -23,12 +24,14 @@ import { Suggestions } from './Drawer';
 const ACTIONS: { value: BottomAction; label: string; hint: string; icon: string }[] = [
 	{ value: 'link', label: __( 'Enlace' ), hint: __( 'Va a una página.' ), icon: 'house' },
 	{ value: 'drawer', label: __( 'Abrir el panel' ), hint: __( 'Abre el menú lateral (ideal para «Categorías»).' ), icon: 'layout-grid' },
+	{ value: 'submenu', label: __( 'Abrir una categoría' ), hint: __( 'Abre el panel directamente en una categoría o submenú («Ofertas», «Mujer»).' ), icon: 'layout-list' },
 	{ value: 'search', label: __( 'Buscar' ), hint: __( 'Abre el buscador a pantalla completa.' ), icon: 'search' },
 	{ value: 'cart', label: __( 'Carrito' ), hint: __( 'Página del carrito con contador.' ), icon: 'shopping-cart' },
 	{ value: 'account', label: __( 'Cuenta' ), hint: __( 'Mi cuenta o inicio de sesión.' ), icon: 'user' },
 	{ value: 'wishlist', label: __( 'Favoritos' ), hint: __( 'Lista de favoritos de YITH o TI Wishlist, con contador.' ), icon: 'heart' },
 	{ value: 'whatsapp', label: 'WhatsApp', hint: __( 'Abre un chat con tu número.' ), icon: 'si-whatsapp' },
 	{ value: 'phone', label: __( 'Llamar' ), hint: __( 'Marca un teléfono.' ), icon: 'phone' },
+	{ value: 'share', label: __( 'Compartir' ), hint: __( 'Abre el menú de compartir del celular con la página actual. Si el navegador no lo tiene, copia el enlace.' ), icon: 'share-2' },
 	{ value: 'top', label: __( 'Volver arriba' ), hint: __( 'Sube al inicio de la página.' ), icon: 'arrow-up' },
 	{ value: 'categories', label: __( 'Página de categorías' ), hint: __( 'Lleva a la página con todas las categorías (se crea en «Página de categorías»). Sin esa página, el botón no se muestra.' ), icon: 'layout-grid' },
 ];
@@ -150,6 +153,22 @@ export function BottomBarScreen() {
 									) ) }
 								</Select>
 							</Row>
+							{ current.action === 'submenu' && (
+								<Row label={ __( 'Categoría' ) } hint={ __( 'Sale del menú de este perfil. Sin JavaScript lleva a su página.' ) }>
+									<div>
+										<MenuItemSelect
+											menuId={ profile.drawer.menu_id }
+											value={ current.target }
+											label={ __( 'Categoría' ) }
+											onChange={ ( v, before ) =>
+												// El nombre de la categoría como etiqueta, si no tenía una propia.
+												setItems( items.map( ( i, j ) => ( j === currentIndex ? { ...i, target: v?.id ?? '', label: v && ( ! i.label || i.label === __( 'Nuevo' ) || i.label === before?.label.slice( 0, 24 ) ) ? v.label.slice( 0, 24 ) : i.label } : i ) ) )
+											}
+										/>
+									</div>
+								</Row>
+							) }
+							{ current.action === 'cart' && <MiniCartRow profile={ profile } /> }
 							<Row label={ __( 'Etiqueta' ) }>
 								<Input value={ current.label } maxLength={ 24 } onChange={ ( e ) => setItems( items.map( ( i, j ) => ( j === currentIndex ? { ...i, label: e.target.value } : i ) ) ) } className="imm:w-52" />
 							</Row>
@@ -344,13 +363,25 @@ const TEMPLATES: { id: string; name: string; hint: string; d: BarDesign }[] = [
 	{ id: 'glass', name: __( 'Vidrio' ), hint: __( 'Translúcida con desenfoque.' ), d: { shape: 'rounded', style: 'labels', indicator: 'pill', blur: true, center: false } },
 ];
 
+/** Mini-carrito: la misma opción en la barra inferior y en la superior (es del perfil). */
+export function MiniCartRow( { profile }: { profile: Profile } ) {
+	return (
+		<ToggleRow
+			label={ __( 'Ver el carrito sin salir de la página' ) }
+			hint={ __( 'Se abre en una hoja desde abajo: cambiar cantidades, quitar productos e ir a pagar. Apagado, lleva a la página del carrito. Vale para el carrito de todas las barras.' ) }
+			checked={ profile.cart.mini }
+			onChange={ ( v ) => setProfile( [ 'cart', 'mini' ], v ) }
+		/>
+	);
+}
+
 /** Índice del acceso que va destacado en la plantilla «Botón central»: el del medio. */
 const middle = ( n: number ) => Math.floor( n / 2 );
 
 /** Accesos que se ven en la página (sin plugin de favoritos, sin WooCommerce, sin panel o sin número, no salen). */
 function visibleItems( profile: Profile, env: Env | null ): BottomItem[] {
 	return profile.bottom_bar.items.filter(
-		( i ) => ! ( i.action === 'wishlist' && ! env?.wishlist && ! i.url.trim() ) && ! ( i.action === 'cart' && ! env?.woo ) && ! ( i.action === 'drawer' && ! profile.drawer.enabled ) &&
+		( i ) => ! ( i.action === 'wishlist' && ! env?.wishlist && ! i.url.trim() ) && ! ( i.action === 'cart' && ! env?.woo ) && ! ( i.action === 'drawer' && ! profile.drawer.enabled ) && ! ( i.action === 'submenu' && ! i.target ) &&
 			! ( i.action === 'whatsapp' && ! i.url.trim() && ! profile.drawer.whatsapp.number ) &&
 			! ( i.action === 'phone' && ! i.url.trim() )
 	);

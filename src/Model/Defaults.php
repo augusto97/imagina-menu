@@ -151,6 +151,10 @@ final class Defaults {
 				'badge_bg'       => '#e11d48',
 				'badge_fg'       => '#ffffff',
 			),
+			// Tocar el carrito en cualquier barra lo muestra en una hoja, sin salir de la página.
+			'cart'                => array(
+				'mini' => false,
+			),
 			'search'              => array(
 				'placeholder' => 'Buscar…',
 				'post_type'   => 'auto', // auto | any | product | post
@@ -412,10 +416,11 @@ final class Defaults {
 	public static function bottom_item(): array {
 		return array(
 			'id'         => '',
-			'action'     => 'link', // link | drawer | search | cart | account | whatsapp | phone | top | categories
+			'action'     => 'link', // link | drawer | submenu | search | cart | account | wishlist | whatsapp | phone | share | top | categories
 			'label'      => '',
 			'icon'       => 'house',
 			'url'        => '',
+			'target'     => '', // con «submenu»: id del ítem del menú que se abre
 			'badge'      => 'none', // none | cart | custom
 			'badge_text' => '',
 			'prominent'  => false,

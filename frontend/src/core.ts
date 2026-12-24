@@ -157,7 +157,7 @@ function track( e: 'open' | 'click' | 'search' | 'bbar' | 'term', id = '', label
 
 /** Módulos bajo demanda, junto a core.js y con su misma versión (?ver=). */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const lazy = ( name: 'track' | 'prefetch' | 'desktop' | 'gestures' | 'recent' | 'live' | 'hours' | 'product' | 'listing' | 'announce' ): Promise<any> => {
+const lazy = ( name: 'track' | 'prefetch' | 'desktop' | 'gestures' | 'recent' | 'live' | 'hours' | 'product' | 'listing' | 'announce' | 'actions' ): Promise<any> => {
 	const url = new URL( name + '.js', import.meta.url );
 	url.search = new URL( import.meta.url ).search;
 	return import( /* @vite-ignore */ url.href );
@@ -600,9 +600,11 @@ doc.addEventListener( 'click', ( e ) => {
 		else open( custom );
 		return;
 	}
-	if ( t.closest( '[data-imm-top]' ) ) {
+	// Volver arriba, compartir y mini-carrito: módulo bajo demanda; si falla, el enlace de siempre.
+	const act = t.closest<HTMLAnchorElement>( 'a[data-imm-do]' );
+	if ( act ) {
 		e.preventDefault();
-		scrollTo( { top: 0, behavior: matchMedia( '(prefers-reduced-motion: reduce)' ).matches ? 'auto' : 'smooth' } );
+		lazy( 'actions' ).then( ( m ) => m.run( act ) ).catch( () => ( location.href = act.href ) );
 	}
 } );
 
@@ -666,7 +668,7 @@ function boot(): void {
 		initKeyboardWatch,
 		// Ficha de producto (barra de compra o cabecera sobre las fotos), listado y franja de anuncio.
 		() => {
-			for ( const [ sel, name ] of [ [ 'product],[data-imm-ph', 'product' ], [ 'listing', 'listing' ], [ 'ann', 'announce' ] ] as const )
+			for ( const [ sel, name ] of [ [ 'product],[data-imm-ph', 'product' ], [ 'listing', 'listing' ], [ 'ann', 'announce' ], [ 'do=share', 'actions' ] ] as const )
 				if ( qs( `[data-imm-${ sel }]` ) ) lazy( name ).then( ( m ) => m.start() ).catch( () => {} );
 		},
 	] ) {

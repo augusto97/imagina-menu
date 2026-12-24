@@ -32,6 +32,8 @@ const budget = [
 	[ [ 'assets/dist/product.css', 'assets/dist/product-head.css' ], 1536, 'CSS de la ficha de producto (solo en fichas)' ],
 	[ 'assets/dist/listing.js', 3072, 'Módulo del listado de categoría (bajo demanda, solo en listados)' ],
 	[ 'assets/dist/options.js', 3072, 'Módulo de la hoja de talla y color, con su CSS (bajo demanda, al tocar la barra de compra)' ],
+	[ 'assets/dist/actions.js', 3072, 'Módulo de volver arriba y compartir (bajo demanda, al tocarlos)' ],
+	[ 'assets/dist/cart.js', 3072, 'Módulo del mini-carrito, con su CSS (bajo demanda, al tocar el carrito)' ],
 	[ 'assets/dist/announce.js', 3072, 'Módulo de la franja de anuncio (bajo demanda, solo con la franja)' ],
 	[ [ 'assets/dist/listing.css', 'assets/dist/listing/tiles.css', 'assets/dist/listing/columns.css', 'assets/dist/listing/bar-floating.css' ], 1536, 'CSS del listado de categoría (peor caso de sus plantillas; solo en listados)' ],
 	[ [ 'assets/dist/catalog.css', 'assets/dist/catalog/rail.css' ], 1536, 'CSS de la página de categorías (peor caso de sus diseños; solo en esa página)' ],

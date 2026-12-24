@@ -67,6 +67,12 @@ final class Translator {
 			$p['app_bar']['actions'][ $i ]['label'] = $this->t( $b . 'ab_' . $action['id'], (string) $action['label'] );
 		}
 		foreach ( $p['bottom_bar']['items'] as $i => $item ) {
+			if ( preg_match( '/^t_(\d+)$/', (string) $item['target'], $m ) ) {
+				// Categoría de una fuente dinámica: su traducción es otro término.
+				$term = get_term( (int) $m[1] );
+				$id   = $term instanceof \WP_Term ? Languages::object_id( $term->term_id, 'term', $term->taxonomy, $this->lang ) : 0;
+				$p['bottom_bar']['items'][ $i ]['target'] = $id > 0 ? 't_' . $id : $item['target'];
+			}
 			$p['bottom_bar']['items'][ $i ]['label'] = Languages::local_label_of_url( $this->t( $b . 'bar_' . $item['id'], (string) $item['label'] ), (string) $item['url'], $this->lang );
 		}
 		$p['search']['placeholder'] = $this->t( $b . 'search', (string) $p['search']['placeholder'] );

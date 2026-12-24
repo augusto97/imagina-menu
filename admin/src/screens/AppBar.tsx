@@ -17,6 +17,7 @@ import { toast } from '@/lib/toast';
 import type { AppBarAction, AppBarActionType, AppBarField, AppBarLayout, AppBarShape, Env, Profile } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { ObjectSearch } from './builder/ObjectSearch';
+import { MiniCartRow } from './BottomBar';
 import { ContrastRow } from './Design';
 import { Suggestions } from './Drawer';
 
@@ -343,6 +344,7 @@ function Actions( { profile, env }: { profile: Profile; env: Env | null } ) {
 					<Notice level="warning">{ __( 'Un botón con texto y dos iconos se ven apretados en celulares pequeños: usa un texto corto o quita un icono.' ) }</Notice>
 				) }
 			</div>
+			{ env?.woo && list.some( ( x ) => x.action === 'cart' ) && <MiniCartRow profile={ profile } /> }
 		</Section>
 	);
 }
