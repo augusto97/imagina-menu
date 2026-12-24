@@ -19,6 +19,7 @@ use ImaginaMenu\Repository\IconRepository;
 use ImaginaMenu\Repository\MenuRepository;
 use ImaginaMenu\Repository\ProfileRepository;
 use ImaginaMenu\Repository\SettingsRepository;
+use ImaginaMenu\Repository\StyleRepository;
 use ImaginaMenu\Sources\SourceResolver;
 use WP_Error;
 use WP_REST_Request;
@@ -99,6 +100,8 @@ final class Routes {
 		self::route( '/import', 'POST', 'import', $auth );
 		self::route( '/icons', 'POST', 'add_icon', $auth );
 		self::route( '/icons/(?P<slug>[a-f0-9]{10})', 'DELETE', 'delete_icon', $auth );
+		self::route( '/styles', 'POST', 'save_style', $auth );
+		self::route( '/styles/(?P<id>[a-f0-9]{10})', 'DELETE', 'delete_style', $auth );
 	}
 
 	/**
@@ -240,6 +243,7 @@ final class Routes {
 			'core_speculation' => function_exists( 'wp_get_speculation_rules_configuration' ),
 			'rule_labels'      => self::rule_labels(),
 			'own_icons'        => self::own_icons(),
+			'own_styles'       => self::own_styles(),
 			// CSS propio y selectores que ocultan o capturan partes del tema: como «CSS adicional».
 			'can_edit_css'     => current_user_can( 'edit_css' ),
 		);
@@ -660,6 +664,36 @@ final class Routes {
 	public static function delete_icon( WP_REST_Request $request ): WP_REST_Response {
 		IconRepository::delete( (string) $request['slug'] );
 		return new WP_REST_Response( array( 'icons' => self::own_icons() ) );
+	}
+
+	// ── Estilos propios ─────────────────────────────────────────────────────────────────────────
+
+	/** @return array<string, array<string, mixed>>|\stdClass */
+	private static function own_styles(): array|\stdClass {
+		$styles = StyleRepository::all();
+		return $styles ? $styles : new \stdClass();
+	}
+
+	public static function save_style( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$data  = $request->get_json_params();
+		$text  = static fn( string $key ): string => is_string( $data[ $key ] ?? null ) ? $data[ $key ] : '';
+		$saved = StyleRepository::save( $text( 'name' ), is_array( $data['profile'] ?? null ) ? $data['profile'] : array(), $text( 'id' ) );
+		if ( null === $saved ) {
+			/* translators: %d: cantidad máxima de estilos */
+			return new WP_Error( 'imm_style_not_saved', sprintf( __( 'Ponle un nombre al estilo. Se pueden guardar hasta %d.', 'imagina-menu' ), StyleRepository::MAX ), array( 'status' => 400 ) );
+		}
+		return new WP_REST_Response(
+			array(
+				'id'     => $saved,
+				'styles' => self::own_styles(),
+			),
+			201
+		);
+	}
+
+	public static function delete_style( WP_REST_Request $request ): WP_REST_Response {
+		StyleRepository::delete( (string) $request['id'] );
+		return new WP_REST_Response( array( 'styles' => self::own_styles() ) );
 	}
 
 	// ── Publicar, descartar, vista previa ───────────────────────────────────────────────────────

@@ -297,7 +297,7 @@ final class Compiler {
 		$langs        = Languages::compiled();
 		$default_lang = Languages::default();
 		$cfg          = self::client_config( $profile, $settings, $draft );
-		foreach ( $profile['drawer']['banners'] as $banner ) {
+		foreach ( array_merge( $profile['drawer']['banners'], $profile['catalog']['enabled'] ? $profile['catalog']['banners'] : array() ) as $banner ) {
 			array_push( $this->bounds, ...\ImaginaMenu\Core\Schedule::bounds( $banner ) );
 		}
 		$ann = array();
@@ -402,7 +402,7 @@ final class Compiler {
 			// Lo que el listado decide en cada visita (los textos ya están en parts['listing']).
 			'listing'      => '' !== $css['listing'] ? array_intersect_key( $profile['listing'], array_flip( array( 'shop', 'placement', 'subcats', 'style', 'siblings', 'hide_empty', 'count', 'sort', 'filter', 'results', 'quick', 'chips', 'columns' ) ) ) : null,
 			'catalog_css'  => $css['catalog'],
-			'catalog'      => $profile['catalog']['enabled'] ? $profile['catalog'] : null,
+			'catalog'      => $profile['catalog']['enabled'] ? array_diff_key( $profile['catalog'], array( 'banners' => 1 ) ) : null, // Los banners ya van en su HTML.
 			'css_url'      => $css_url,
 			'css_inline'   => null === $css_url ? $css['full'] : '',
 			'css_size'     => strlen( $css['full'] ),
@@ -680,6 +680,24 @@ final class Compiler {
 		return $count;
 	}
 
+	/**
+	 * Ancho y alto de las fotos de unos banners, por id: con ellos la página reserva su lugar (sin saltos).
+	 *
+	 * @param list<array<string, mixed>> $banners
+	 * @return array<int, array{int, int}>
+	 */
+	private static function image_sizes( array $banners ): array {
+		$out = array();
+		foreach ( $banners as $b ) {
+			$id   = (int) $b['image']['id'];
+			$meta = $id > 0 ? wp_get_attachment_metadata( $id ) : false;
+			if ( is_array( $meta ) && ! empty( $meta['width'] ) && ! empty( $meta['height'] ) ) {
+				$out[ $id ] = array( (int) $meta['width'], (int) $meta['height'] );
+			}
+		}
+		return $out;
+	}
+
 	/** La página de categorías (traducida si hay plugin de idiomas), o vacío. */
 	private static function catalog_url( string $lang ): string {
 		$id = \ImaginaMenu\Integrations\CatalogPage::id();
@@ -761,6 +779,7 @@ final class Compiler {
 			'cart_tax'         => $woo && 'incl' === get_option( 'woocommerce_tax_display_cart' ),
 			'wishlist_url'     => \ImaginaMenu\Integrations\Wishlist::url(),
 			'catalog_url'      => $woo ? self::catalog_url( $lang ) : '',
+			'image_sizes'      => $profile['catalog']['enabled'] ? self::image_sizes( $profile['catalog']['banners'] ) : array(),
 			'search_post_type' => $post_type,
 			'search_cats'      => $woo && $profile['search']['cats'] ? self::search_cats( $lang ) : array(),
 		) + LiveSearch::site( $post_type, $lang );

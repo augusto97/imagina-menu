@@ -365,6 +365,10 @@ export interface Profile {
 		images: boolean;
 		hide_empty: boolean;
 		view_all: boolean;
+		/** Campo que abre el buscador, encima de las categorías. */
+		search: boolean;
+		/** term 0: arriba de todas; si no, dentro de esa categoría. */
+		banners: ( { image: { id: number; url: string }; url: string; alt: string; term: number } & Window )[];
 	};
 	app_bar: {
 		enabled: boolean;
@@ -430,6 +434,13 @@ export interface Preset {
 	thumb?: string;
 }
 
+/** Diseño guardado: lo mismo que cambia un estilo prediseñado, sin el CSS propio. */
+export interface OwnStyle {
+	name: string;
+	design: Omit<Profile[ 'design' ], 'custom_css'>;
+	structure: Preset[ 'structure' ];
+}
+
 export interface CompileState {
 	ok?: boolean;
 	time?: number;
@@ -473,6 +484,8 @@ export interface Env {
 	core_speculation?: boolean;
 	/** Iconos propios subidos como SVG, por su código. */
 	own_icons?: Record<string, OwnIcon>;
+	/** Diseños guardados con nombre, por su id. */
+	own_styles?: Record<string, OwnStyle>;
 	rule_labels?: Record<string, string>;
 	can_edit_css?: boolean;
 }

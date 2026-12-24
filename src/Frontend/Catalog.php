@@ -23,6 +23,9 @@ final class Catalog {
 
 	private static int $images = 0;
 
+	/** @var array<int, string> Banner de cada categoría (compilado). */
+	private static array $banners = array();
+
 	/**
 	 * @param array<string, mixed> $profile Perfil compilado (con parts['catalog'], catalog y catalog_css).
 	 * @param array<string, mixed> $map     Mapa de categorías compilado.
@@ -41,7 +44,13 @@ final class Catalog {
 		$kids  = (array) $map['kids'];
 		$all   = self::inner( $html, Renderer::C_ALL_ON, Renderer::C_ALL_OFF );
 		$chev  = self::inner( $html, Renderer::C_CHEV_ON, Renderer::C_CHEV_OFF );
-		$html  = (string) preg_replace( '#<!--imm:(va|chev)-->.*?<!--/imm:\1-->#s', '', $html );
+		self::$banners = array();
+		if ( preg_match_all( '#<!--imm:cb:(\d+)-->(.*?)<!--/imm:cb-->#s', $html, $found, PREG_SET_ORDER ) ) {
+			foreach ( $found as $m ) {
+				self::$banners[ (int) $m[1] ] = ( self::$banners[ (int) $m[1] ] ?? '' ) . $m[2];
+			}
+		}
+		$html  = (string) preg_replace( '#<!--imm:(va|chev|cb)(?::\d+)?-->.*?<!--/imm:\1-->#s', '', $html );
 		$roots = array_values( array_filter( $roots, static fn( $id ) => self::visible( (int) $id, $cats, $c ) ) );
 		if ( ! $roots ) {
 			return '';
@@ -73,11 +82,11 @@ final class Catalog {
 			}
 			if ( 'rail' === $layout ) {
 				// Una fila por categoría y la última flexible: el panel crece sin estirar la columna.
-				$html = str_replace( 'data-imm-catalog', 'data-imm-catalog style="grid-template-rows:repeat(' . count( $roots ) . ',auto) 1fr"', $html );
+				$html = str_replace( 'class="imm-cat ', 'style="grid-template-rows:repeat(' . count( $roots ) . ',auto) 1fr" class="imm-cat ', $html );
 			}
 		}
 		// El CSS va dentro del bloque (primer hijo): viaja con él en la vista previa en vivo.
-		return str_replace( Renderer::C_BODY, '<style id="imm-catalog-css">' . $profile['catalog_css'] . '</style>' . $body, $html );
+		return str_replace( array( '<div data-imm-catalog>', Renderer::C_BODY ), array( '<div data-imm-catalog><style id="imm-catalog-css">' . $profile['catalog_css'] . '</style>', $body ), $html );
 	}
 
 	/**
@@ -89,7 +98,7 @@ final class Catalog {
 	 * @param array<string, mixed>             $c
 	 */
 	private static function pane( int $id, array $cats, array $kids, array $c, string $all, string $chev, bool $hidden = false ): string {
-		$html     = ! empty( $c['view_all'] ) ? '<a class="imm-cat-all" href="' . $cats[ $id ]['u'] . '">' . $all . ' ' . $cats[ $id ]['n'] . $chev . '</a>' : '';
+		$html     = ( self::$banners[ $id ] ?? '' ) . ( ! empty( $c['view_all'] ) ? '<a class="imm-cat-all" href="' . $cats[ $id ]['u'] . '">' . $all . ' ' . $cats[ $id ]['n'] . $chev . '</a>' : '' );
 		$children = array_values( array_filter( (array) ( $kids[ $id ] ?? array() ), static fn( $k ) => self::visible( (int) $k, $cats, $c ) ) );
 		if ( ! $children ) {
 			// Sin subcategorías: la categoría misma, con su foto (el panel no queda vacío).

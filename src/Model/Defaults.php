@@ -287,6 +287,8 @@ final class Defaults {
 				'images'     => true,
 				'hide_empty' => true,
 				'view_all'   => true, // «Ver todo» arriba de cada categoría
+				'search'     => false, // campo que abre el buscador, encima de las categorías
+				'banners'    => array(), // [{image, url, alt, from, to, term}]: term 0 = arriba de todas
 			),
 			// Escritorio: el mismo panel con un botón tipo «☰ Todo» (Amazon) o con submenús en columnas
 			// a la derecha (Falabella, Mercado Libre). Se decide con CSS a partir del breakpoint.

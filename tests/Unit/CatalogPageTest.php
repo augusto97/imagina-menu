@@ -79,7 +79,7 @@ final class CatalogPageTest extends TestCase {
 		$this->assertSame( 'rail', self::profile( array( 'layout' => 'masonry' ) )['catalog']['layout'] );
 		$this->assertSame( '', self::parts( Normalizer::profile( array() ) )['catalog'], 'Apagada: nada' );
 		$this->assertSame( '', self::parts( self::profile(), array( 'cart_url' => '' ) )['catalog'], 'Sin WooCommerce: nada' );
-		$this->assertStringStartsWith( '<div class="imm-cat imm-cat--list" data-imm-catalog', self::parts( self::profile( array( 'layout' => 'list' ) ) )['catalog'] );
+		$this->assertStringStartsWith( '<div data-imm-catalog><div class="imm-cat imm-cat--list"', self::parts( self::profile( array( 'layout' => 'list' ) ) )['catalog'] );
 
 		$settings = Normalizer::settings( array() );
 		$this->assertSame( '', CssBuilder::build( Normalizer::profile( array() ), $settings )['catalog'] );

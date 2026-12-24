@@ -149,7 +149,7 @@ final class Portable {
 		$profiles = array();
 		foreach ( is_array( $data['profiles'] ?? null ) ? $data['profiles'] : array() as $profile ) {
 			if ( is_array( $profile ) ) {
-				$profiles[] = self::walk_rules( Normalizer::profile( $profile ), $map );
+				$profiles[] = self::walk_places( self::walk_rules( Normalizer::profile( $profile ), $map ), $map );
 			}
 		}
 		$data['menus']    = $menus;
@@ -225,6 +225,35 @@ final class Portable {
 	}
 
 	/**
+	 * Categorías que nombra un perfil: los banners de la página de categorías y los accesos de la barra
+	 * inferior que abren una (su id es «t_» y el número del término; «p_», el de una página).
+	 *
+	 * @param array<string, mixed>                       $profile
+	 * @param callable(string, string, int, string): int $map
+	 * @return array<string, mixed>
+	 */
+	private static function walk_places( array $profile, callable $map ): array {
+		foreach ( $profile['catalog']['banners'] as $i => $banner ) {
+			if ( $banner['term'] > 0 ) {
+				$id = $map( 'term', 'product_cat', (int) $banner['term'], '' !== $banner['alt'] ? (string) $banner['alt'] : __( 'Banner de una categoría', 'imagina-menu' ) );
+				if ( 0 === $id ) {
+					unset( $profile['catalog']['banners'][ $i ] ); // Arriba de todas no es lo que se pidió.
+					continue;
+				}
+				$profile['catalog']['banners'][ $i ]['term'] = $id;
+			}
+		}
+		$profile['catalog']['banners'] = array_values( $profile['catalog']['banners'] );
+		foreach ( $profile['bottom_bar']['items'] as $i => $item ) {
+			if ( preg_match( '/^([tp])_(\d+)$/', (string) $item['target'], $m ) ) {
+				$id = $map( 't' === $m[1] ? 'term' : 'post', '', (int) $m[2], (string) $item['label'] );
+				$profile['bottom_bar']['items'][ $i ]['target'] = $id > 0 ? $m[1] . '_' . $id : '';
+			}
+		}
+		return $profile;
+	}
+
+	/**
 	 * @param array<mixed>                               $ids
 	 * @param callable(string, string, int, string): int $map
 	 * @return list<int>
@@ -243,7 +272,7 @@ final class Portable {
 	private function rebase( array $value, string $from ): array {
 		foreach ( $value as $key => $v ) {
 			if ( is_array( $v ) ) {
-				if ( in_array( $key, array( 'image', 'logo_image' ), true ) && isset( $v['url'] ) ) {
+				if ( in_array( $key, array( 'image', 'logo_image', 'header_image' ), true ) && isset( $v['url'] ) ) {
 					$v['id']       = 0;
 					$this->images += '' !== $v['url'] && str_starts_with( self::bare( (string) $v['url'] ), self::bare( $from ) . '/' ) ? 1 : 0;
 					$value[ $key ] = $v;

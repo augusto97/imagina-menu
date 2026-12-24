@@ -8,6 +8,7 @@ import { useStore } from '@/lib/store';
 import { designDiff, presetStyle, withPresetDesign } from '@/lib/style';
 import type { DesignStyle, Preset, Profile, Tokens } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { OwnStyles } from './OwnStyles';
 
 /**
  * Galería de estilos prediseñados (capturas reales del menú) con el estado del diseño actual:
@@ -88,6 +89,8 @@ export function PresetGallery( { profile }: { profile: Profile } ) {
 				) ) }
 			</div>
 
+			<OwnStyles profile={ profile } />
+
 			<ConfirmDialog
 				open={ pending !== null }
 				onOpenChange={ ( open ) => ! open && setPending( null ) }
@@ -126,7 +129,7 @@ function summary( diff: { tokens: string[]; style: string[] } ): string {
 	return __( 'Cambiaste %s respecto al estilo base.' ).replace( '%s', parts.join( __( ' y ' ) ) );
 }
 
-function PresetCard( { preset, active, onChoose }: { preset: Preset; active: boolean; onChoose: () => void } ) {
+export function PresetCard( { preset, active, onChoose }: { preset: Preset; active: boolean; onChoose: () => void } ) {
 	const [ broken, setBroken ] = useState( false );
 	const t = preset.tokens;
 	return (

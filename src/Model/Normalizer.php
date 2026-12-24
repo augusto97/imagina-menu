@@ -233,6 +233,10 @@ final class Normalizer {
 		}
 		unset( $product );
 
+		$out['catalog']['banners'] = array_map(
+			static fn( array $b ): array => $b + array( 'term' => 0 ),
+			self::banners( $input['catalog']['banners'] ?? array(), 30 )
+		);
 		$out['listing']['quick'] = self::string_list( $input['listing']['quick'] ?? array(), array( 'sale', 'stock' ) );
 
 		$out['announce']['bg']    = self::color( (string) $out['announce']['bg'] ) ?? '#111827';
@@ -691,11 +695,11 @@ final class Normalizer {
 
 	/**
 	 * @param mixed $banners
-	 * @return list<array{image: array{id: int, url: string}, url: string, alt: string, from: string, to: string}>
+	 * @return list<array{image: array{id: int, url: string}, url: string, alt: string, from: string, to: string, term?: int}>
 	 */
-	private static function banners( $banners ): array {
+	private static function banners( $banners, int $max = 6 ): array {
 		$out = array();
-		foreach ( is_array( $banners ) ? array_slice( $banners, 0, 6 ) : array() as $b ) {
+		foreach ( is_array( $banners ) ? array_slice( $banners, 0, $max ) : array() as $b ) {
 			if ( ! is_array( $b ) ) {
 				continue;
 			}
@@ -710,7 +714,7 @@ final class Normalizer {
 				),
 				'url'   => self::url( (string) ( $b['url'] ?? '' ) ),
 				'alt'   => self::text( $b['alt'] ?? '', 120 ),
-			) + self::window( $b );
+			) + self::window( $b ) + ( isset( $b['term'] ) ? array( 'term' => max( 0, (int) $b['term'] ) ) : array() );
 		}
 		return $out;
 	}

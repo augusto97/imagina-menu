@@ -1,3 +1,4 @@
+import { Input } from './ui/input';
 import { ChevronDown, Clipboard } from 'lucide-react';
 import { useContext, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Switch } from './ui/switch';
@@ -296,5 +297,15 @@ export function MockPage( { children, className }: { children?: ReactNode; class
 			</span>
 			{ children }
 		</span>
+	);
+}
+
+/** Campo de texto con su nombre encima. */
+export function LabeledInput( { label, value, onChange, placeholder, className }: { label: string; value: string; onChange: ( v: string ) => void; placeholder?: string; className?: string } ) {
+	return (
+		<label className={ cn( 'imm:flex imm:flex-col imm:gap-1.5', className ) }>
+			<span className="imm:text-xs imm:font-medium imm:text-zinc-700">{ label }</span>
+			<Input value={ value } placeholder={ placeholder } onChange={ ( e ) => onChange( e.target.value ) } />
+		</label>
 	);
 }

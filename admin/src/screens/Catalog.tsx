@@ -1,12 +1,13 @@
 import { ExternalLink, Loader2 } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { BannerList } from '@/components/BannerList';
 import { Gallery, PageHeader, Section, StartWith, ToggleRow } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/feedback';
 import { api, errorText } from '@/lib/api';
 import { __ } from '@/lib/i18n';
 import { makeBottomItem, setProfile, useActiveProfile, useStore } from '@/lib/store';
-import type { CatalogPage, Profile } from '@/lib/types';
+import type { CatalogPage, Profile, SourcePreviewItem } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
 type Catalog = Profile[ 'catalog' ];
@@ -132,6 +133,7 @@ export function CatalogScreen() {
 							/>
 						</Section>
 						<Section title={ __( 'Contenido' ) }>
+							<ToggleRow label={ __( 'Buscador arriba' ) } hint={ profile.app_bar.enabled && profile.app_bar.search ? __( 'La barra superior ya tiene un buscador: serían dos.' ) : __( 'Un campo que abre el buscador del menú, encima de las categorías.' ) } checked={ c.search } onChange={ ( v ) => set( 'search', v ) } />
 							{ c.layout !== 'circles' && c.layout !== 'tiles' && (
 								<>
 									<ToggleRow label={ __( 'Agrupar por subcategoría' ) } hint={ __( 'Las subcategorías de tercer nivel bajo el título de la suya, como Temu.' ) } checked={ c.groups } onChange={ ( v ) => set( 'groups', v ) } />
@@ -141,10 +143,48 @@ export function CatalogScreen() {
 							<ToggleRow label={ __( 'Fotos' ) } hint={ __( 'La imagen de cada categoría (Productos → Categorías). Sin foto, su inicial.' ) } checked={ c.images } onChange={ ( v ) => set( 'images', v ) } />
 							<ToggleRow label={ __( 'Ocultar las categorías vacías' ) } checked={ c.hide_empty } onChange={ ( v ) => set( 'hide_empty', v ) } />
 						</Section>
+						<CategoryBanners catalog={ c } onChange={ ( v ) => set( 'banners', v ) } />
 					</>
 				) }
 			</div>
 		</>
+	);
+}
+
+/** Banners de la página: arriba de todas las categorías o dentro de una (como la foto grande de Temu). */
+function CategoryBanners( { catalog, onChange }: { catalog: Catalog; onChange: ( list: Catalog[ 'banners' ] ) => void } ) {
+	const [ roots, setRoots ] = useState<SourcePreviewItem[]>( [] );
+	const list = catalog.banners;
+	// En círculos y mosaico las categorías son enlaces: no hay un «dentro».
+	const flat = catalog.layout === 'circles' || catalog.layout === 'tiles';
+	useEffect( () => {
+		const abort = new AbortController();
+		api<{ items: SourcePreviewItem[] }>( 'source-preview', 'POST', { source: { kind: 'woo_categories', depth: 1, limit: 100, hide_empty: catalog.hide_empty } }, undefined, abort.signal )
+			.then( ( r ) => setRoots( r.items.filter( ( i ) => ! i.hidden ) ) )
+			.catch( () => {} );
+		return () => abort.abort();
+	}, [ catalog.hide_empty ] );
+	return (
+		<Section
+			fold="closed"
+			title={ __( 'Banners' ) }
+			summary={ list.length ? `${ list.length } ${ list.length === 1 ? __( 'banner' ) : __( 'banners' ) }` : __( 'Ninguno. Una imagen arriba de todas o dentro de cada categoría.' ) }
+			description={ __( 'Imágenes con enlace, arriba de todas las categorías o dentro de una («Hasta 40 % en Moda»). Cada una puede tener fechas de campaña.' ) }
+		>
+			{ flat && list.some( ( b ) => b.term ) && (
+				<div className="imm:px-5 imm:pt-4">
+					<Notice level="info">{ __( 'En este diseño las categorías no se abren en la página: solo se ven los banners «Arriba de todas».' ) }</Notice>
+				</div>
+			) }
+			<BannerList
+				list={ list }
+				max={ 30 }
+				size="medium_large"
+				hint={ __( 'Horizontal y ancho (por ejemplo 1000 × 400).' ) }
+				places={ [ { value: 0, label: __( 'Arriba de todas' ) }, ...roots.map( ( r ) => ( { value: r.term_id, label: `${ __( 'Dentro de' ) } ${ r.label }` } ) ) ] }
+				onChange={ onChange }
+			/>
+		</Section>
 	);
 }
 

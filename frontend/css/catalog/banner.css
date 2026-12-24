@@ -1,0 +1,21 @@
+/* Banners: arriba de todas o dentro de su categoría. Con el alto reservado (sin saltos). */
+.imm-cat-bn {
+	display: block;
+	margin: 0 0 14px;
+	overflow: hidden;
+	border-radius: var(--imm-r);
+}
+
+.imm-cat-bn img {
+	display: block;
+	width: 100%;
+	max-width: 100%;
+	height: auto;
+	margin: 0;
+	background: var(--imm-border);
+	object-fit: cover;
+}
+
+.imm-cat-bn img:not([width]) {
+	aspect-ratio: 5 / 2;
+}

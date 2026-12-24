@@ -151,7 +151,7 @@ final class CssBuilder {
 			// Listado de categoría: solo en los listados, junto a su bloque.
 			'listing'    => self::listing_css( $profile, $bp, $root ),
 			// Página de categorías: solo en esa página, dentro de su bloque.
-			'catalog'    => $profile['catalog']['enabled'] ? self::asset( 'catalog.css' ) . self::asset( 'catalog/' . $profile['catalog']['layout'] . '.css' ) : '',
+			'catalog'    => $profile['catalog']['enabled'] ? self::asset( 'catalog.css' ) . self::asset( 'catalog/' . $profile['catalog']['layout'] . '.css' ) . ( $profile['catalog']['search'] ? self::asset( 'catalog/search.css' ) : '' ) . ( $profile['catalog']['banners'] ? self::asset( 'catalog/banner.css' ) : '' ) : '',
 		);
 	}
 

@@ -9,6 +9,7 @@ use ImaginaMenu\Repository\IconRepository;
 use ImaginaMenu\Repository\MenuRepository;
 use ImaginaMenu\Repository\ProfileRepository;
 use ImaginaMenu\Repository\SettingsRepository;
+use ImaginaMenu\Repository\StyleRepository;
 
 /**
  * Exportar, importar y publicar: lo usan la API REST (admin) y WP-CLI (`wp imagina-menu`), para
@@ -32,6 +33,10 @@ final class Transfer {
 		if ( $icons ) {
 			$data['icons'] = $icons;
 		}
+		$styles = StyleRepository::all();
+		if ( $styles ) {
+			$data['styles'] = $styles;
+		}
 		// Con qué nombre buscar en otro sitio cada página, categoría o menú (allá tienen otro número).
 		$data['refs'] = Portable::refs( $data );
 		return $data;
@@ -54,6 +59,7 @@ final class Transfer {
 			return new \WP_Error( 'imm_import_too_big', __( 'La importación tiene demasiados menús o perfiles (máximo 30 de cada uno).', 'imagina-menu' ), array( 'status' => 400 ) );
 		}
 		IconRepository::import( $data['icons'] ?? null );
+		StyleRepository::import( $data['styles'] ?? null );
 		$portable = new Portable( $data );
 		$data     = $portable->data();
 		$menus    = new MenuRepository();

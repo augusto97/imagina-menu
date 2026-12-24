@@ -67,6 +67,9 @@ final class Translator {
 			$p['app_bar']['actions'][ $i ]['label'] = $this->t( $b . 'ab_' . $action['id'], (string) $action['label'] );
 		}
 		foreach ( $p['bottom_bar']['items'] as $i => $item ) {
+			if ( preg_match( '/^p_(\d+)$/', (string) $item['target'], $m ) ) {
+				$p['bottom_bar']['items'][ $i ]['target'] = 'p_' . Languages::object_id( (int) $m[1], 'post', (string) get_post_type( (int) $m[1] ), $this->lang );
+			}
 			if ( preg_match( '/^t_(\d+)$/', (string) $item['target'], $m ) ) {
 				// Categoría de una fuente dinámica: su traducción es otro término.
 				$term = get_term( (int) $m[1] );
@@ -81,6 +84,9 @@ final class Translator {
 		$p['product']['message']    = $this->t( $b . 'p_msg', (string) $p['product']['message'] );
 		foreach ( $p['announce']['items'] as $i => $m ) {
 			$p['announce']['items'][ $i ]['text'] = $this->t( $b . 'ann_' . $m['id'], (string) $m['text'] );
+		}
+		foreach ( $p['catalog']['banners'] as $i => $banner ) {
+			$p['catalog']['banners'][ $i ]['term'] = Languages::object_id( (int) $banner['term'], 'term', 'product_cat', $this->lang );
 		}
 		foreach ( $p['search']['popular'] as $i => $term ) {
 			$p['search']['popular'][ $i ] = $this->t( $b . 'popular' . $i, (string) $term );

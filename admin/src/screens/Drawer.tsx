@@ -1,9 +1,10 @@
 import { ArrowDown, ArrowRight, ArrowUp, Plus, Trash2 } from 'lucide-react';
+import { BannerList } from '@/components/BannerList';
 import { IconPicker } from '@/components/IconPicker';
 import { LogoNotice } from '@/components/LogoNotice';
 import { IconView } from '@/components/IconView';
 import { MediaField } from '@/components/MediaField';
-import { CopyCode, DateRange, Gallery, MockPage, More, PageHeader, Range, Row, Section, Segmented, ToggleRow } from '@/components/common';
+import { CopyCode, Gallery, LabeledInput, MockPage, More, PageHeader, Range, Row, Section, Segmented, ToggleRow } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/feedback';
 import { Input, Select, Textarea } from '@/components/ui/input';
@@ -278,15 +279,6 @@ function sentence( parts: ( string | false )[] ): string {
 	return text.charAt( 0 ).toUpperCase() + text.slice( 1 ) + '.';
 }
 
-function LabeledInput( { label, value, onChange, placeholder, className }: { label: string; value: string; onChange: ( v: string ) => void; placeholder?: string; className?: string } ) {
-	return (
-		<label className={ cn( 'imm:flex imm:flex-col imm:gap-1.5', className ) }>
-			<span className="imm:text-xs imm:font-medium imm:text-zinc-700">{ label }</span>
-			<Input value={ value } placeholder={ placeholder } onChange={ ( e ) => onChange( e.target.value ) } />
-		</label>
-	);
-}
-
 export function Suggestions( { values, theme, onPick }: { values: string[]; theme: string; onPick: ( v: string ) => void } ) {
 	if ( ! values.length ) {
 		return null;
@@ -480,7 +472,6 @@ function WhatsAppHours( { profile }: { profile: Profile } ) {
 function Banners( { profile }: { profile: Profile } ) {
 	const list = profile.drawer.banners;
 	const update = ( next: typeof list ) => setProfile( [ 'drawer', 'banners' ], next );
-	const patch = ( i: number, value: Partial<( typeof list )[ number ]> ) => update( list.map( ( b, j ) => ( j === i ? { ...b, ...value } : b ) ) );
 	return (
 		<Section fold="closed" summary={ list.length ? `${ list.length } ${ list.length === 1 ? __( 'banner' ) : __( 'banners' ) }` : __( 'Ninguno. Imágenes con enlace dentro del panel, como Temu o AliExpress.' ) } title={ __( 'Banners de promoción' ) } description={ __( 'Imágenes con enlace dentro del panel, como Temu o AliExpress. Con varias, se deslizan. Cada una puede tener fechas de campaña.' ) }>
 			<Row label={ __( 'Posición' ) }>
@@ -493,30 +484,7 @@ function Banners( { profile }: { profile: Profile } ) {
 					] }
 				/>
 			</Row>
-			<div className="imm:flex imm:flex-col imm:gap-3 imm:px-5 imm:py-4">
-				{ list.map( ( b, i ) => (
-					<div key={ i } className="imm:flex imm:flex-col imm:gap-3 imm:rounded-lg imm:border imm:border-zinc-200 imm:p-3">
-						<div className="imm:flex imm:items-start imm:gap-3">
-							<MediaField value={ b.image } wide size="medium" onChange={ ( v ) => patch( i, { image: v } ) } />
-							<div className="imm:flex imm:flex-1 imm:flex-col imm:gap-2">
-								<LabeledInput label={ __( 'Enlace' ) } value={ b.url } placeholder="/ofertas/" onChange={ ( v ) => patch( i, { url: v } ) } />
-								<LabeledInput label={ __( 'Texto alternativo' ) } value={ b.alt } placeholder={ __( 'Hasta 50 % en tecnología' ) } onChange={ ( v ) => patch( i, { alt: v } ) } />
-							</div>
-							<Button size="icon" variant="ghost" aria-label={ __( 'Quitar banner' ) } onClick={ () => update( list.filter( ( _, j ) => j !== i ) ) }>
-								<Trash2 aria-hidden />
-							</Button>
-						</div>
-						<DateRange from={ b.from } to={ b.to } onChange={ ( w ) => patch( i, w ) } />
-					</div>
-				) ) }
-				<div className="imm:flex imm:items-center imm:gap-3">
-					<Button variant="outline" size="sm" disabled={ list.length >= 6 } onClick={ () => update( [ ...list, { image: { id: 0, url: '' }, url: '', alt: '', from: '', to: '' } ] ) }>
-						<Plus aria-hidden />
-						{ __( 'Añadir banner' ) }
-					</Button>
-					<span className="imm:text-xs imm:text-zinc-500">{ __( 'Proporción 2:1 (por ejemplo 800 × 400). Se descargan solo al abrir el panel.' ) }</span>
-				</div>
-			</div>
+			<BannerList list={ list } max={ 6 } size="medium" hint={ __( 'Proporción 2:1 (por ejemplo 800 × 400). Se descargan solo al abrir el panel.' ) } onChange={ update } />
 		</Section>
 	);
 }

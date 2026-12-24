@@ -91,6 +91,11 @@ final class Plugin {
 				IMM_DIR . '/blocks/toggle',
 				array( 'render_callback' => array( \ImaginaMenu\Frontend\Toggle::class, 'shortcode' ) )
 			);
+			// Los patrones solo hacen falta en el editor, que los pide por la API REST.
+			add_action( 'rest_api_init', array( \ImaginaMenu\Integrations\Patterns::class, 'register' ) );
+			if ( is_admin() ) {
+				\ImaginaMenu\Integrations\Patterns::register();
+			}
 		}
 	}
 

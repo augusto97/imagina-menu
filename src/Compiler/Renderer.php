@@ -359,6 +359,9 @@ final class Renderer {
 		if ( $this->profile['drawer']['enabled'] && $this->profile['drawer']['search'] ) {
 			return true;
 		}
+		if ( $this->profile['catalog']['enabled'] && $this->profile['catalog']['search'] ) {
+			return true; // El campo de la página de categorías.
+		}
 		if ( self::product_head_on( $this->profile ) ) {
 			return true; // La cabecera de la ficha tiene su botón de buscar.
 		}
@@ -1344,8 +1347,27 @@ final class Renderer {
 	 * salen en cada visita del mapa compilado. Sin JS: radios y CSS cambian de categoría.
 	 */
 	private function catalog(): string {
-		$c = $this->profile['catalog'];
-		return '<div class="imm-cat imm-cat--' . esc_attr( $c['layout'] ) . '" data-imm-catalog role="group" aria-label="' . esc_attr( $this->s( 'Categorías' ) ) . '">' . self::C_BODY . '</div>'
+		$c   = $this->profile['catalog'];
+		$top = '';
+		$by  = '';
+		if ( $c['search'] ) {
+			$top .= '<button type="button" class="imm-cat-s" popovertarget="imm-search" data-imm-search>' . $this->icons->inline( 'search' ) . '<span>' . esc_html( $this->profile['search']['placeholder'] ) . '</span></button>';
+		}
+		foreach ( $c['banners'] as $b ) {
+			if ( ! Schedule::active( $b, $this->now() ) ) {
+				continue;
+			}
+			// La URL guardada puede ser de un tamaño reducido: la proporción es la misma.
+			$size = $this->site['image_sizes'][ (int) $b['image']['id'] ] ?? array();
+			$img  = '<img src="' . esc_url( $b['image']['url'] ) . '" alt="' . esc_attr( $b['alt'] ) . '"' . ( $size ? ' width="' . (int) $size[0] . '" height="' . (int) $size[1] . '"' : '' ) . ' decoding="async"' . ( $b['term'] > 0 ? ' loading="lazy"' : '' ) . '>';
+			$html = '' !== $b['url'] ? '<a class="imm-cat-bn" href="' . esc_url( SourceResolver::absolute( $b['url'] ) ) . '">' . $img . '</a>' : '<span class="imm-cat-bn">' . $img . '</span>';
+			if ( $b['term'] > 0 ) {
+				$by .= '<!--imm:cb:' . (int) $b['term'] . '-->' . $html . '<!--/imm:cb-->';
+			} else {
+				$top .= $html;
+			}
+		}
+		return '<div data-imm-catalog>' . $top . '<div class="imm-cat imm-cat--' . esc_attr( $c['layout'] ) . '" role="group" aria-label="' . esc_attr( $this->s( 'Categorías' ) ) . '">' . self::C_BODY . '</div></div>' . $by
 			. self::C_ALL_ON . esc_html( $this->s( 'Ver todo' ) ) . self::C_ALL_OFF . self::C_CHEV_ON . $this->icons->inline( 'chevron-right' ) . self::C_CHEV_OFF;
 	}
 
