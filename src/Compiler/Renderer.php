@@ -149,6 +149,9 @@ final class Renderer {
 			'Abrir menú'             => __( 'Abrir menú', 'imagina-menu' ),
 			'Cerrar menú'            => __( 'Cerrar menú', 'imagina-menu' ),
 			'Menú principal'         => __( 'Menú principal', 'imagina-menu' ),
+			'Secciones del sitio'    => __( 'Secciones del sitio', 'imagina-menu' ),
+			/* translators: %s: nombre de la categoría */
+			'Subcategorías de %s'    => __( 'Subcategorías de %s', 'imagina-menu' ),
 			'Hola, %s'               => __( 'Hola, %s', 'imagina-menu' ),
 			'Mi cuenta'              => __( 'Mi cuenta', 'imagina-menu' ),
 			'Mis pedidos'            => __( 'Mis pedidos', 'imagina-menu' ),
@@ -263,6 +266,8 @@ final class Renderer {
 			'block'        => '',
 			'search'       => '',
 			'bbar'         => '',
+			'hbar'         => '',
+			'hbar_user'    => '',
 		);
 		$drawer = $this->profile['drawer'];
 		if ( $drawer['enabled'] ) {
@@ -283,6 +288,12 @@ final class Renderer {
 			$parts['drawer_user']  = $this->drawer( $items );
 			if ( $parts['drawer_user'] === $parts['drawer_guest'] ) {
 				$parts['drawer_user'] = ''; // Sin diferencias: el frontend usa la de invitado.
+			}
+			if ( self::hbar_on( $this->profile ) ) {
+				$parts['hbar_user'] = $this->header_bar( $items );
+				$this->variant      = 'guest';
+				$parts['hbar']      = $this->header_bar( $items );
+				$parts['hbar_user'] = $parts['hbar_user'] === $parts['hbar'] ? '' : $parts['hbar_user'];
 			}
 		}
 		if ( $this->needs_search() ) {
@@ -435,7 +446,7 @@ final class Renderer {
 		if ( $cascade ) {
 			$class .= ' imm-casc';
 		}
-		if ( $cascade || ( $desk['enabled'] && $desk['hover'] && in_array( $mode, array( 'two_pane', 'tabs' ), true ) ) ) {
+		if ( $cascade || ( $desk['enabled'] && $desk['hover'] && in_array( $mode, array( 'two_pane', 'tabs' ), true ) ) || ( self::hbar_on( $this->profile ) && $desk['bar']['dropdown'] ) ) {
 			// El JS de escritorio (desktop.js, bajo demanda) solo se descarga en pantallas de este ancho o más.
 			$data['data-desk']  = '(min-width:' . ( (int) ( $this->site['breakpoint'] ?? 1024 ) + 1 ) . 'px)';
 			$data['data-hover'] = $desk['hover'] ? '1' : '0';
@@ -761,6 +772,54 @@ final class Renderer {
 			. '<summary class="imm-a">' . $inner . $this->chevron() . '</summary>'
 			. '<ul class="imm-level" role="list" data-title="' . esc_attr( $item['label'] ) . '">' . $sub . '</ul>' . $tpl
 			. '</details></li>';
+	}
+
+	// ── Barra horizontal de escritorio ───────────────────────────────────────────────────────────
+
+	/** Ítems de la barra horizontal: más no caben en una fila, y «☰ Todo» los tiene todos. */
+	private const HBAR_MAX = 20;
+
+	/** @param array<string, mixed> $profile */
+	public static function hbar_on( array $profile ): bool {
+		return $profile['desktop']['enabled'] && $profile['desktop']['bar']['enabled'] && $profile['drawer']['enabled'];
+	}
+
+	/**
+	 * «☰ Todo» y los ítems del primer nivel como enlaces. Junto a los que tienen submenú va un botón:
+	 * con JS muestra sus subcategorías en un desplegable (hbar.js las copia del panel, que ya está en
+	 * la página); sin JS abre el panel.
+	 *
+	 * @param list<array<string, mixed>> $items
+	 */
+	private function header_bar( array $items ): string {
+		$b             = $this->profile['desktop']['bar'];
+		list( $items ) = $this->audience( $items );
+		$panel         = ' popovertarget="imm-drawer" aria-haspopup="dialog"';
+		$li            = '';
+		$n             = 0;
+		foreach ( $this->flatten_headings( $items ) as $item ) {
+			$links = 'link' === $item['type'] ? array_filter( $item['children'], static fn( $c ) => 'divider' !== $c['type'] ) : array();
+			if ( 'link' !== $item['type'] || ( '' === $item['url'] && ! $links ) || $n >= self::HBAR_MAX ) {
+				continue;
+			}
+			++$n;
+			$class = $item['highlight'] ? ' class="imm-hl"' : '';
+			$drop  = $links && $b['dropdown'] ? ' data-hb="' . esc_attr( (string) $item['id'] ) . '"' : '';
+			if ( '' === $item['url'] ) {
+				$inner = '<button type="button"' . $class . $panel . $drop . '>' . esc_html( $item['label'] ) . $this->icons->use( 'chevron-right' ) . '</button>';
+			} else {
+				$inner = '<a' . $class . ' href="' . esc_url( $item['url'] ) . '"' . $this->link_attrs( $item ) . '>' . esc_html( $item['label'] ) . '</a>'
+					. ( '' !== $drop ? '<button type="button"' . $panel . $drop . ' aria-label="' . esc_attr( sprintf( $this->s( 'Subcategorías de %s' ), $item['label'] ) ) . '">' . $this->icons->use( 'chevron-right' ) . '</button>' : '' );
+			}
+			$li .= $this->gate( $item, '<li>' . $inner . '</li>' );
+		}
+		$all = $b['button'] ? '<button type="button"' . $panel . ' aria-controls="imm-drawer">' . $this->icons->use( $this->profile['trigger']['icon'] ) . '<span>' . esc_html( $b['label'] ) . '</span></button>' : '';
+		if ( '' === $li && '' === $all ) {
+			return '';
+		}
+		$style = $b['width'] > 0 ? ' style="--imm-hb-w:' . (int) $b['width'] . 'px"' : '';
+		return '<nav class="imm-hbar imm-hbar--' . esc_attr( $b['style'] ) . ( 'center' === $b['align'] ? ' imm-hbar--center' : '' ) . '" aria-label="' . esc_attr( $this->s( 'Secciones del sitio' ) ) . '"' . $style . '><div class="imm-hb-in">'
+			. $all . ( '' !== $li ? '<ul role="list">' . $li . '</ul>' : '' ) . '</div></nav>';
 	}
 
 	// ── Dos columnas (rail de categorías + rejilla con imágenes) ─────────────────────────────────

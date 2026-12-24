@@ -1,6 +1,6 @@
 /**
  * Imagina Menu — escritorio (módulo bajo demanda: solo se descarga en pantallas anchas y si el
- * perfil usa la cascada o «pasar el mouse»).
+ * perfil usa la cascada, «pasar el mouse» o la barra horizontal con desplegables).
  *
  * - Cascada (Falabella, Mercado Libre): la lista principal queda a la izquierda; al pasar el mouse
  *   (o con clic o flecha derecha) por una categoría se abre su columna de subcategorías a la
@@ -21,6 +21,12 @@ const INTENT = 90;
 
 export function start( d: HTMLDialogElement ): void {
 	const mq = matchMedia( d.dataset.desk || '' ); // «(min-width:1025px)»
+	if ( document.querySelector( 'nav.imm-hbar [data-hb]' ) ) {
+		// Barra horizontal con desplegables: su propio módulo, con la misma versión que este.
+		const url = new URL( 'hbar.js', import.meta.url );
+		url.search = new URL( import.meta.url ).search;
+		import( /* @vite-ignore */ url.href ).then( ( m ) => m.start( d ) ).catch( () => {} );
+	}
 	const hover = d.dataset.hover === '1';
 	const root = d.querySelector<Level>( '.imm-vp > .imm-root' );
 	const api = ( window as unknown as { immMenu?: Api } ).immMenu;

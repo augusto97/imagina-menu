@@ -85,6 +85,7 @@ final class Environment {
 				'name'      => $theme->get( 'Name' ),
 				'template'  => $template,
 				'bar'       => self::theme_bar(),
+				'hbar'      => \ImaginaMenu\Frontend\HeaderBar::placeable( $template ), // Se sabe dónde va la barra horizontal.
 				'selectors' => self::THEME_SELECTORS[ $template ] ?? array( $blocks ? self::BLOCK_TOGGLE : '.menu-toggle' ),
 				// Elementor Pro (constructor de temas) usa .elementor-location-header con cualquier tema.
 				'header_known' => $blocks || isset( self::HEADER_SELECTORS[ $template ] ),

@@ -39,7 +39,7 @@ const inlineCss = {
 	},
 };
 
-const entries = [ 'core', 'track', 'prefetch', 'desktop', 'preview', 'gestures', 'recent', 'live', 'hours', 'product', 'options', 'listing', 'announce', 'actions', 'cart' ];
+const entries = [ 'core', 'track', 'prefetch', 'desktop', 'preview', 'gestures', 'recent', 'live', 'hours', 'product', 'options', 'listing', 'announce', 'actions', 'cart', 'hbar' ];
 await build( {
 	entryPoints: entries.map( ( name ) => `frontend/src/${ name }.ts` ),
 	outdir: 'assets/dist',
@@ -64,7 +64,7 @@ for ( const name of entries ) {
 	writeFileSync( file, code );
 }
 
-for ( const name of [ 'critical', 'fab', 'toggle', 'bbar', 'product', 'product-head', 'announce', 'listing', 'catalog', 'drawer', 'slide', 'two-pane', 'tabs', 'grid', 'appbar' ] ) {
+for ( const name of [ 'critical', 'fab', 'toggle', 'bbar', 'product', 'product-head', 'announce', 'listing', 'catalog', 'drawer', 'slide', 'two-pane', 'tabs', 'grid', 'appbar', 'hbar' ] ) {
 	const { code } = transform( {
 		filename: `${ name }.css`,
 		code: readFileSync( `frontend/css/${ name }.css` ),

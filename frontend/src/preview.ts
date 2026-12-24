@@ -17,7 +17,7 @@ type Mode = 'none' | 'drawer' | 'search';
 const doc = document;
 const DRAWER = 'dialog#imm-drawer.imm-drawer';
 const SEARCH = 'dialog#imm-search.imm-search';
-const PARTS = [ 'div.imm-appbar', 'div.imm-ann', 'svg.imm-sprite', 'button.imm-fab', DRAWER, SEARCH, 'nav.imm-bbar', 'div.imm-ph', 'div.imm-buy', 'div.imm-lst', 'div.imm-cat' ];
+const PARTS = [ 'div.imm-appbar', 'div.imm-ann', 'svg.imm-sprite', 'button.imm-fab', DRAWER, SEARCH, 'nav.imm-bbar', 'div.imm-ph', 'div.imm-buy', 'div.imm-lst', 'div[data-imm-catalog]', 'nav.imm-hbar' ];
 const TOKEN = /^\d+\.\d+\.[a-f0-9]{32}$/;
 
 const qs = <T extends Element>( sel: string, ctx: ParentNode = doc ) => ctx.querySelector<T>( sel );
@@ -132,8 +132,8 @@ function swap( next: Document ): void {
 			quiet( () => hide( a as HTMLDialogElement ) );
 			if ( n ) a.replaceWith( n );
 			else a.remove();
-		} else if ( n && ( sel === 'div.imm-lst' || sel === 'div.imm-cat' ) ) {
-			// El listado va dentro del contenido: si no estaba, no hay dónde ponerlo sin recargar.
+		} else if ( n && [ 'div.imm-lst', 'div[data-imm-catalog]', 'nav.imm-hbar' ].includes( sel ) ) {
+			// Van dentro del contenido: si no estaba, no hay dónde ponerlo sin recargar.
 			location.reload();
 			return;
 		} else if ( n ) {

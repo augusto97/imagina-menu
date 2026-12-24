@@ -1,7 +1,7 @@
 import { CopyCode, Gallery, PageHeader, Range, Row, Section, Segmented, StartWith, ToggleRow } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/feedback';
-import { Input } from '@/components/ui/input';
+import { Input, NumberInput } from '@/components/ui/input';
 import { __ } from '@/lib/i18n';
 import { useRouter } from '@/lib/router';
 import { setProfile, useActiveProfile, useStore } from '@/lib/store';
@@ -49,10 +49,10 @@ export function DesktopScreen() {
 						checked={ k.enabled }
 						onChange={ ( v ) => set( [ 'enabled' ], v ) }
 					/>
-					{ k.enabled && ! k.floating && ! k.selector && (
+					{ k.enabled && ! k.floating && ! k.selector && ! ( k.bar.enabled && k.bar.button ) && (
 						<div className="imm:flex imm:flex-col imm:items-start imm:gap-2 imm:px-5 imm:py-4">
 							<Notice level="warning">
-								{ __( 'Falta el botón que lo abre: en escritorio no aparece solo. Si ya pusiste el bloque, el shortcode o el widget de Elementor en tu cabecera, todo está listo; si no, usa el botón flotante o mira las opciones en «Botón para abrirlo».' ) }
+								{ __( 'Falta el botón que lo abre: en escritorio no aparece solo. Si ya pusiste el bloque, el shortcode o el widget de Elementor en tu cabecera, todo está listo; si no, usa el botón flotante, la barra horizontal o mira las opciones en «Botón para abrirlo».' ) }
 							</Notice>
 							<Button variant="outline" onClick={ () => set( [ 'floating' ], true ) }>
 								{ __( 'Usar el botón flotante' ) }
@@ -131,6 +131,8 @@ export function DesktopScreen() {
 							<ToggleRow label={ __( 'Opción 3: botón flotante también en escritorio' ) } hint={ __( 'El mismo del celular (Panel lateral → Botón). Útil si no puedes editar la cabecera.' ) } checked={ k.floating } onChange={ ( v ) => set( [ 'floating' ], v ) } />
 						</Section>
 
+						<HeaderBar profile={ profile } />
+
 						<Section title={ __( 'Barra inferior' ) }>
 							<ToggleRow label={ __( 'Mostrarla también en escritorio' ) } hint={ __( 'Las apps no la usan en pantallas grandes; normalmente se deja apagada.' ) } checked={ k.bottom_bar } onChange={ ( v ) => set( [ 'bottom_bar' ], v ) } />
 						</Section>
@@ -202,6 +204,87 @@ function Sketch( { kind }: { kind: Layout } ) {
 				</g>
 			) }
 		</svg>
+	);
+}
+
+type BarStyle = Profile[ 'desktop' ][ 'bar' ][ 'style' ];
+
+const BAR_STYLES: { id: BarStyle; name: string; hint: string }[] = [
+	{ id: 'plain', name: __( 'Como la página' ), hint: __( 'Sin fondo propio, con una línea debajo.' ) },
+	{ id: 'header', name: __( 'Como la cabecera del panel' ), hint: __( 'Con los colores de Diseño → Cabecera, como Amazon.' ) },
+	{ id: 'accent', name: __( 'De tu color' ), hint: __( 'Con el color principal de tu marca.' ) },
+];
+
+/** Barra horizontal bajo la cabecera del tema: «☰ Todo» y las categorías del primer nivel como enlaces. */
+function HeaderBar( { profile }: { profile: Profile } ) {
+	const env = useStore( ( s ) => s.env );
+	const b = profile.desktop.bar;
+	const set = ( key: keyof typeof b, value: unknown ) => setProfile( [ 'desktop', 'bar', key ], value );
+	const known = env?.theme.hbar !== false;
+	return (
+		<Section title={ __( 'Barra horizontal de categorías' ) } description={ __( 'Una fila debajo de la cabecera con «☰ Todo» y las categorías de tu menú, como Amazon o Falabella. Solo en escritorio.' ) }>
+			<ToggleRow label={ __( 'Mostrar la barra' ) } hint={ __( 'Usa los ítems del primer nivel del mismo menú: no hay que armar otro.' ) } checked={ b.enabled } onChange={ ( v ) => set( 'enabled', v ) } />
+			{ b.enabled && (
+				<>
+					{ b.place === 'auto' && ! known && (
+						<div className="imm:px-5 imm:py-4">
+							<Notice level="warning">{ `${ __( 'No sabemos dónde termina la cabecera de tu tema' ) } (${ env?.theme.name ?? '' }). ${ __( 'Elige «Con un shortcode» y ponlo debajo de la cabecera.' ) }` }</Notice>
+						</div>
+					) }
+					<Gallery items={ BAR_STYLES } isOn={ ( s ) => s.id === b.style } onPick={ ( s ) => set( 'style', s.id ) } art={ ( s ) => <BarMock profile={ profile } kind={ s.id } /> } />
+					<ToggleRow label={ __( 'Botón «☰ Todo» al inicio' ) } hint={ __( 'Abre el panel completo.' ) } checked={ b.button } onChange={ ( v ) => set( 'button', v ) } />
+					{ b.button && (
+						<Row label={ __( 'Texto del botón' ) }>
+							<Input value={ b.label } maxLength={ 30 } aria-label={ __( 'Texto del botón' ) } onChange={ ( e ) => set( 'label', e.target.value ) } placeholder={ __( 'Todo' ) } />
+						</Row>
+					) }
+					<ToggleRow label={ __( 'Subcategorías en un desplegable' ) } hint={ __( 'Al pasar el mouse, con un clic en la flecha o con el teclado.' ) } checked={ b.dropdown } onChange={ ( v ) => set( 'dropdown', v ) } />
+					<Row label={ __( 'Alineación' ) }>
+						<Segmented value={ b.align } onChange={ ( v ) => set( 'align', v ) } options={ [ { value: 'start', label: __( 'Al inicio' ) }, { value: 'center', label: __( 'Centrada' ) } ] } />
+					</Row>
+					<Row label={ __( 'Ancho del contenido' ) } hint={ __( '0 = el ancho de tu sitio (1280 px si el tema no lo dice).' ) }>
+						<NumberInput value={ b.width } min={ 0 } max={ 2400 } onChange={ ( v ) => set( 'width', v ) } aria-label={ __( 'Ancho del contenido' ) } />
+					</Row>
+					<Row label={ __( 'Dónde va' ) } hint={ b.place === 'auto' ? __( 'Justo debajo de la cabecera de tu tema.' ) : __( 'Pon este shortcode debajo de la cabecera, en tu constructor o en la plantilla:' ) }>
+						<Segmented value={ b.place } onChange={ ( v ) => set( 'place', v ) } options={ [ { value: 'auto', label: __( 'Automático' ) }, { value: 'shortcode', label: __( 'Con un shortcode' ) } ] } />
+					</Row>
+					{ b.place === 'shortcode' && (
+						<div className="imm:px-5 imm:pb-4">
+							<CopyCode code="[imagina_menu_bar]" />
+						</div>
+					) }
+					<Row label={ __( 'Ocultar el menú de tu tema en escritorio' ) } hint={ __( 'Opcional: el selector CSS de tu menú principal, para no ver dos. Por ejemplo .main-navigation' ) } stacked>
+						<Input value={ b.hide } disabled={ env?.can_edit_css === false } aria-label={ __( 'Selector del menú de tu tema' ) } onChange={ ( e ) => set( 'hide', e.target.value ) } placeholder=".main-navigation" className="imm:font-mono imm:text-xs" />
+						{ env?.can_edit_css === false && <p className="imm:text-[12px] imm:text-amber-700">{ __( 'Solo un administrador puede cambiar esto: afecta a todo el sitio, igual que el «CSS adicional» de WordPress.' ) }</p> }
+					</Row>
+				</>
+			) }
+		</Section>
+	);
+}
+
+/** Miniatura: la cabecera del sitio y, debajo, la barra con sus colores. */
+function BarMock( { profile, kind }: { profile: Profile; kind: BarStyle } ) {
+	const c = ( key: string, f: string ) => String( profile.design.tokens[ key ] ?? f );
+	const bg = kind === 'header' ? c( 'head_bg', '#18181b' ) : kind === 'accent' ? c( 'accent', '#f97316' ) : '#ffffff';
+	const fg = kind === 'header' ? c( 'head_fg', '#ffffff' ) : kind === 'accent' ? c( 'accent_fg', '#18181b' ) : '#3f3f46';
+	return (
+		<span className="imm:block imm:h-20 imm:overflow-hidden imm:rounded-lg imm:border imm:border-zinc-200 imm:bg-zinc-50" aria-hidden>
+			<span className="imm:flex imm:h-7 imm:items-center imm:justify-between imm:bg-white imm:px-3">
+				<span className="imm:block imm:h-2 imm:w-10 imm:rounded-full imm:bg-zinc-800" />
+				<span className="imm:block imm:h-2 imm:w-16 imm:rounded-full imm:bg-zinc-200" />
+			</span>
+			<span className="imm:flex imm:h-6 imm:items-center imm:gap-2 imm:px-3" style={ { background: bg, color: fg, borderBottom: kind === 'plain' ? '1px solid #e4e4e7' : undefined } }>
+				<span className="imm:flex imm:flex-col imm:gap-[2px]">
+					{ [ 0, 1, 2 ].map( ( i ) => (
+						<span key={ i } className="imm:block imm:h-px imm:w-2.5" style={ { background: 'currentColor' } } />
+					) ) }
+				</span>
+				{ [ 18, 24, 16, 22 ].map( ( w, i ) => (
+					<span key={ i } className="imm:block imm:h-1 imm:rounded-full" style={ { width: w, background: 'currentColor', opacity: i ? 0.65 : 1 } } />
+				) ) }
+			</span>
+		</span>
 	);
 }
 

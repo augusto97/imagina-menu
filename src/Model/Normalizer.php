@@ -70,6 +70,9 @@ final class Normalizer {
 		'desktop.active'          => array( 'tint', 'bar', 'solid' ),
 		'desktop.view_all'        => array( 'top', 'bottom' ),
 		'desktop.layout'          => array( 'panel', 'cascade' ),
+		'desktop.bar.style'       => array( 'plain', 'header', 'accent' ),
+		'desktop.bar.align'       => array( 'start', 'center' ),
+		'desktop.bar.place'       => array( 'auto', 'shortcode' ),
 		'app_bar.hide_on_scroll'  => array( 'none', 'top', 'all' ),
 		'app_bar.logo_align'      => array( 'left', 'center' ),
 		'app_bar.layout'          => array( 'stacked', 'inline' ),
@@ -99,6 +102,7 @@ final class Normalizer {
 		'drawer.max_width'         => array( 240, 1200 ),
 		'desktop.width'            => array( 280, 640 ),
 		'desktop.flyout'           => array( 320, 1000 ),
+		'desktop.bar.width'        => array( 0, 2400 ),
 		'app_bar.logo_height'      => array( 16, 44 ),
 		'app_bar.logo_width'       => array( 60, 240 ),
 		'item.source.depth'        => array( 1, 4 ),
@@ -182,6 +186,9 @@ final class Normalizer {
 		$out['hide_theme_selector'] = self::selector( (string) $out['hide_theme_selector'] );
 		$out['trigger']['selector'] = self::selector( (string) $out['trigger']['selector'] );
 		$out['desktop']['selector'] = self::selector( (string) $out['desktop']['selector'] );
+
+		$out['desktop']['bar']['hide']  = self::selector( (string) $out['desktop']['bar']['hide'] );
+		$out['desktop']['bar']['label'] = self::text( (string) $out['desktop']['bar']['label'], 30 ) ?: 'Todo';
 
 		$out['bottom_bar']['hide_theme'] = self::selector( (string) $out['bottom_bar']['hide_theme'] );
 

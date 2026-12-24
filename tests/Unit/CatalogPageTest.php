@@ -143,4 +143,18 @@ final class CatalogPageTest extends TestCase {
 		$this->assertStringContainsString( 'href="https://tienda.test/categorias/"', self::parts( $profile )['bbar'] );
 		$this->assertStringNotContainsString( 'Categorías', self::parts( $profile, array( 'catalog_url' => '' ) )['bbar'], 'Sin la página, el botón no se muestra' );
 	}
+
+	public function test_search_field_and_banners(): void {
+		$banner = static fn( int $term, string $alt, array $more = array() ): array => $more + array( 'image' => array( 'url' => 'https://tienda.test/' . $alt . '.jpg' ), 'url' => 'https://tienda.test/ofertas/', 'alt' => $alt, 'term' => $term );
+		$input  = array( 'enabled' => true, 'search' => true, 'banners' => array( $banner( 0, 'general' ), $banner( 42, 'casa' ), $banner( 30, 'vencido', array( 'to' => '2020-01-01T00:00' ) ), array( 'alt' => 'sin foto', 'term' => 30 ) ) );
+		$p      = Normalizer::profile( array( 'catalog' => $input ) );
+		$this->assertCount( 3, $p['catalog']['banners'] );
+		$html = ( new Renderer( $p, self::SITE ) )->render( array() );
+		$this->assertStringContainsString( 'popovertarget="imm-search"', $html['catalog'] );
+		$this->assertNotSame( '', $html['search'] ); // El campo necesita el buscador en la página.
+		$this->assertStringNotContainsString( 'vencido', $html['catalog'] );
+		$this->assertLessThan( strpos( $html['catalog'], 'imm-cat--' ), strpos( $html['catalog'], 'general.jpg' ) );
+		$this->assertMatchesRegularExpression( '#<!--imm:cb:42-->.*casa\.jpg.*<!--/imm:cb-->#s', $html['catalog'] );
+		$this->assertStringNotContainsString( 'imm-search', ( new Renderer( Normalizer::profile( array( 'catalog' => array( 'enabled' => true ) ) ), self::SITE ) )->render( array() )['catalog'] );
+	}
 }

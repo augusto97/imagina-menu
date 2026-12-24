@@ -405,6 +405,18 @@ export interface Profile {
 		flyout: number;
 		hover: boolean;
 		bottom_bar: boolean;
+		/** Barra horizontal bajo la cabecera: «☰ Todo» y las categorías del primer nivel. */
+		bar: {
+			enabled: boolean;
+			button: boolean;
+			label: string;
+			dropdown: boolean;
+			style: 'plain' | 'header' | 'accent';
+			align: 'start' | 'center';
+			width: number;
+			place: 'auto' | 'shortcode';
+			hide: string;
+		};
 		/** Diseño de la cascada. */
 		columns: 'auto' | '2' | '3' | '4';
 		headings: 'bold' | 'accent' | 'caps';
@@ -462,7 +474,7 @@ export interface Env {
 	sample_category?: string;
 	catalog_page?: CatalogPage | null;
 	wp_menus: { id: number; name: string; count: number; /** Plugin de menú que lo muestra hoy. */ plugin?: string }[];
-	theme: { name: string; template: string; selectors: string[]; header?: string[]; /** Barra inferior propia del tema («» si no tiene una conocida). */ bar?: string; /** El tema está en la lista de los conocidos: sus selectores son seguros. */ header_known?: boolean };
+	theme: { name: string; template: string; selectors: string[]; /** Se sabe dónde termina su cabecera (para la barra horizontal). */ hbar?: boolean; header?: string[]; /** Barra inferior propia del tema («» si no tiene una conocida). */ bar?: string; /** El tema está en la lista de los conocidos: sus selectores son seguros. */ header_known?: boolean };
 	optimizers: { name: string; advice: string }[];
 	imagina_turbo: boolean;
 	/** Plugin de favoritos activo: YITH o TI Wishlist. */

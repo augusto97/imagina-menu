@@ -49,7 +49,7 @@ final class Frontend {
 			return;
 		}
 		if ( defined( 'IMM_DISABLE' ) && IMM_DISABLE ) {
-			foreach ( array( 'imagina_menu_toggle', 'imagina_menu_subcats', 'imagina_menu_categories' ) as $tag ) {
+			foreach ( array( 'imagina_menu_toggle', 'imagina_menu_subcats', 'imagina_menu_categories', 'imagina_menu_bar' ) as $tag ) {
 				add_shortcode( $tag, '__return_empty_string' ); // Que no se lea «[imagina_menu_toggle]» en la página.
 			}
 			return;
@@ -62,6 +62,7 @@ final class Frontend {
 		add_shortcode( 'imagina_menu_toggle', array( Toggle::class, 'shortcode' ) );
 		add_shortcode( 'imagina_menu_subcats', array( self::class, 'listing' ) );
 		add_shortcode( 'imagina_menu_categories', array( self::class, 'catalog' ) );
+		add_shortcode( 'imagina_menu_bar', array( HeaderBar::class, 'render' ) );
 		add_filter( 'woocommerce_add_to_cart_redirect', array( self::class, 'buy_now' ), 20 );
 	}
 
@@ -162,6 +163,9 @@ final class Frontend {
 		self::$listing   = '' !== ( $profile['parts']['listing'] ?? '' ) && ! empty( $profile['listing'] ) && Listing::applies( $profile['listing'] );
 		if ( self::$listing ) {
 			Listing::hooks( $profile['listing'] );
+		}
+		if ( '' !== ( $profile['parts']['hbar'] ?? '' ) && ! empty( $profile['hbar_auto'] ) ) {
+			HeaderBar::hooks();
 		}
 
 		add_action( 'wp_head', array( self::class, 'head' ), 2 );
@@ -355,7 +359,8 @@ final class Frontend {
 		if ( $config && 'interaction' === $config['settings']['load_js'] && ! self::eager( $p ) ) {
 			// El panel abre sin JS (Popover API); el JS se descarga con el primer gesto del usuario.
 			// Con wp_get_inline_script_tag los plugins de CSP pueden añadir su nonce (filtro wp_inline_script_attributes).
-			echo wp_get_inline_script_tag( 'const e=["pointerdown","keydown","scroll","touchstart"],l=()=>{e.forEach(t=>removeEventListener(t,l,{capture:!0}));import(' . wp_json_encode( self::script_url() ) . ')};e.forEach(t=>addEventListener(t,l,{capture:!0,passive:!0,once:!0}))', array( 'type' => 'module' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- código propio; la única variable es JSON.
+			// Con la barra horizontal de escritorio, también al mover el mouse: su desplegable se abre al pasar.
+			echo wp_get_inline_script_tag( 'const e=[' . ( str_contains( (string) ( $p['parts']['hbar'] ?? '' ), ' data-hb=' ) ? '"pointerover",' : '' ) . '"pointerdown","keydown","scroll","touchstart"],l=()=>{e.forEach(t=>removeEventListener(t,l,{capture:!0}));import(' . wp_json_encode( self::script_url() ) . ')};e.forEach(t=>addEventListener(t,l,{capture:!0,passive:!0,once:!0}))', array( 'type' => 'module' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- código propio; la única variable es JSON.
 		}
 	}
 
@@ -396,6 +401,17 @@ final class Frontend {
 		}
 		$config = self::config();
 		$html   = Listing::render( self::$profile, (array) ( $config['cats'] ?? array() ) );
+		return self::$preview ? Preview::fingerprint( $html ) : $html;
+	}
+
+	/** Barra horizontal de escritorio, con su CSS dentro (la imprime HeaderBar donde toca). */
+	public static function header_bar(): string {
+		$parts = self::$profile['parts'] ?? array();
+		$html  = is_user_logged_in() && '' !== ( $parts['hbar_user'] ?? '' ) ? $parts['hbar_user'] : (string) ( $parts['hbar'] ?? '' );
+		if ( '' === $html ) {
+			return '';
+		}
+		$html = str_replace( '<div class="imm-hb-in">', '<style id="imm-hbar-css">' . self::$profile['hbar_css'] . '</style><div class="imm-hb-in">', self::finish( $html ) );
 		return self::$preview ? Preview::fingerprint( $html ) : $html;
 	}
 

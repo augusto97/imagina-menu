@@ -51,6 +51,7 @@ final class Translator {
 		$b                                = 'profile' . (int) $p['id'] . '_';
 		$p['trigger']['label']            = $this->t( $b . 'trigger', (string) $p['trigger']['label'] );
 		$p['drawer']['title']             = $this->t( $b . 'title', (string) $p['drawer']['title'] );
+		$p['desktop']['bar']['label']     = $this->t( $b . 'hbar', (string) $p['desktop']['bar']['label'] );
 		$p['drawer']['back_label']        = $this->t( $b . 'back', (string) $p['drawer']['back_label'] );
 		$p['drawer']['view_all_label']    = $this->t( $b . 'view_all', (string) $p['drawer']['view_all_label'] );
 		$p['drawer']['whatsapp']['label'] = $this->t( $b . 'wa_label', (string) $p['drawer']['whatsapp']['label'] );

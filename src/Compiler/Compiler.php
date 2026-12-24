@@ -397,6 +397,8 @@ final class Compiler {
 			// Clave del mensaje de la franja: si el visitante ya lo cerró, se oculta antes de pintar.
 			'announce_id'  => $profile['announce']['close'] ? (string) ( $ann['announce_key'] ?? '' ) : '',
 			'toggle_css'   => $css['toggle'],
+			'hbar_css'     => $css['hbar'],
+			'hbar_auto'    => 'auto' === $profile['desktop']['bar']['place'],
 			'product_css'  => $css['product'],
 			'listing_css'  => $css['listing'],
 			// Lo que el listado decide en cada visita (los textos ya están en parts['listing']).

@@ -28,7 +28,7 @@ final class CssBuilder {
 	/**
 	 * @param array<string, mixed> $profile
 	 * @param array<string, mixed> $settings
-	 * @return array{critical: string, bbar_space: string, announce: string, full: string, toggle: string, product: string, listing: string, catalog: string}
+	 * @return array{critical: string, bbar_space: string, announce: string, full: string, toggle: string, hbar: string, product: string, listing: string, catalog: string}
 	 */
 	public static function build( array $profile, array $settings ): array {
 		$bp       = (int) $settings['breakpoint'];
@@ -81,6 +81,11 @@ final class CssBuilder {
 		}
 		// Botón del shortcode/bloque solo en escritorio o solo en celular (only="desktop|mobile").
 		$critical .= '@media (max-width:' . $bp . 'px){.imm-only-desktop{display:none!important}}@media (min-width:' . ( $bp + 1 ) . 'px){.imm-only-mobile{display:none!important}}';
+		$bar = $desk['bar'];
+		if ( Renderer::hbar_on( $profile ) ) {
+			$critical .= '' !== $root ? '.imm-framed .imm-hbar{display:none!important}' : '';
+			$critical .= '' !== $bar['hide'] ? '@media (min-width:' . ( $bp + 1 ) . 'px){' . self::scope( $root, $bar['hide'] ) . '{display:none!important}}' : '';
+		}
 		if ( '' !== $profile['hide_theme_selector'] ) {
 			$rule      = self::scope( $root, $profile['hide_theme_selector'] ) . '{display:none!important}';
 			$critical .= $mobile ? '@media (max-width:' . $bp . 'px){' . $rule . '}' : $rule;
@@ -146,6 +151,8 @@ final class CssBuilder {
 			'full'       => $full,
 			// Botón del shortcode, bloque o Elementor: se imprime junto al primero de la página.
 			'toggle'     => self::asset( 'toggle.css' ),
+			// Barra horizontal de escritorio: dentro de la barra.
+			'hbar'       => Renderer::hbar_on( $profile ) ? '@media (max-width:' . $bp . 'px){nav.imm-hbar{display:none!important}}@media (min-width:' . ( $bp + 1 ) . 'px){' . self::asset( 'hbar.css' ) . '}' : '',
 			// Ficha de producto: solo en las fichas, junto a su barra o su cabecera.
 			'product'    => self::product_css( $profile, $bp, $root ),
 			// Listado de categoría: solo en los listados, junto a su bloque.

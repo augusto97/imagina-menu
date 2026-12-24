@@ -301,6 +301,18 @@ final class Defaults {
 				'flyout'     => 640, // ancho de la columna de subcategorías en cascada (px)
 				'hover'      => true, // abrir subcategorías al pasar el mouse (cascada y dos columnas)
 				'bottom_bar' => false, // barra inferior también en escritorio
+				// Barra horizontal bajo la cabecera: «☰ Todo» y las categorías del primer nivel (Amazon, Falabella).
+				'bar'        => array(
+					'enabled'  => false,
+					'button'   => true, // «☰ Todo» al inicio
+					'label'    => 'Todo',
+					'dropdown' => true, // sus subcategorías en un desplegable
+					'style'    => 'plain', // plain (como la página) | header (colores de la cabecera del panel) | accent
+					'align'    => 'start', // start | center
+					'width'    => 0, // ancho del contenido en px; 0 = el del sitio
+					'place'    => 'auto', // auto (debajo de la cabecera del tema) | shortcode ([imagina_menu_bar])
+					'hide'     => '', // menú principal del tema que se oculta en escritorio (selector CSS)
+				),
 				// Diseño de la cascada (plantillas en el admin).
 				'columns'    => 'auto', // auto | 2 | 3 | 4: columnas de grupos en la columna de subcategorías
 				'headings'   => 'bold', // bold | accent | caps: títulos de grupo

@@ -621,6 +621,8 @@ final class Routes {
 		$doc['hide_theme_selector']  = $current['hide_theme_selector'] ?? '';
 		$doc['trigger']['selector']  = $current['trigger']['selector'] ?? '';
 		$doc['desktop']['selector']  = $current['desktop']['selector'] ?? '';
+		$doc['desktop']['bar']       = is_array( $doc['desktop']['bar'] ?? null ) ? $doc['desktop']['bar'] : array();
+		$doc['desktop']['bar']['hide'] = $current['desktop']['bar']['hide'] ?? '';
 		$doc['bottom_bar']['hide_theme'] = $current['bottom_bar']['hide_theme'] ?? '';
 		$doc['app_bar']['hide_header'] = $current['app_bar']['hide_header'] ?? '';
 		// Dónde están los filtros de la tienda: el JS los mueve a un panel (cambia partes del tema).

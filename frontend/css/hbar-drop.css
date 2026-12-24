@@ -1,0 +1,89 @@
+/* Desplegable de la barra horizontal: los grupos de una categoría en columnas. Viaja dentro de hbar.js. */
+.imm-hd {
+	position: absolute;
+	top: 100%;
+	display: grid;
+	grid-template-columns: repeat(var(--imm-n, 1), 180px);
+	gap: 20px 28px;
+	box-sizing: border-box;
+	max-width: calc(100% - 16px);
+	padding: 20px 24px 22px;
+	overflow: auto;
+	overscroll-behavior: contain;
+	border: 1px solid var(--imm-border);
+	border-radius: 0 0 14px 14px;
+	background: var(--imm-bg);
+	box-shadow: 0 18px 40px -14px rgb(0 0 0 / .3);
+	color: var(--imm-fg);
+	animation: imm-hd .16s ease-out;
+}
+
+.imm-hd[hidden] {
+	display: none;
+}
+
+@keyframes imm-hd {
+	from {
+		opacity: 0;
+		transform: translateY(-4px);
+	}
+}
+
+.imm-hd ul {
+	display: block;
+	height: auto;
+}
+
+.imm-hd ul.imm-hd-m {
+	grid-column: 1 / -1;
+	columns: 180px;
+	column-gap: 28px;
+}
+
+.imm-hd li {
+	display: block;
+	height: auto;
+	break-inside: avoid;
+}
+
+.imm-hd a,
+.imm-hd b {
+	display: block;
+	padding: 5px 0;
+	color: inherit;
+	font-weight: 400;
+	text-decoration: none;
+	overflow-wrap: anywhere;
+}
+
+.imm-hd b,
+.imm-hd a.imm-hd-h {
+	font-weight: 700;
+}
+
+.imm-hd a:hover {
+	color: var(--imm-accent-text);
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
+.imm-hd a.imm-hd-v {
+	grid-column: 1 / -1;
+	margin: 0 0 -8px;
+	padding: 0 0 12px;
+	border-bottom: 1px solid var(--imm-border);
+	color: var(--imm-accent-text);
+	font-weight: 600;
+}
+
+.imm-hd a:focus-visible {
+	outline: 2px solid var(--imm-accent-text);
+	outline-offset: 2px;
+	border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.imm-hd {
+		animation: none;
+	}
+}
