@@ -10,6 +10,7 @@ if ( ! class_exists( 'WP_Term' ) ) {
 		public int $term_id = 0;
 		public int $parent  = 0;
 		public string $name = '';
+		public string $taxonomy = '';
 		public function __construct( int $id, int $parent = 0 ) {
 			$this->term_id = $id;
 			$this->parent  = $parent;

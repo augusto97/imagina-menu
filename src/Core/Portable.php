@@ -244,6 +244,16 @@ final class Portable {
 			}
 		}
 		$profile['catalog']['banners'] = array_values( $profile['catalog']['banners'] );
+		foreach ( array( 'action_bar', 'sections' ) as $module ) {
+			foreach ( $profile[ $module ]['items'] as $i => $item ) {
+				$profile[ $module ]['items'][ $i ]['pages'] = self::ids( $item['pages'], 'post', 'page', $map );
+			}
+		}
+		foreach ( $profile['directory']['items'] as $i => $dir ) {
+			if ( $dir['parent'] > 0 ) {
+				$profile['directory']['items'][ $i ]['parent'] = $map( 'post', (string) $dir['type'], (int) $dir['parent'], '' !== $dir['title'] ? (string) $dir['title'] : __( 'Directorio', 'imagina-menu' ) );
+			}
+		}
 		foreach ( $profile['bottom_bar']['items'] as $i => $item ) {
 			if ( preg_match( '/^([tp])_(\d+)$/', (string) $item['target'], $m ) ) {
 				$id = $map( 't' === $m[1] ? 'term' : 'post', '', (int) $m[2], (string) $item['label'] );
@@ -279,7 +289,7 @@ final class Portable {
 				} else {
 					$value[ $key ] = $this->rebase( $v, $from );
 				}
-			} elseif ( 'url' === $key && is_string( $v ) && ( self::bare( $v ) === self::bare( $from ) || str_starts_with( self::bare( $v ), self::bare( $from ) . '/' ) ) ) {
+			} elseif ( in_array( $key, array( 'url', 'value' ), true ) && is_string( $v ) && ( self::bare( $v ) === self::bare( $from ) || str_starts_with( self::bare( $v ), self::bare( $from ) . '/' ) ) ) {
 				$path          = substr( (string) preg_replace( '~^https?://~i', '', $v ), strlen( self::bare( $from ) ) );
 				$value[ $key ] = home_url( '/' . ltrim( $path, '/' ) );
 			}

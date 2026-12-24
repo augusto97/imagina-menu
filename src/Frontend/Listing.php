@@ -125,7 +125,7 @@ final class Listing {
 	 * @param array<int, array<string, mixed>>  $cats
 	 * @param array<string, mixed>              $l
 	 */
-	private static function items( array $ids, int $current, array $cats, array $l ): string {
+	public static function items( array $ids, int $current, array $cats, array $l ): string {
 		$style  = (string) ( $l['style'] ?? 'circles' );
 		$images = 'chips' !== $style;
 		$size   = match ( $style ) {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace ImaginaMenu\Compiler;
 
 use ImaginaMenu\Core\Schedule;
+use ImaginaMenu\Frontend\Trail;
 use ImaginaMenu\Integrations\SmartSearch;
 use ImaginaMenu\Sources\SourceResolver;
 
@@ -231,6 +232,38 @@ final class Renderer {
 			'Quitar' => __( 'Quitar', 'imagina-menu' ),
 			'Cargando…' => __( 'Cargando…', 'imagina-menu' ),
 			'No se pudo cambiar. Inténtalo de nuevo.' => __( 'No se pudo cambiar. Inténtalo de nuevo.', 'imagina-menu' ),
+			'Acciones'               => __( 'Acciones', 'imagina-menu' ),
+			'Secciones'              => __( 'Secciones', 'imagina-menu' ),
+			'Más información'        => __( 'Más información', 'imagina-menu' ),
+			'Escribir'               => __( 'Escribir', 'imagina-menu' ),
+			'Cómo llegar'            => __( 'Cómo llegar', 'imagina-menu' ),
+			'WhatsApp'               => __( 'WhatsApp', 'imagina-menu' ),
+			'Abierto ahora'          => __( 'Abierto ahora', 'imagina-menu' ),
+			'Cerrado'                => __( 'Cerrado', 'imagina-menu' ),
+			/* translators: %s: hora de cierre */
+			'cierra a las %s'        => __( 'cierra a las %s', 'imagina-menu' ),
+			/* translators: 1: día («hoy», «mañana», «el lunes»), 2: hora de apertura */
+			'abre %1$s a las %2$s'   => __( 'abre %1$s a las %2$s', 'imagina-menu' ),
+			'hoy'                    => __( 'hoy', 'imagina-menu' ),
+			'mañana'                 => __( 'mañana', 'imagina-menu' ),
+			'el domingo'             => __( 'el domingo', 'imagina-menu' ),
+			'el lunes'               => __( 'el lunes', 'imagina-menu' ),
+			'el martes'              => __( 'el martes', 'imagina-menu' ),
+			'el miércoles'           => __( 'el miércoles', 'imagina-menu' ),
+			'el jueves'              => __( 'el jueves', 'imagina-menu' ),
+			'el viernes'             => __( 'el viernes', 'imagina-menu' ),
+			'el sábado'              => __( 'el sábado', 'imagina-menu' ),
+			'Dom'                    => __( 'Dom', 'imagina-menu' ),
+			'Lun'                    => __( 'Lun', 'imagina-menu' ),
+			'Mar'                    => __( 'Mar', 'imagina-menu' ),
+			'Mié'                    => __( 'Mié', 'imagina-menu' ),
+			'Jue'                    => __( 'Jue', 'imagina-menu' ),
+			'Vie'                    => __( 'Vie', 'imagina-menu' ),
+			'Sáb'                    => __( 'Sáb', 'imagina-menu' ),
+			'Todos los días'         => __( 'Todos los días', 'imagina-menu' ),
+			'24 horas'               => __( '24 horas', 'imagina-menu' ),
+			/* translators: días seguidos de un horario: «Lun a Vie» */
+			'%1$s a %2$s'            => __( '%1$s a %2$s', 'imagina-menu' ),
 		);
 	}
 
@@ -317,7 +350,15 @@ final class Renderer {
 		$parts['listing'] = self::listing_on( $this->profile ) && '' !== ( $this->site['cart_url'] ?? '' ) ? $this->listing() : '';
 		// Página de categorías ([imagina_menu_categories]).
 		$parts['catalog'] = $this->profile['catalog']['enabled'] && '' !== ( $this->site['cart_url'] ?? '' ) ? $this->catalog() : '';
+		// Servicios, proyectos, sedes y blog: barra de acción, secciones y directorios.
+		$content      = $this->content();
+		$parts       += $content->render();
+		$this->labels += $content->labels;
 		return $parts;
+	}
+
+	private function content(): ContentParts {
+		return new ContentParts( $this->profile, $this->site, $this->icons, $this->s( ... ) );
 	}
 
 	/** @param array<string, mixed> $profile */
@@ -373,8 +414,11 @@ final class Renderer {
 		if ( $this->profile['catalog']['enabled'] && $this->profile['catalog']['search'] ) {
 			return true; // El campo de la página de categorías.
 		}
-		if ( self::product_head_on( $this->profile ) ) {
-			return true; // La cabecera de la ficha tiene su botón de buscar.
+		if ( self::product_head_on( $this->profile ) || ContentParts::action_head_on( $this->profile ) ) {
+			return true; // La cabecera de la ficha o del servicio tiene su botón de buscar.
+		}
+		if ( $this->profile['directory']['enabled'] && in_array( true, array_column( $this->profile['directory']['items'], 'search' ), true ) ) {
+			return true; // El campo de una página de directorio.
 		}
 		if ( $this->profile['app_bar']['enabled'] ) {
 			if ( $this->profile['app_bar']['search'] ) {
@@ -458,6 +502,7 @@ final class Renderer {
 		$html .= $this->drawer_head();
 		$html .= 'top' === $d['block']['place'] ? $this->block() : '';
 		$html .= 'top' === $d['banners_position'] ? $this->banners() : '';
+		$html .= 'top' === $d['places']['place'] ? $this->content()->places( $this->offset() ) : '';
 		$html .= '<nav class="imm-nav" aria-label="' . esc_attr( $this->s( 'Menú principal' ) ) . '">';
 		if ( 'slide' === $mode || 'grid' === $mode ) {
 			$html .= '<div class="imm-nav-bar" hidden><button type="button" class="imm-back" data-imm-back>'
@@ -473,6 +518,7 @@ final class Renderer {
 		}
 		$html .= '</nav>';
 		$html .= 'bottom' === $d['banners_position'] ? $this->banners() : '';
+		$html .= 'bottom' === $d['places']['place'] ? $this->content()->places( $this->offset() ) : '';
 		$html .= $this->drawer_foot();
 		$html .= '</div>';
 		if ( 'outside' === $d['close_position'] ) {
@@ -614,13 +660,17 @@ final class Renderer {
 		if ( empty( $hours['enabled'] ) || ! $hours['days'] ) {
 			return '';
 		}
-		$offset = function_exists( 'wp_timezone' ) ? (int) round( wp_timezone()->getOffset( new \DateTimeImmutable( '@' . $this->now() ) ) / 60 ) : 0;
 		return self::attrs(
 			array(
-				'data-imm-hours' => implode( ',', $hours['days'] ) . '|' . $hours['from'] . '|' . $hours['to'] . '|' . $offset,
+				'data-imm-hours' => implode( ',', $hours['days'] ) . '|' . $hours['from'] . '|' . $hours['to'] . '|' . $this->offset(),
 				'data-off'       => (string) $hours['off_label'],
 			)
 		);
+	}
+
+	/** Desfase con UTC de la hora del sitio, en minutos. */
+	private function offset(): int {
+		return function_exists( 'wp_timezone' ) ? (int) round( wp_timezone()->getOffset( new \DateTimeImmutable( '@' . $this->now() ) ) / 60 ) : 0;
 	}
 
 	/**
@@ -738,12 +788,13 @@ final class Renderer {
 		$children = $item['children'];
 		$classes  = 'imm-it' . ( $item['highlight'] ? ' imm-hl' : '' ) . ( '' !== $item['css_class'] ? ' ' . $item['css_class'] : '' );
 		$inner    = $this->item_inner( $item );
+		$li       = ( 0 === $depth ? Trail::ROOT : '<li' ) . ' class="'; // Para marcar en cada visita el de primer nivel que contiene la página actual.
 
 		if ( ! $children ) {
 			if ( '' === $item['url'] ) {
-				return '<li class="' . esc_attr( $classes ) . '"><span class="imm-a imm-a--text">' . $inner . '</span></li>';
+				return $li . esc_attr( $classes ) . '"><span class="imm-a imm-a--text">' . $inner . '</span></li>';
 			}
-			return '<li class="' . esc_attr( $classes ) . '"><a class="imm-a" href="' . esc_url( $item['url'] ) . '"' . $this->link_attrs( $item ) . '>' . $inner . '</a></li>';
+			return $li . esc_attr( $classes ) . '"><a class="imm-a" href="' . esc_url( $item['url'] ) . '"' . $this->link_attrs( $item ) . '>' . $inner . '</a></li>';
 		}
 
 		// El padre de un submenú no se puede tocar (abre el submenú): «Ver todo …» lleva a su página.
@@ -768,7 +819,7 @@ final class Renderer {
 
 		// Acordeón con uno abierto a la vez: lo hace el navegador (<details name>), también sin JS.
 		$name = 'accordion' === $this->profile['drawer']['submenu_mode'] && $this->profile['drawer']['single_open'] ? ' name="' . esc_attr( 'imm-g-' . $group ) . '"' : '';
-		return '<li class="' . esc_attr( $classes . ' imm-has' ) . '"><details class="imm-sub" id="imm-s-' . esc_attr( $item['id'] ) . '"' . $name . '>'
+		return $li . esc_attr( $classes . ' imm-has' ) . '"><details class="imm-sub" id="imm-s-' . esc_attr( $item['id'] ) . '"' . $name . '>'
 			. '<summary class="imm-a">' . $inner . $this->chevron() . '</summary>'
 			. '<ul class="imm-level" role="list" data-title="' . esc_attr( $item['label'] ) . '">' . $sub . '</ul>' . $tpl
 			. '</details></li>';

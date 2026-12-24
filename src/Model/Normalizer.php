@@ -64,6 +64,18 @@ final class Normalizer {
 		'listing.bar'             => array( 'pills', 'split', 'floating', 'icons', 'none' ),
 		'listing.filter'          => array( 'site', 'none' ),
 		'catalog.layout'          => array( 'rail', 'chips', 'circles', 'list', 'tiles' ),
+		'action_bar.bar'          => array( 'scroll', 'always' ),
+		'action_bar.shape'        => array( 'bar', 'floating' ),
+		'action_bar.header'       => array( 'normal', 'solid', 'transparent' ),
+		'action_button.action'    => array( 'link', 'whatsapp', 'phone', 'email', 'map', 'share' ),
+		'action_button.style'     => array( 'main', 'alt', 'icon' ),
+		'sections.placement'      => array( 'auto', 'shortcode' ),
+		'sections.single'         => array( 'top', 'bottom' ),
+		'sections.style'          => array( 'chips', 'circles', 'cards', 'chips_img', 'rows', 'tiles' ),
+		'sections.size'           => array( 'md', 'sm', 'lg' ),
+		'directory_item.layout'   => array( 'cards', 'rail', 'chips', 'circles', 'list', 'tiles' ),
+		'directory_item.orderby'  => array( 'menu_order', 'name', 'date' ),
+		'drawer.places.place'     => array( 'bottom', 'top' ),
 		'desktop.columns'         => array( 'auto', '2', '3', '4' ),
 		'desktop.headings'        => array( 'bold', 'accent', 'caps' ),
 		'desktop.groups'          => array( 'plain', 'cards' ),
@@ -121,6 +133,10 @@ final class Normalizer {
 	public const MAX_BOTTOM      = 6;
 	public const MAX_APP_BAR     = 3;
 	public const MAX_CUSTOM_CSS  = 20000;
+	public const MAX_BARS        = 5;
+	public const MAX_SECTIONS    = 5;
+	public const MAX_DIRECTORIES = 6;
+	public const MAX_PLACES      = 12;
 
 	/** Condiciones de los perfiles y qué campos usa cada una. */
 	public const RULE_TYPES = array( 'front_page', 'blog', 'page', 'post_type', 'term', 'woo', 'url', 'logged_in', 'logged_out', 'role', 'language', 'date', 'search', 'not_found', 'archive' );
@@ -220,6 +236,8 @@ final class Normalizer {
 		$drawer['call']['number'] = self::phone( (string) $drawer['call']['number'] );
 		$drawer['call']['label'] = self::text( $drawer['call']['label'], 60 ) ?: 'Llámanos';
 		$drawer['block']['content'] = self::rich( $input['drawer']['block']['content'] ?? '' );
+		$drawer['places']['title'] = self::text( $drawer['places']['title'], 60 );
+		$drawer['places']['items'] = $self->places( $input['drawer']['places']['items'] ?? array() );
 		$drawer['footer_links'] = self::links( $input['drawer']['footer_links'] ?? array(), 12 );
 		$drawer['menu_by_lang'] = self::lang_map( $input['drawer']['menu_by_lang'] ?? array() );
 		$drawer['social']       = self::social( $input['drawer']['social'] ?? array() );
@@ -245,6 +263,13 @@ final class Normalizer {
 			self::banners( $input['catalog']['banners'] ?? array(), 30 )
 		);
 		$out['listing']['quick'] = self::string_list( $input['listing']['quick'] ?? array(), array( 'sale', 'stock' ) );
+
+		$out['action_bar']['items'] = $self->action_bars( $input['action_bar']['items'] ?? array() );
+		foreach ( Defaults::profile()['action_bar']['colors'] as $key => $default ) {
+			$out['action_bar']['colors'][ $key ] = self::color( (string) ( $out['action_bar']['colors'][ $key ] ?? '' ) ) ?? $default;
+		}
+		$out['sections']['items']  = $self->sections( $input['sections']['items'] ?? array() );
+		$out['directory']['items'] = $self->directories( $input['directory']['items'] ?? array() );
 
 		$out['announce']['bg']    = self::color( (string) $out['announce']['bg'] ) ?? '#111827';
 		$out['announce']['fg']    = self::color( (string) $out['announce']['fg'] ) ?? '#ffffff';
@@ -386,6 +411,179 @@ final class Normalizer {
 			$out[] = $item;
 		}
 		return $out;
+	}
+
+	/**
+	 * Barras de acción: hasta 2 botones y 2 iconos en cada una (más no caben en un celular).
+	 *
+	 * @param mixed $items
+	 * @return list<array<string, mixed>>
+	 */
+	private function action_bars( $items ): array {
+		$out = array();
+		foreach ( is_array( $items ) ? array_slice( array_values( $items ), 0, self::MAX_BARS ) : array() as $i => $raw ) {
+			if ( ! is_array( $raw ) ) {
+				continue;
+			}
+			$bar          = $this->merge( Defaults::action_bar(), $raw, 'action_bar_item' );
+			$bar['id']    = self::id( '' !== (string) $bar['id'] ? (string) $bar['id'] : 'act_' . $i );
+			$bar['types'] = self::types( $bar['types'], 10 );
+			$bar['pages'] = self::numbers( $bar['pages'], 30 );
+			$count        = array( 'icon' => 0, 'button' => 0 );
+			$buttons      = array();
+			foreach ( is_array( $raw['buttons'] ?? null ) ? array_slice( array_values( $raw['buttons'] ), 0, 8 ) : array() as $n => $b ) {
+				if ( ! is_array( $b ) ) {
+					continue;
+				}
+				$b = $this->action_button( $b, $n );
+				if ( ++$count[ 'icon' === $b['style'] ? 'icon' : 'button' ] <= 2 ) {
+					$buttons[] = $b;
+				}
+			}
+			$bar['buttons'] = $buttons;
+			$out[]          = $bar;
+		}
+		return $out;
+	}
+
+	/**
+	 * @param array<mixed> $raw
+	 * @return array<string, mixed>
+	 */
+	private function action_button( array $raw, int $n ): array {
+		$b            = $this->merge( Defaults::action_button(), $raw, 'action_button' );
+		$b['id']      = self::id( '' !== (string) $b['id'] ? (string) $b['id'] : 'b_' . $n );
+		$b['label']   = self::text( $b['label'], 30 );
+		$b['icon']    = self::icon_name( (string) $b['icon'] );
+		$b['message'] = self::text( $b['message'], 300 );
+		$b['style']   = 'share' === $b['action'] ? 'icon' : $b['style']; // Compartir solo existe con JS: siempre un icono.
+		$value        = trim( (string) $b['value'] );
+		// Un campo personalizado como destino: «{campo:telefono}». Se comprueba al leerlo, en cada visita.
+		if ( ! preg_match( '/\{campo:[A-Za-z0-9_\-]{1,60}\}/', $value ) ) {
+			$value = match ( $b['action'] ) {
+				'whatsapp', 'phone' => preg_replace( '/[^0-9+]/', '', $value ) ?? '',
+				'email'             => sanitize_email( $value ),
+				'map'               => preg_match( '#^https?://#i', $value ) ? self::url( $value ) : self::text( $value, 200 ),
+				'share'             => '',
+				default             => self::url_with_marks( $value ),
+			};
+		} else {
+			$value = self::text( $value, 300 );
+			// Un campo solo da el dato: el protocolo lo pone el plugin (nunca «javascript:»).
+			$value = preg_match( '/^\s*(javascript|data|vbscript):/i', $value ) ? '' : $value;
+		}
+		$b['value'] = $value;
+		return $b;
+	}
+
+	/** Enlace que puede llevar {titulo} y {url} en sus parámetros: esc_url_raw() quitaría las llaves. */
+	public static function url_with_marks( string $url ): string {
+		$marks = array( '{titulo}' => 'IMMxTITULOx', '{url}' => 'IMMxURLx' );
+		return strtr( self::url( strtr( $url, $marks ) ), array_flip( $marks ) );
+	}
+
+	/**
+	 * @param mixed $items
+	 * @return list<array<string, mixed>>
+	 */
+	private function sections( $items ): array {
+		$out = array();
+		foreach ( is_array( $items ) ? array_slice( array_values( $items ), 0, self::MAX_SECTIONS ) : array() as $i => $raw ) {
+			if ( ! is_array( $raw ) ) {
+				continue;
+			}
+			$item             = $this->merge( Defaults::section(), $raw, 'section_item' );
+			$item['id']       = self::id( '' !== (string) $item['id'] ? (string) $item['id'] : 'sec_' . $i );
+			$item['type']     = sanitize_key( (string) $item['type'] );
+			$item['taxonomy'] = 'page' === $item['type'] ? '' : sanitize_key( (string) $item['taxonomy'] );
+			$item['pages']    = self::numbers( $item['pages'], 30 );
+			if ( '' !== $item['type'] ) {
+				$out[] = $item;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * @param mixed $items
+	 * @return list<array<string, mixed>>
+	 */
+	private function directories( $items ): array {
+		$out  = array();
+		$seen = array();
+		foreach ( is_array( $items ) ? array_slice( array_values( $items ), 0, self::MAX_DIRECTORIES ) : array() as $i => $raw ) {
+			if ( ! is_array( $raw ) ) {
+				continue;
+			}
+			$item       = $this->merge( Defaults::directory(), $raw, 'directory_item' );
+			$item['id'] = self::id( '' !== (string) $item['id'] ? (string) $item['id'] : 'dir_' . $i );
+			if ( isset( $seen[ $item['id'] ] ) || '' === sanitize_key( (string) $item['type'] ) ) {
+				continue; // El shortcode lo busca por su id: no puede haber dos iguales.
+			}
+			$seen[ $item['id'] ] = true;
+			$item['title']       = self::text( $item['title'], 80 );
+			$item['type']        = sanitize_key( (string) $item['type'] );
+			$item['taxonomy']    = 'page' === $item['type'] ? '' : sanitize_key( (string) $item['taxonomy'] );
+			$item['parent']      = max( 0, (int) $item['parent'] );
+			$out[]               = $item;
+		}
+		return $out;
+	}
+
+	/**
+	 * @param mixed $items
+	 * @return list<array<string, mixed>>
+	 */
+	private function places( $items ): array {
+		$out = array();
+		foreach ( is_array( $items ) ? array_slice( array_values( $items ), 0, self::MAX_PLACES ) : array() as $i => $raw ) {
+			if ( ! is_array( $raw ) ) {
+				continue;
+			}
+			$item             = $this->merge( Defaults::place(), $raw, 'place' );
+			$item['id']       = self::id( '' !== (string) $item['id'] ? (string) $item['id'] : 'place_' . $i );
+			$item['name']     = self::text( $item['name'], 60 );
+			$item['address']  = self::text( $item['address'], 160 );
+			$item['map']      = self::url( (string) $item['map'] );
+			$item['phone']    = self::phone( (string) $item['phone'] );
+			$item['whatsapp'] = preg_replace( '/[^0-9]/', '', (string) $item['whatsapp'] ) ?? '';
+			$hours            = array();
+			foreach ( is_array( $raw['hours'] ?? null ) ? array_slice( array_values( $raw['hours'] ), 0, 4 ) : array() as $h ) {
+				if ( is_array( $h ) ) {
+					$h       = self::hours( $h );
+					$hours[] = array(
+						'days' => $h['days'],
+						'from' => $h['from'],
+						'to'   => $h['to'],
+					);
+				}
+			}
+			$item['hours'] = $hours;
+			$out[]         = $item;
+		}
+		return $out;
+	}
+
+	/**
+	 * Tipos de contenido, como slugs sin repetir.
+	 *
+	 * @param mixed $list
+	 * @return list<string>
+	 */
+	private static function types( $list, int $max ): array {
+		$list = array_map( static fn( $v ) => is_scalar( $v ) ? sanitize_key( (string) $v ) : '', is_array( $list ) ? array_slice( $list, 0, $max ) : array() );
+		return array_values( array_unique( array_filter( $list, static fn( $v ) => '' !== $v ) ) );
+	}
+
+	/**
+	 * Ids positivos sin repetir.
+	 *
+	 * @param mixed $list
+	 * @return list<int>
+	 */
+	private static function numbers( $list, int $max ): array {
+		$list = array_map( static fn( $v ) => is_numeric( $v ) ? (int) $v : 0, is_array( $list ) ? array_slice( $list, 0, $max ) : array() );
+		return array_values( array_unique( array_filter( $list, static fn( $v ) => $v > 0 ) ) );
 	}
 
 	/**

@@ -39,7 +39,16 @@ final class Frontend {
 	/** Listado de categoría (o la tienda) con el módulo activo. */
 	private static bool $listing = false;
 
+	/** Barra de acción que toca en esta página (-1: ninguna). */
+	private static int $action = -1;
+
+	/** Secciones a un toque que tocan en esta página (-1: ninguna). */
+	private static int $section = -1;
+
 	private static bool $preview = false;
+
+	/** @var array{0: list<string>, 1: list<string>}|null Página que se ve y su sección, para marcarlas en el menú. */
+	private static ?array $here = null;
 
 	/** La barra superior ya se imprimió al inicio del <body>. */
 	private static bool $appbar_done = false;
@@ -49,7 +58,7 @@ final class Frontend {
 			return;
 		}
 		if ( defined( 'IMM_DISABLE' ) && IMM_DISABLE ) {
-			foreach ( array( 'imagina_menu_toggle', 'imagina_menu_subcats', 'imagina_menu_categories', 'imagina_menu_bar' ) as $tag ) {
+			foreach ( array( 'imagina_menu_toggle', 'imagina_menu_subcats', 'imagina_menu_categories', 'imagina_menu_bar', 'imagina_menu_sections', 'imagina_menu_directory' ) as $tag ) {
 				add_shortcode( $tag, '__return_empty_string' ); // Que no se lea «[imagina_menu_toggle]» en la página.
 			}
 			return;
@@ -63,6 +72,8 @@ final class Frontend {
 		add_shortcode( 'imagina_menu_subcats', array( self::class, 'listing' ) );
 		add_shortcode( 'imagina_menu_categories', array( self::class, 'catalog' ) );
 		add_shortcode( 'imagina_menu_bar', array( HeaderBar::class, 'render' ) );
+		add_shortcode( 'imagina_menu_sections', array( self::class, 'sections_shortcode' ) );
+		add_shortcode( 'imagina_menu_directory', array( self::class, 'directory' ) );
 		add_filter( 'woocommerce_add_to_cart_redirect', array( self::class, 'buy_now' ), 20 );
 	}
 
@@ -155,6 +166,7 @@ final class Frontend {
 		if ( '' !== $lang && isset( $profile['i18n'][ $lang ] ) ) {
 			$profile['parts']  = $profile['i18n'][ $lang ]['parts'];
 			$profile['sprite'] = $profile['i18n'][ $lang ]['sprite'];
+			$profile['trail']  = $profile['i18n'][ $lang ]['trail'] ?? null;
 		}
 		unset( $profile['i18n'] );
 		self::$profile   = $profile;
@@ -163,6 +175,15 @@ final class Frontend {
 		self::$listing   = '' !== ( $profile['parts']['listing'] ?? '' ) && ! empty( $profile['listing'] ) && Listing::applies( $profile['listing'] );
 		if ( self::$listing ) {
 			Listing::hooks( $profile['listing'] );
+		}
+		if ( ! self::$product && ! empty( $profile['actions'] ) ) {
+			self::$action = ActionBar::pick( $profile['actions']['bars'] );
+		}
+		if ( ! empty( $profile['sections'] ) && '' !== ( $profile['parts']['sections'] ?? '' ) ) {
+			self::$section = Sections::pick( $profile['sections']['items'], (array) ( $config['maps'] ?? array() ) );
+			if ( self::$section >= 0 && 'auto' === $profile['sections']['placement'] ) {
+				Sections::hooks( (string) $profile['sections']['single'] );
+			}
 		}
 		if ( '' !== ( $profile['parts']['hbar'] ?? '' ) && ! empty( $profile['hbar_auto'] ) ) {
 			HeaderBar::hooks();
@@ -254,10 +275,18 @@ final class Frontend {
 		return (bool) apply_filters( 'imm/excluded', false );
 	}
 
-	/** ¿Va la franja de anuncio aquí? No en las fichas con la cabecera sobre las fotos (quedaría debajo de ella). */
+	/** ¿Va la franja de anuncio aquí? No donde la cabecera es la de la ficha o la del servicio (quedaría debajo de ella). */
 	private static function announce_here(): bool {
+		return '' !== ( self::$profile['parts']['announce'] ?? '' ) && '' === self::own_head();
+	}
+
+	/** Parte que reemplaza a la barra superior en esta página: la cabecera de la ficha o la del servicio. */
+	private static function own_head(): string {
 		$parts = self::$profile['parts'] ?? array();
-		return '' !== ( $parts['announce'] ?? '' ) && ! ( self::$product && '' !== ( $parts['prodhead'] ?? '' ) );
+		if ( self::$product && '' !== ( $parts['prodhead'] ?? '' ) ) {
+			return 'prodhead';
+		}
+		return self::$action >= 0 && '' !== ( $parts['acthead'] ?? '' ) ? 'acthead' : '';
 	}
 
 	/** Barra superior y franja de anuncio al inicio del <body>: visibles en el primer pintado (su alto está reservado). */
@@ -279,10 +308,12 @@ final class Frontend {
 		if ( '' === ( $p['parts']['appbar'] ?? '' ) ) {
 			return;
 		}
-		// En la ficha, la cabecera sobre las fotos reemplaza a la barra superior.
-		if ( self::$product && '' !== ( $p['parts']['prodhead'] ?? '' ) ) {
-			$html = self::product_css() . self::product( self::finish( $p['parts']['prodhead'] ) );
-			echo self::$preview ? Preview::fingerprint( $html ) : $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- HTML compilado; los datos del producto se escapan en product().
+		// En la ficha, la cabecera sobre las fotos reemplaza a la barra superior; en un servicio, la suya.
+		$own = self::own_head();
+		if ( '' !== $own ) {
+			$html = self::finish( $p['parts'][ $own ] );
+			$html = self::product_css() . ( 'prodhead' === $own ? self::product( $html ) : ActionBar::head( $html, (array) $p['actions']['backs'] ) );
+			echo self::$preview ? Preview::fingerprint( $html ) : $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- HTML compilado; los datos del producto o del servicio se escapan al ponerlos.
 			return;
 		}
 		$html              = self::finish( $p['parts']['appbar'] );
@@ -308,8 +339,9 @@ final class Frontend {
 		$appbar = self::$appbar_done ? '' : (string) ( $parts['appbar'] ?? '' ) . ( self::announce_here() && str_contains( (string) $p['announce_css'], 'div.imm-ann{position:fixed' ) ? $parts['announce'] : '' );
 		$bbar   = self::$show_bbar ? $parts['bbar'] : '';
 		$buy    = '';
-		if ( self::$product && '' !== ( $parts['buy'] ?? '' ) ) {
-			$buy = $parts['buy'];
+		$acts   = self::$action >= 0 ? ActionBar::fill( (string) ( $parts[ 'act_' . self::$action ] ?? '' ), $p['actions']['bars'][ self::$action ] ) : '';
+		if ( '' !== $acts || ( self::$product && '' !== ( $parts['buy'] ?? '' ) ) ) {
+			$buy = '' !== $acts ? $acts : $parts['buy'];
 			if ( str_contains( $buy, 'imm-buy--scroll' ) ) {
 				// Como Amazon: la de compra aparece cuando la barra inferior se oculta al bajar. Sin
 				// barra inferior en la ficha, la de compra queda fija.
@@ -319,17 +351,18 @@ final class Frontend {
 					$bbar = str_replace( '<nav class="imm-bbar', '<nav data-hide-scroll class="imm-bbar', $bbar );
 				}
 			}
-			$buy = self::product_css() . self::product( $buy );
+			$buy = self::product_css() . ( '' !== $acts ? $buy : self::product( $buy ) );
 		}
 		$list   = array( $appbar, $p['sprite'], $parts['fab'], $drawer, $search, $bbar, $buy );
-		if ( self::$preview ) {
-			// Vista previa en vivo: cada parte lleva una huella para cambiar solo las que cambiaron.
-			$html = '';
-			foreach ( $list as $part ) {
-				$html .= Preview::fingerprint( self::finish( $part ) );
-			}
-		} else {
-			$html = self::finish( implode( '', $list ) );
+		$html   = '';
+		foreach ( $list as $part ) {
+			// Por separado: la página actual (o su sección) se marca en cada parte. En la vista previa en
+			// vivo, cada una lleva además una huella para cambiar solo las que cambiaron.
+			$part  = self::finish( $part );
+			$html .= self::$preview ? Preview::fingerprint( $part ) : $part;
+		}
+		if ( isset( $p['trail'], self::$here ) && Trail::anchors( $html, self::$here[0] ) > 1 ) {
+			$html .= '<i hidden data-imm-spy></i>'; // Página única: el JS marca la sección que se está viendo (spy.js).
 		}
 
 		if ( '' !== $p['css_url'] && null !== $p['css_url'] ) {
@@ -425,9 +458,70 @@ final class Frontend {
 		return self::$preview ? Preview::fingerprint( $html ) : $html;
 	}
 
-	/** CSS de la ficha de producto, una vez por página (junto a la cabecera o a la barra de compra). */
+	/** Secciones a un toque de esta página, con su CSS dentro. */
+	public static function sections(): string {
+		if ( self::$section < 0 || ! self::$profile ) {
+			return '';
+		}
+		return self::section( self::$section, '' );
+	}
+
+	/**
+	 * [imagina_menu_sections]: las de la página que se ve; con type="…", las de ese tipo de contenido en
+	 * cualquier página (los temas del blog en la portada).
+	 *
+	 * @param mixed $atts
+	 */
+	public static function sections_shortcode( $atts = array() ): string {
+		$type = is_array( $atts ) && is_string( $atts['type'] ?? null ) ? sanitize_key( $atts['type'] ) : '';
+		if ( '' === $type ) {
+			return self::sections();
+		}
+		foreach ( (array) ( self::$profile['sections']['items'] ?? array() ) as $i => $s ) {
+			if ( $type === $s['type'] ) {
+				return self::section( (int) $i, $type );
+			}
+		}
+		return '';
+	}
+
+	private static function section( int $i, string $type ): string {
+		$p      = self::$profile;
+		$config = self::config();
+		$s      = $p['sections']['items'][ $i ] ?? null;
+		$map    = $s ? ( $config['maps'][ $s['map'] ] ?? null ) : null;
+		if ( ! $s || ! $map ) {
+			return '';
+		}
+		$html = Sections::render( (string) $p['parts']['sections'], $p['sections'], $s, $map, (string) $p['sections_css'], $type );
+		return self::$preview ? Preview::fingerprint( $html ) : $html;
+	}
+
+	/**
+	 * Página de directorio: [imagina_menu_directory id="…"] (sin id, el primero).
+	 *
+	 * @param mixed $atts
+	 */
+	public static function directory( $atts = array() ): string {
+		$all = (array) ( self::$profile['directory'] ?? array() );
+		$id  = is_array( $atts ) && is_string( $atts['id'] ?? null ) ? sanitize_key( $atts['id'] ) : (string) array_key_first( $all );
+		$dir = $all[ $id ] ?? null;
+		if ( ! $dir ) {
+			return '';
+		}
+		$config  = self::config();
+		$profile = array(
+			'parts'       => array( 'catalog' => (string) ( self::$profile['parts'][ 'dir_' . $id ] ?? '' ) ),
+			'catalog'     => $dir,
+			'catalog_css' => $dir['css'],
+		);
+		$html = Catalog::render( $profile, (array) ( $config['maps'][ $dir['map'] ] ?? array() ), $id );
+		return self::$preview ? Preview::fingerprint( $html ) : $html;
+	}
+
+	/** CSS de la ficha de producto o de la barra de acción, una vez por página (junto a la cabecera o a la barra). */
 	private static function product_css(): string {
-		$css = (string) ( self::$profile['product_css'] ?? '' );
+		$css = (string) ( self::$profile[ self::$action >= 0 ? 'action_css' : 'product_css' ] ?? '' );
 		if ( self::$product_css_done || '' === $css ) {
 			return '';
 		}
@@ -625,25 +719,22 @@ final class Frontend {
 
 	/**
 	 * Marca el enlace de la página actual con aria-current (sirve para el estilo activo y para abrir
-	 * el panel en el nivel correcto). Un str_replace sobre HTML estático: la caché de página ya es por URL.
+	 * el panel en el nivel correcto) o, si no está en el menú, el de su sección. Un str_replace sobre
+	 * HTML estático: la caché de página ya es por URL.
 	 */
 	private static function mark_current( string $html ): string {
-		$uri  = isset( $_SERVER['REQUEST_URI'] ) ? (string) wp_unslash( $_SERVER['REQUEST_URI'] ) : '/'; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- solo se compara.
-		$path = (string) strtok( $uri, '?#' );
-		$home = wp_parse_url( home_url(), PHP_URL_SCHEME ) . '://' . wp_parse_url( home_url(), PHP_URL_HOST );
-		$port = wp_parse_url( home_url(), PHP_URL_PORT );
-		if ( $port ) {
-			$home .= ':' . $port;
+		if ( null === self::$here ) {
+			$uri   = isset( $_SERVER['REQUEST_URI'] ) ? (string) wp_unslash( $_SERVER['REQUEST_URI'] ) : '/'; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- solo se compara.
+			$path  = (string) strtok( $uri, '?#' );
+			$url   = (array) wp_parse_url( home_url() );
+			$home  = ( $url['scheme'] ?? 'https' ) . '://' . ( $url['host'] ?? '' ) . ( isset( $url['port'] ) ? ':' . $url['port'] : '' );
+			$trail = self::$profile['trail'] ?? null;
+			self::$here = array(
+				array_values( array_unique( array( $home . $path, $home . rtrim( $path, '/' ), $home . trailingslashit( $path ) ) ) ),
+				is_array( $trail ) ? Trail::sections( $trail, $home, $path ) : array(),
+			);
 		}
-		$urls = array_unique( array( $home . $path, $home . rtrim( $path, '/' ), $home . trailingslashit( $path ) ) );
-		foreach ( $urls as $url ) {
-			$attr = 'href="' . esc_url( $url ) . '"';
-			if ( str_contains( $html, $attr ) ) {
-				return str_replace( $attr, $attr . ' aria-current="page"', $html );
-			}
-		}
-		// Esta página no está en el menú: el JS no tiene que buscarla entre cientos de enlaces al abrir.
-		return str_replace( ' data-active="1"', '', $html );
+		return Trail::mark( $html, self::$here[0], self::$here[1] );
 	}
 
 	public static function is_preview(): bool {

@@ -1,0 +1,22 @@
+/* Sedes: con el texto libre (block.css) y los enlaces de la cuenta (account.css) */
+.imm-pl-i {
+	padding: 10px 0;
+	border-top: 1px solid var(--imm-border);
+}
+
+.imm-pl p {
+	margin: 0 0 4px;
+}
+
+.imm-pl summary {
+	cursor: pointer;
+}
+
+.imm-pl small {
+	color: var(--imm-muted);
+}
+
+.imm-pl small[data-on] {
+	color: inherit;
+	font-weight: 700;
+}

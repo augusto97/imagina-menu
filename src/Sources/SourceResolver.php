@@ -37,6 +37,11 @@ final class SourceResolver {
 		$this->refs['taxonomies'][ $taxonomy ] = true;
 	}
 
+	/** Tipos de contenido que se listan (secciones, directorios): publicar o quitar algo recompila. */
+	public function ref_type( string $type ): void {
+		$this->refs['post_types'][ $type ] = true;
+	}
+
 	/** @return list<string> */
 	public function missing(): array {
 		return array_map( 'strval', array_keys( $this->missing ) );

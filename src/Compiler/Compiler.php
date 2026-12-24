@@ -44,6 +44,9 @@ final class Compiler {
 	/** @var array<string, string> Cadenas traducibles encontradas. */
 	private array $strings = array();
 
+	/** @var array<string, array<string, mixed>> Mapas de contenido (ContentMap), compartidos entre perfiles. */
+	private array $maps = array();
+
 	/** @var list<int> Inicios y fines de campañas (Core\Schedule). */
 	private array $bounds = array();
 
@@ -168,6 +171,7 @@ final class Compiler {
 		$this->labels   = array();
 		$this->strings  = array();
 		$this->bounds   = array();
+		$this->maps     = array();
 		$settings       = $this->settings->get();
 		$menus    = array();
 		foreach ( $this->menus->all( $draft ) as $menu ) {
@@ -243,6 +247,10 @@ final class Compiler {
 		if ( $listing && function_exists( 'wc_get_page_id' ) ) {
 			$config['cats'] = self::category_map( self::shows_counts( $profiles ) );
 		}
+		// Lo mismo para el contenido que no es tienda (secciones y directorios).
+		if ( $this->maps ) {
+			$config['maps'] = $this->maps;
+		}
 		// Ids válidos para /hit (solo con la analítica en el servidor): el endpoint rechaza los demás.
 		if ( ! empty( $config['settings']['analytics_server'] ) ) {
 			foreach ( $this->labels as $pid => $map ) {
@@ -253,7 +261,7 @@ final class Compiler {
 		// Primero los perfiles con condiciones (en su orden); los generales al final.
 		usort( $profiles, static fn( $a, $b ) => ( $a['rules']['conditions'] ? 0 : 1 ) <=> ( $b['rules']['conditions'] ? 0 : 1 ) );
 		$config['profiles'] = $profiles;
-		$config['hash']     = substr( md5( (string) wp_json_encode( array( $profiles, $config['settings'], $config['hit_ids'] ?? array(), $config['cats'] ?? null, $config['home'], IMM_VERSION ) ) ), 0, 12 );
+		$config['hash']     = substr( md5( (string) wp_json_encode( array( $profiles, $config['settings'], $config['hit_ids'] ?? array(), $config['cats'] ?? null, $this->maps, $config['home'], IMM_VERSION ) ) ), 0, 12 );
 		return apply_filters( 'imm/compile/config', $config, $draft );
 	}
 
@@ -286,6 +294,8 @@ final class Compiler {
 			/* translators: %s: nombre del perfil */
 			$warnings[] = sprintf( __( 'En «%s» la barra superior está activa y la cabecera del tema también se ve en el celular. Indica cuál ocultar en Barra superior → Cabecera del tema.', 'imagina-menu' ), $profile['title'] );
 		}
+
+		$content = $this->content( $profile, $warnings );
 
 		foreach ( $profile['rules']['conditions'] as $c ) {
 			if ( 'term' === $c['type'] && '' !== $c['value'] ) {
@@ -355,6 +365,7 @@ final class Compiler {
 				$i18n[ $lang ] = array(
 					'parts'  => $parts,
 					'sprite' => $renderer->icons()->sprite(),
+					'trail'  => $profile['drawer']['mark_section'] ? ContentMap::trail( $parts, $lang, \ImaginaMenu\Integrations\DirectoryPage::by_type( $profile ) ) : null,
 				);
 				$this->labels[ (int) $profile['id'] ] = ( $this->labels[ (int) $profile['id'] ] ?? array() ) + $renderer->labels();
 				$this->strings                        = $this->strings + $tr->strings();
@@ -388,6 +399,7 @@ final class Compiler {
 			'rules'        => $this->expand_rules( $profile['rules'] ),
 			'parts'        => $main['parts'],
 			'sprite'       => $main['sprite'],
+			'trail'        => $main['trail'],
 			'i18n'         => $i18n,
 			'critical'     => $css['critical'],
 			'bbar_space'   => $css['bbar_space'],
@@ -405,6 +417,11 @@ final class Compiler {
 			'listing'      => '' !== $css['listing'] ? array_intersect_key( $profile['listing'], array_flip( array( 'shop', 'placement', 'subcats', 'style', 'siblings', 'hide_empty', 'count', 'sort', 'filter', 'results', 'quick', 'chips', 'columns' ) ) ) : null,
 			'catalog_css'  => $css['catalog'],
 			'catalog'      => $profile['catalog']['enabled'] ? array_diff_key( $profile['catalog'], array( 'banners' => 1 ) ) : null, // Los banners ya van en su HTML.
+			'actions'      => $content['actions'],
+			'action_css'   => $css['action'],
+			'sections'     => $content['sections'],
+			'sections_css' => $css['sections'],
+			'directory'    => $content['directory'],
 			'css_url'      => $css_url,
 			'css_inline'   => null === $css_url ? $css['full'] : '',
 			'css_size'     => strlen( $css['full'] ),
@@ -422,6 +439,162 @@ final class Compiler {
 			'sku'          => $profile['search']['sku'],
 			'color_mode'   => $profile['design']['color_mode'],
 		);
+	}
+
+	/**
+	 * Barra de acción, secciones y directorios: lo que se decide en cada visita y los mapas que leen.
+	 *
+	 * @param array<string, mixed> $profile
+	 * @param list<string>         $warnings
+	 * @return array{actions: array<string, mixed>|null, sections: array<string, mixed>|null, directory: array<string, array<string, mixed>>}
+	 */
+	private function content( array $profile, array &$warnings ): array {
+		$out = array(
+			'actions'   => null,
+			'sections'  => null,
+			'directory' => array(),
+		);
+		$ab  = $profile['action_bar'];
+		if ( $ab['enabled'] && $ab['items'] ) {
+			$bars = array();
+			foreach ( $ab['items'] as $bar ) {
+				$fields = array();
+				foreach ( $bar['buttons'] as $n => $b ) {
+					$value = ContentParts::fallback( $b, $profile );
+					if ( str_contains( $value, '{campo:' ) ) {
+						$fields[ $n ] = array(
+							'a' => $b['action'],
+							'v' => $value,
+							'm' => $b['message'],
+						);
+					} elseif ( '' === $value && 'share' !== $b['action'] ) {
+						/* translators: 1: texto del botón, 2: nombre del perfil */
+						$warnings[] = sprintf( __( 'El botón «%1$s» de la barra de acción no se muestra en «%2$s»: falta el número o el enlace.', 'imagina-menu' ), '' !== $b['label'] ? $b['label'] : $b['action'], $profile['title'] );
+					}
+				}
+				$bars[] = array(
+					'types'  => $bar['types'],
+					'ids'    => $this->pages_inside( $bar['pages'] ),
+					'fields' => $fields,
+				);
+			}
+			$out['actions'] = array(
+				'bars'  => $bars,
+				'backs' => ContentParts::action_head_on( $profile ) ? self::archives( $profile ) : array(),
+			);
+		}
+
+		$sec  = $profile['sections'];
+		$dirs = \ImaginaMenu\Integrations\DirectoryPage::by_type( $profile );
+		if ( $sec['enabled'] && $sec['items'] ) {
+			$items = array();
+			foreach ( $sec['items'] as $item ) {
+				$tree = '' === $item['taxonomy'];
+				if ( ! ContentMap::type_ok( $item['type'] ) || ( $tree && ! is_post_type_hierarchical( $item['type'] ) ) || ( ! $tree && ! ContentMap::taxonomy_ok( $item['taxonomy'], $item['type'] ) ) || ( 'page' === $item['type'] && ! $item['pages'] ) ) {
+					continue; // El tipo de contenido ya no existe (se quitó su plugin), o faltan las páginas.
+				}
+				$items[] = array(
+					'type'     => $item['type'],
+					'taxonomy' => $item['taxonomy'],
+					'map'      => $this->map(
+						array(
+							'type'     => $item['type'],
+							'taxonomy' => $item['taxonomy'],
+							'roots'    => 'page' === $item['type'] ? $item['pages'] : array(),
+							'images'   => 'chips' !== $sec['style'],
+							'counts'   => (bool) $sec['count'],
+							'directories' => $dirs,
+						)
+					),
+				);
+			}
+			$out['sections'] = $items ? array( 'items' => $items ) + array_intersect_key( $sec, array_flip( array( 'placement', 'single', 'style', 'siblings', 'hide_empty', 'count' ) ) ) : null;
+		}
+
+		if ( $profile['directory']['enabled'] ) {
+			foreach ( $profile['directory']['items'] as $dir ) {
+				if ( ! ContentMap::type_ok( $dir['type'] ) || ( '' !== $dir['taxonomy'] && ! ContentMap::taxonomy_ok( $dir['taxonomy'], $dir['type'] ) ) ) {
+					/* translators: 1: título del directorio, 2: nombre del perfil */
+					$warnings[] = sprintf( __( 'El directorio «%1$s» de «%2$s» usa un tipo de contenido que ya no existe.', 'imagina-menu' ), '' !== $dir['title'] ? $dir['title'] : $dir['id'], $profile['title'] );
+					continue;
+				}
+				$out['directory'][ $dir['id'] ] = array(
+					'map'  => $this->map(
+						array(
+							'type'     => $dir['type'],
+							'taxonomy' => $dir['taxonomy'],
+							'posts'    => '' !== $dir['taxonomy'] && $dir['posts'],
+							'parent'   => $dir['parent'],
+							'orderby'  => $dir['orderby'],
+							'images'   => $dir['images'],
+							'excerpt'  => 'cards' === $dir['layout'] && $dir['excerpt'],
+						)
+					),
+					'css'  => CssBuilder::directory( $dir ),
+				) + array_intersect_key( $dir, array_flip( array( 'layout', 'groups', 'images', 'hide_empty', 'view_all' ) ) );
+				$this->resolver->ref_post( \ImaginaMenu\Integrations\DirectoryPage::id( $dir['id'] ) );
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Clave del mapa con esas opciones (se arma una vez aunque lo usen varios módulos o perfiles).
+	 *
+	 * @param array<string, mixed> $o
+	 */
+	private function map( array $o ): string {
+		$key = substr( md5( (string) wp_json_encode( $o ) ), 0, 10 );
+		if ( ! isset( $this->maps[ $key ] ) ) {
+			$this->maps[ $key ] = ContentMap::build( $o, $this->resolver );
+		}
+		return $key;
+	}
+
+	/**
+	 * Páginas elegidas (con sus traducciones) y todo lo que tienen dentro.
+	 *
+	 * @param list<int> $ids
+	 * @return list<int>
+	 */
+	private function pages_inside( array $ids ): array {
+		if ( ! $ids ) {
+			return array();
+		}
+		$all = self::translations( $ids, 'post', '' );
+		foreach ( $all as $id ) {
+			$type = (string) get_post_type( $id );
+			$this->resolver->ref_post( $id );
+			if ( is_post_type_hierarchical( $type ) ) {
+				$this->resolver->ref_type( $type );
+				$inside = get_pages(
+					array(
+						'child_of'  => $id,
+						'post_type' => $type,
+					)
+				);
+				$all    = array_merge( $all, array_map( 'intval', wp_list_pluck( is_array( $inside ) ? $inside : array(), 'ID' ) ) );
+			}
+		}
+		return array_values( array_unique( $all ) );
+	}
+
+	/**
+	 * Página que lista cada tipo de contenido: a donde lleva «volver» sin JS.
+	 *
+	 * @param array<string, mixed> $profile
+	 * @return array<string, string>
+	 */
+	private static function archives( array $profile ): array {
+		$out  = array();
+		$dirs = \ImaginaMenu\Integrations\DirectoryPage::by_type( $profile );
+		foreach ( get_post_types( array( 'public' => true ) ) as $type ) {
+			$url = in_array( $type, array( 'page', 'attachment' ), true ) ? '' : ContentMap::archive( $type, '', $dirs );
+			if ( '' !== $url ) {
+				$out[ $type ] = $url;
+			}
+		}
+		return $out;
 	}
 
 	/**

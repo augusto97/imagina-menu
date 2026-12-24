@@ -1,0 +1,14 @@
+/* Barra de acción: el nombre de lo que se ve, a la izquierda, en dos líneas como mucho. */
+.imm-act-n {
+	display: -webkit-box;
+	flex: 1 1 0;
+	font-size: 14px;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+
+/* Con dos botones, primero caben ellos */
+.imm-buy--full .imm-act-n {
+	flex: none;
+	width: 27%;
+}

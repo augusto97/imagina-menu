@@ -93,6 +93,9 @@ final class Defaults {
 				'view_all_position' => 'bottom', // bottom | top — «Ver todo …» al final o al inicio de cada submenú
 				'show_level_title' => true,
 				'open_active'      => true,
+				// Un artículo, un proyecto o un producto que no está en el menú marca su sección («Blog», su
+				// categoría) en el panel y en las barras. En una página única, la sección que se está viendo.
+				'mark_section'     => true,
 				'remember_level'   => false,
 				'single_open'      => false, // acordeón: al abrir un submenú se cierra el que estaba abierto
 				'swipe_close'      => true,
@@ -130,6 +133,13 @@ final class Defaults {
 					'enabled' => false,
 					'label'   => '',
 					'url'     => '',
+				),
+				// Sedes: dirección, cómo llegar, llamar, WhatsApp y si está abierta ahora (lo decide el navegador).
+				'places'           => array(
+					'enabled' => false,
+					'title'   => 'Nuestras sedes',
+					'place'   => 'bottom', // bottom (antes del pie) | top (bajo el buscador)
+					'items'   => array(), // hasta 12: self::place()
 				),
 				'footer_links'     => array(), // [{label, url, icon}]
 				'social'           => array(), // [{network, url}]
@@ -290,6 +300,46 @@ final class Defaults {
 				'search'     => false, // campo que abre el buscador, encima de las categorías
 				'banners'    => array(), // [{image, url, alt, from, to, term}]: term 0 = arriba de todas
 			),
+			// Barra de acción en cada servicio, proyecto, sede o página («Cotizar», «Agendar», WhatsApp con el
+			// nombre de lo que se ve), como la de compra de una tienda. Solo en celulares.
+			'action_bar'          => array(
+				'enabled'       => false,
+				'items'         => array(), // hasta 5: self::action_bar(). En cada página sale la primera que le toca.
+				'bar'           => 'scroll', // scroll (al bajar, en lugar de la barra inferior) | always
+				'shape'         => 'bar', // bar | floating
+				'custom_colors' => false,
+				'colors'        => array(
+					'main_bg' => '#2563eb', // botón principal
+					'main_fg' => '#ffffff',
+					'alt_bg'  => '#111827', // segundo botón
+					'alt_fg'  => '#ffffff',
+				),
+				// Cabecera con volver, el nombre y compartir. Reemplaza a la barra superior en esas páginas.
+				'header'        => 'normal', // normal | solid | transparent (sobre la foto de arriba)
+				'title'         => true, // el nombre de lo que se ve en la cabecera
+				'share'         => true,
+			),
+			// Secciones a un toque: los temas del blog, los sectores de los proyectos o los servicios de su mismo
+			// grupo, arriba del listado o del contenido (como las subcategorías de una tienda).
+			'sections'            => array(
+				'enabled'    => false,
+				'items'      => array(), // hasta 5: self::section()
+				'placement'  => 'auto', // auto | shortcode ([imagina_menu_sections])
+				'single'     => 'top', // en un servicio o una página: top | bottom del contenido
+				'style'      => 'chips', // circles | cards | chips | chips_img | rows | tiles
+				'size'       => 'md',
+				'all'        => true, // «Todo» al principio
+				'siblings'   => true, // sin nada dentro: lo de su mismo nivel, con lo actual marcado
+				'hide_empty' => true,
+				'count'      => false,
+				'desktop'    => false,
+			),
+			// Páginas de directorio: todos los servicios, los proyectos por sector, las sedes o los temas del blog.
+			// Cada una es una página con [imagina_menu_directory id="…"], con el diseño de la de categorías.
+			'directory'           => array(
+				'enabled' => false,
+				'items'   => array(), // hasta 6: self::directory()
+			),
 			// Escritorio: el mismo panel con un botón tipo «☰ Todo» (Amazon) o con submenús en columnas
 			// a la derecha (Falabella, Mercado Libre). Se decide con CSS a partir del breakpoint.
 			'desktop'             => array(
@@ -438,6 +488,94 @@ final class Defaults {
 			'badge'      => 'none', // none | cart | custom
 			'badge_text' => '',
 			'prominent'  => false,
+		);
+	}
+
+	/**
+	 * Barra de acción de un tipo de contenido.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public static function action_bar(): array {
+		return array(
+			'id'      => '',
+			'types'   => array(), // tipos de contenido (servicio, proyecto, post…); «page»: todas las páginas
+			'pages'   => array(), // páginas concretas, con todo lo que tienen dentro
+			'name'    => false, // el nombre de lo que se ve, a la izquierda
+			'buttons' => array(), // hasta 2 botones y 2 iconos: self::action_button()
+		);
+	}
+
+	/**
+	 * Botón de la barra de acción. En el destino y en el mensaje: {titulo}, {url} y {campo:nombre} (un
+	 * campo personalizado de lo que se ve; si está vacío, el botón no sale).
+	 *
+	 * @return array<string, mixed>
+	 */
+	public static function action_button(): array {
+		return array(
+			'id'      => '',
+			'action'  => 'link', // link | whatsapp | phone | email | map | share
+			'style'   => 'main', // main | alt | icon
+			'label'   => '',
+			'icon'    => '',
+			'value'   => '', // enlace, número, correo o dirección; en WhatsApp y teléfono, vacío = el del panel
+			'message' => '', // WhatsApp y correo
+		);
+	}
+
+	/**
+	 * Secciones a un toque de un tipo de contenido.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public static function section(): array {
+		return array(
+			'id'       => '',
+			'type'     => 'post',
+			'taxonomy' => 'category', // vacío: por páginas hijas (servicios dentro de servicios)
+			'pages'    => array(), // con «page»: estas páginas y lo que tienen dentro
+		);
+	}
+
+	/**
+	 * Página de directorio.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public static function directory(): array {
+		return array(
+			'id'         => '',
+			'title'      => '',
+			'type'       => 'post',
+			'taxonomy'   => '', // agrupado por esta taxonomía; vacío: por páginas hijas
+			'posts'      => true, // el contenido dentro de cada grupo; apagado: solo los grupos
+			'parent'     => 0, // con «page»: solo lo que está dentro de esta página
+			'orderby'    => 'menu_order', // menu_order | name | date
+			'layout'     => 'cards', // rail | chips | circles | list | tiles | cards (foto, nombre y texto corto)
+			'groups'     => true,
+			'images'     => true,
+			'excerpt'    => true, // texto corto (diseño «cards»)
+			'hide_empty' => true,
+			'view_all'   => true,
+			'search'     => false,
+		);
+	}
+
+	/**
+	 * Sede.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public static function place(): array {
+		return array(
+			'id'       => '',
+			'name'     => '',
+			'address'  => '',
+			'map'      => '', // enlace propio al mapa; vacío: se busca la dirección
+			'phone'    => '',
+			'whatsapp' => '',
+			'hours'    => array(), // hasta 4 tramos: [{days, from, to}] (0 = domingo … 6 = sábado)
 		);
 	}
 

@@ -1,0 +1,40 @@
+/* Directorio en tarjetas: foto, nombre y texto corto (servicios, proyectos, sedes). */
+.imm-cat--cards {
+	--imm-cat-img: 96px;
+}
+
+.imm-cat--cards ul.imm-cat-grid {
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+	gap: 12px;
+}
+
+.imm-cat--cards a.imm-cat-i {
+	flex-direction: row;
+	align-items: center;
+	gap: 14px;
+	height: 100%;
+	overflow: hidden;
+	border: 1px solid var(--imm-border);
+	border-radius: var(--imm-r);
+	font-size: 15px;
+	font-weight: 650;
+	text-align: start;
+}
+
+.imm-cat--cards .imm-cat-img {
+	border-radius: 0;
+	font-size: 1.6em;
+}
+
+.imm-cat--cards .imm-cat-t {
+	padding: 10px 12px 10px 0;
+}
+
+.imm-cat-t small {
+	display: block;
+	margin-top: 4px;
+	color: var(--imm-muted);
+	font-size: 13px;
+	font-weight: 400;
+	line-height: 1.35;
+}

@@ -71,6 +71,10 @@ final class Invalidator {
 		add_action( 'edited_term_taxonomy', array( self::class, 'after_count' ), 10, 2 );
 		add_action( 'post_updated', array( self::class, 'post_updated' ), 10, 3 );
 		add_action( 'transition_post_status', array( self::class, 'post_status' ), 10, 3 );
+		foreach ( array( 'added_post_meta', 'updated_post_meta', 'deleted_post_meta' ) as $hook ) {
+			add_action( $hook, array( self::class, 'post_photo' ), 10, 3 );
+		}
+		add_action( 'set_object_terms', array( self::class, 'post_terms' ), 10, 6 );
 		add_action( 'pll_save_post', array( self::class, 'translated_post' ), 10, 3 );
 	}
 
@@ -116,6 +120,25 @@ final class Invalidator {
 			return;
 		}
 		if ( in_array( $post->post_type, self::refs()['post_types'], true ) ) {
+			self::dirty();
+		}
+	}
+
+	/** La foto de un servicio o proyecto que sale en una sección o en un directorio. */
+	public static function post_photo( mixed $meta_id = 0, mixed $post_id = 0, mixed $key = '' ): void {
+		if ( '_thumbnail_id' === $key && in_array( (int) $post_id, self::refs()['posts'], true ) ) {
+			self::dirty();
+		}
+	}
+
+	/** Un proyecto pasa a otro sector: cambia de grupo en su directorio. */
+	public static function post_terms( mixed $post_id = 0, mixed $terms = array(), mixed $tt_ids = array(), mixed $taxonomy = '', mixed $append = false, mixed $old = array() ): void {
+		if ( ! is_array( $tt_ids ) || ! is_array( $old ) || ! in_array( (int) $post_id, self::refs()['posts'], true ) || ! self::uses_taxonomy( $taxonomy ) ) {
+			return;
+		}
+		$tt_ids = array_map( 'intval', $tt_ids );
+		$old    = array_map( 'intval', $old );
+		if ( array_diff( $tt_ids, $old ) || ( ! $append && array_diff( $old, $tt_ids ) ) ) {
 			self::dirty();
 		}
 	}

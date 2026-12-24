@@ -28,7 +28,7 @@ final class CssBuilder {
 	/**
 	 * @param array<string, mixed> $profile
 	 * @param array<string, mixed> $settings
-	 * @return array{critical: string, bbar_space: string, announce: string, full: string, toggle: string, hbar: string, product: string, listing: string, catalog: string}
+	 * @return array{critical: string, bbar_space: string, announce: string, full: string, toggle: string, hbar: string, product: string, listing: string, action: string, sections: string, catalog: string}
 	 */
 	public static function build( array $profile, array $settings ): array {
 		$bp       = (int) $settings['breakpoint'];
@@ -155,6 +155,9 @@ final class CssBuilder {
 			'hbar'       => Renderer::hbar_on( $profile ) ? '@media (max-width:' . $bp . 'px){nav.imm-hbar{display:none!important}}@media (min-width:' . ( $bp + 1 ) . 'px){' . self::asset( 'hbar.css' ) . '}' : '',
 			// Ficha de producto: solo en las fichas, junto a su barra o su cabecera.
 			'product'    => self::product_css( $profile, $bp, $root ),
+			// Barra de acción: solo donde sale, junto a ella. Secciones: solo donde salen, dentro de su bloque.
+			'action'     => self::action_css( $profile, $bp, $root ),
+			'sections'   => self::sections_css( $profile['sections'], $bp, $root ),
 			// Listado de categoría: solo en los listados, junto a su bloque.
 			'listing'    => self::listing_css( $profile, $bp, $root ),
 			// Página de categorías: solo en esa página, dentro de su bloque.
@@ -282,13 +285,15 @@ final class CssBuilder {
 	 * @param array<string, mixed> $d
 	 */
 	private static function panel_extras( array $d ): string {
+		$places = $d['places']['enabled'] && $d['places']['items']; // Usa las piezas del texto libre y de los enlaces de la cuenta.
 		$files = array_keys(
 			array_filter(
 				array(
 					'pills'   => $d['language_switcher'] || $d['currency'],
 					'call'    => $d['call']['enabled'] && '' !== $d['call']['number'],
-					'block'   => $d['block']['enabled'] && '' !== $d['block']['content'],
-					'account' => $d['account'] && $d['account_links'],
+					'block'   => ( $d['block']['enabled'] && '' !== $d['block']['content'] ) || $places,
+					'account' => ( $d['account'] && $d['account_links'] ) || $places,
+					'places'  => $places,
 				)
 			)
 		);
@@ -357,6 +362,68 @@ final class CssBuilder {
 	}
 
 	/**
+	 * Barra de acción de servicios y proyectos: la misma de una ficha de producto, en la página donde
+	 * se imprime (sin depender de las clases que ponga el tema en el <body>).
+	 *
+	 * @param array<string, mixed> $profile
+	 */
+	private static function action_css( array $profile, int $bp, string $root ): string {
+		$a = $profile['action_bar'];
+		if ( ! $a['enabled'] || ! $a['items'] ) {
+			return '';
+		}
+		$body = 'body:not(#_)'; // Gana al espacio que reservan la barra inferior y la superior.
+		$css  = self::asset( 'product.css' );
+		if ( in_array( true, array_column( $a['items'], 'name' ), true ) ) {
+			$css .= self::asset( 'action-name.css' );
+		}
+		if ( ContentParts::action_head_on( $profile ) ) {
+			$css .= str_replace( 'body.single-product', $body, self::asset( 'product-head.css' ) ) . str_replace( '.imm-appbar{', '.imm-ph{', self::app_bar_colors( $profile['app_bar'] ) );
+			$css .= 'solid' === $a['header'] ? 'html:not(.imm-framed) ' . $body . '{padding-top:calc(56px + env(safe-area-inset-top,0px))!important}' : '';
+		}
+		if ( $a['custom_colors'] ) {
+			$c    = $a['colors'];
+			$css .= '.imm-buy{--imm-buy-ab:' . $c['main_bg'] . ';--imm-buy-af:' . $c['main_fg'] . ';--imm-buy-bb:' . $c['alt_bg'] . ';--imm-buy-bf:' . $c['alt_fg'] . '}';
+		}
+		$css .= ( '' !== $root ? $root : 'html ' ) . $body . '{padding-bottom:calc(' . ( 'floating' === $a['shape'] ? 78 : 66 ) . 'px + env(safe-area-inset-bottom,0px))!important}';
+		return '@media (max-width:' . $bp . 'px){' . $css . '}@media (min-width:' . ( $bp + 1 ) . 'px){.imm-buy,.imm-ph{display:none!important}}'
+			. ( '' !== $root ? '.imm-framed :is(.imm-buy,.imm-ph){display:none!important}' : '' );
+	}
+
+	/**
+	 * Secciones a un toque: el diseño de las subcategorías de una tienda.
+	 *
+	 * @param array<string, mixed> $s
+	 */
+	private static function sections_css( array $s, int $bp, string $root ): string {
+		return ! $s['enabled'] || ! $s['items'] ? '' : self::asset( 'subs.css' ) . self::subs_style( (string) $s['style'], (string) $s['size'] )
+			// Dentro de la rejilla de entradas del tema: la fila completa.
+			. '.imm-secs{grid-column:1/-1;flex:0 0 100%;width:100%;margin-top:8px}'
+			. ( $s['desktop'] ? '' : '@media (min-width:' . ( $bp + 1 ) . 'px){.imm-secs{display:none!important}}' )
+			. ( '' !== $root ? '.imm-framed .imm-secs{display:none!important}' : '' );
+	}
+
+	/** Plantilla y tamaño de las subcategorías o secciones (listing/). */
+	private static function subs_style( string $style, string $size ): string {
+		$files = match ( $style ) {
+			'rows'      => array( 'circles', 'rows' ),
+			'chips_img' => array( 'chips', 'chips-img' ),
+			default     => array( $style ),
+		};
+		$px = 'cards' === $style ? array( 'sm' => 64, 'md' => 76, 'lg' => 96 ) : array( 'sm' => 52, 'md' => 64, 'lg' => 80 );
+		return implode( '', array_map( static fn( $f ) => self::asset( 'listing/' . $f . '.css' ), $files ) ) . ( 64 !== $px[ $size ] ? '.imm-lst{--imm-sub:' . $px[ $size ] . 'px}' : '' );
+	}
+
+	/**
+	 * Página de directorio: el diseño de la página de categorías.
+	 *
+	 * @param array<string, mixed> $dir
+	 */
+	public static function directory( array $dir ): string {
+		return self::asset( 'catalog.css' ) . self::asset( 'catalog/' . $dir['layout'] . '.css' ) . ( $dir['search'] ? self::asset( 'catalog/search.css' ) : '' );
+	}
+
+	/**
 	 * CSS del listado de categoría: la base y solo la plantilla elegida de las subcategorías y de la
 	 * barra (listing/). La barra es del celular; las subcategorías, también en escritorio si se pidió.
 	 *
@@ -368,19 +435,7 @@ final class CssBuilder {
 		}
 		$l   = $profile['listing'];
 		$bar = 'none' !== $l['bar'] && ( $l['sort'] || 'none' !== $l['filter'] );
-		$css = self::asset( 'listing.css' );
-		if ( $l['subcats'] ) {
-			$files = match ( $l['style'] ) {
-				'rows'      => array( 'circles', 'rows' ),
-				'chips_img' => array( 'chips', 'chips-img' ),
-				default     => array( (string) $l['style'] ),
-			};
-			foreach ( $files as $file ) {
-				$css .= self::asset( 'listing/' . $file . '.css' );
-			}
-			$size = 'cards' === $l['style'] ? array( 'sm' => 64, 'md' => 76, 'lg' => 96 ) : array( 'sm' => 52, 'md' => 64, 'lg' => 80 );
-			$css .= 64 !== $size[ $l['size'] ] ? '.imm-lst{--imm-sub:' . $size[ $l['size'] ] . 'px}' : '';
-		}
+		$css = self::asset( 'subs.css' ) . self::asset( 'listing.css' ) . ( $l['subcats'] ? self::subs_style( (string) $l['style'], (string) $l['size'] ) : '' );
 		if ( $bar && $l['columns'] && 'floating' !== $l['bar'] ) {
 			// Una o dos columnas: solo cuando el visitante la elige (clase .imm-cols) y solo en el celular.
 			$css .= '@media (max-width:' . $bp . 'px){' . self::asset( 'listing/columns.css' ) . '}';

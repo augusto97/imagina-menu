@@ -28,7 +28,7 @@ $photo = static function ( string $title, int $hue ): int {
 $n   = 0;
 $add = static function ( string $type, string $title, int $parent = 0, bool $image = false ) use ( $photo, &$n ): int {
 	$text = "<!-- wp:paragraph --><p>Contenido de $title para probar el menú en una página larga, con texto suficiente para desplazarse.</p><!-- /wp:paragraph -->";
-	$id   = wp_insert_post( array( 'post_type' => $type, 'post_status' => 'publish', 'post_title' => $title, 'post_parent' => $parent, 'menu_order' => $n++, 'post_content' => str_repeat( $text, 14 ) ) );
+	$id   = wp_insert_post( array( 'post_type' => $type, 'post_status' => 'publish', 'post_title' => $title, 'post_parent' => $parent, 'menu_order' => $n++, 'post_excerpt' => "Resumen de $title en una línea o dos.", 'post_content' => str_repeat( $text, 14 ) ) );
 	if ( $image ) {
 		set_post_thumbnail( $id, $photo( $title, $n ) );
 	}
@@ -53,12 +53,16 @@ foreach ( array( 'Consultoría' => array( 'Estrategia', 'Finanzas', 'Procesos' )
 foreach ( array( 'Edificio Central', 'Clínica del Norte', 'Portal Rural', 'Museo Digital' ) as $i => $title ) {
 	wp_set_object_terms( $add( 'proyecto', $title, 0, true ), $i % 2 ? 'Salud' : 'Construcción', 'sector' );
 }
-foreach ( array( 'Manizales', 'Bogotá', 'Medellín' ) as $title ) {
-	$add( 'sede', $title );
+foreach ( array( 'Manizales' => '+576061111111', 'Bogotá' => '+576012222222', 'Medellín' => '' ) as $title => $number ) {
+	update_post_meta( $add( 'sede', $title ), 'telefono', $number );
 }
 $categories = array( wp_create_category( 'Noticias' ), wp_create_category( 'Guías' ) );
 for ( $i = 1; $i <= 6; $i++ ) {
 	wp_set_post_categories( $add( 'post', "Artículo $i", 0, true ), array( $categories[ $i % 2 ] ) );
+}
+
+foreach ( array( 'servicios' => 'Todos los servicios', 'proyectos' => 'Proyectos por sector' ) as $dir => $title ) {
+	\ImaginaMenu\Integrations\DirectoryPage::ensure( $dir, $title );
 }
 
 $menus    = new MenuRepository();
@@ -88,6 +92,12 @@ $replace = array(
 		'whatsapp'     => $on + array( 'number' => $mobile ),
 		'call'         => $on + array( 'number' => $phone ),
 		'cta'          => $on + array( 'label' => 'Agenda una cita', 'url' => '/contacto/' ),
+		'places'       => $on + array(
+			'items' => array(
+				array( 'id' => 'mzl', 'name' => 'Manizales', 'address' => 'Carrera 23 # 25-32', 'phone' => '+576061111111', 'whatsapp' => '573001112233', 'hours' => array( array( 'days' => array( 1, 2, 3, 4, 5 ), 'from' => '08:00', 'to' => '18:00' ), array( 'days' => array( 6 ), 'from' => '09:00', 'to' => '13:00' ) ) ),
+				array( 'id' => 'bog', 'name' => 'Bogotá', 'address' => 'Calle 100 # 8A-49', 'hours' => array( array( 'days' => array( 0, 1, 2, 3, 4, 5, 6 ), 'from' => '00:00', 'to' => '00:00' ) ) ),
+			),
+		),
 	),
 	'app_bar'    => $on + array(
 		'hide_header' => implode( ', ', Environment::info()['theme']['header'] ),
@@ -100,6 +110,43 @@ $replace = array(
 			array( 'id' => 'b3', 'action' => 'phone', 'label' => 'Llamar', 'icon' => 'phone', 'url' => $phone ),
 			array( 'id' => 'b4', 'action' => 'whatsapp', 'label' => 'WhatsApp', 'icon' => 'si-whatsapp', 'url' => $mobile ),
 			array( 'id' => 'b5', 'action' => 'drawer', 'label' => 'Menú', 'icon' => 'menu' ),
+		),
+	),
+	// Lo que tiene un sitio sin tienda: barra de acción, secciones a un toque y directorios.
+	'action_bar' => $on + array(
+		'header' => 'solid',
+		'items'  => array(
+			array(
+				'id'      => 'servicios',
+				'types'   => array( 'servicio', 'proyecto' ),
+				'name'    => true,
+				'buttons' => array(
+					array( 'id' => 'wa', 'action' => 'whatsapp', 'style' => 'icon' ),
+					array( 'id' => 'cot', 'action' => 'link', 'label' => 'Cotizar', 'value' => '/contacto/?asunto={titulo}' ),
+				),
+			),
+			array(
+				'id'      => 'sedes',
+				'types'   => array( 'sede' ),
+				'buttons' => array(
+					array( 'id' => 'tel', 'action' => 'phone', 'value' => '{campo:telefono}' ),
+					array( 'id' => 'mapa', 'action' => 'map', 'style' => 'alt', 'value' => '{titulo}, Colombia' ),
+				),
+			),
+		),
+	),
+	'sections'   => $on + array(
+		'items' => array(
+			array( 'id' => 'blog', 'type' => 'post', 'taxonomy' => 'category' ),
+			array( 'id' => 'proy', 'type' => 'proyecto', 'taxonomy' => 'sector' ),
+			array( 'id' => 'serv', 'type' => 'servicio', 'taxonomy' => '' ),
+			array( 'id' => 'empresa', 'type' => 'page', 'taxonomy' => '', 'pages' => array( $about ) ),
+		),
+	),
+	'directory'  => $on + array(
+		'items' => array(
+			array( 'id' => 'servicios', 'title' => 'Todos los servicios', 'type' => 'servicio', 'layout' => 'cards' ),
+			array( 'id' => 'proyectos', 'title' => 'Proyectos por sector', 'type' => 'proyecto', 'taxonomy' => 'sector', 'layout' => 'rail' ),
 		),
 	),
 	'desktop'    => $on + array( 'bar' => $on + array( 'style' => 'header', 'label' => 'Menú' ) ),

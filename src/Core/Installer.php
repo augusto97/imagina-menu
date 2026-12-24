@@ -342,7 +342,12 @@ final class Installer {
 		if ( $catalog > 0 && \ImaginaMenu\Integrations\CatalogPage::SHORTCODE === trim( wp_strip_all_tags( (string) get_post_field( 'post_content', $catalog ) ) ) ) {
 			wp_trash_post( $catalog ); // A la papelera: se puede recuperar.
 		}
-		foreach ( array( SettingsRepository::OPTION, Compiler::STATE_OPTION, Compiler::DIRTY_OPTION, Compiler::REFS_OPTION, Compiler::PENDING_OPTION, self::VERSION_OPTION, \ImaginaMenu\Repository\IconRepository::OPTION, \ImaginaMenu\Repository\StyleRepository::OPTION, 'imm_labels', 'imm_i18n_strings', Storage::POINTER_OPTION, 'imm_draft_rev', 'imm_upgrade_lock', 'imm_compile_lock', \ImaginaMenu\Integrations\OffersPage::OPTION, \ImaginaMenu\Integrations\CatalogPage::OPTION ) as $option ) {
+		foreach ( \ImaginaMenu\Integrations\DirectoryPage::pages() as $dir => $page ) {
+			if ( 'page' === get_post_type( $page ) && \ImaginaMenu\Integrations\DirectoryPage::shortcode( (string) $dir ) === trim( wp_strip_all_tags( (string) get_post_field( 'post_content', $page ) ) ) ) {
+				wp_trash_post( $page );
+			}
+		}
+		foreach ( array( SettingsRepository::OPTION, Compiler::STATE_OPTION, Compiler::DIRTY_OPTION, Compiler::REFS_OPTION, Compiler::PENDING_OPTION, self::VERSION_OPTION, \ImaginaMenu\Repository\IconRepository::OPTION, \ImaginaMenu\Repository\StyleRepository::OPTION, 'imm_labels', 'imm_i18n_strings', Storage::POINTER_OPTION, 'imm_draft_rev', 'imm_upgrade_lock', 'imm_compile_lock', \ImaginaMenu\Integrations\OffersPage::OPTION, \ImaginaMenu\Integrations\CatalogPage::OPTION, \ImaginaMenu\Integrations\DirectoryPage::OPTION ) as $option ) {
 			delete_option( $option );
 		}
 		// La página «Ofertas» (si se creó) es contenido del sitio: se conserva.

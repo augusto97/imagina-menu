@@ -157,7 +157,7 @@ function track( e: 'open' | 'click' | 'search' | 'bbar' | 'term', id = '', label
 
 /** Módulos bajo demanda, junto a core.js y con su misma versión (?ver=). */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const lazy = ( name: 'track' | 'prefetch' | 'desktop' | 'gestures' | 'recent' | 'live' | 'hours' | 'product' | 'listing' | 'announce' | 'actions' ): Promise<any> => {
+const lazy = ( name: 'track' | 'prefetch' | 'desktop' | 'gestures' | 'recent' | 'live' | 'hours' | 'product' | 'listing' | 'announce' | 'actions' | 'spy' ): Promise<any> => {
 	const url = new URL( name + '.js', import.meta.url );
 	url.search = new URL( import.meta.url ).search;
 	return import( /* @vite-ignore */ url.href );
@@ -669,7 +669,7 @@ function boot(): void {
 		initKeyboardWatch,
 		// Ficha de producto (barra de compra o cabecera sobre las fotos), listado y franja de anuncio.
 		() => {
-			for ( const [ sel, name ] of [ [ 'product],[data-imm-ph', 'product' ], [ 'listing', 'listing' ], [ 'ann', 'announce' ], [ 'do=share', 'actions' ] ] as const )
+			for ( const [ sel, name ] of [ [ 'product],[data-imm-ph', 'product' ], [ 'listing', 'listing' ], [ 'ann', 'announce' ], [ 'do=share', 'actions' ], [ 'spy', 'spy' ] ] as const )
 				if ( qs( `[data-imm-${ sel }]` ) ) lazy( name ).then( ( m ) => m.start() ).catch( () => {} );
 		},
 	] ) {

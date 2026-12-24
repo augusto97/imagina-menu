@@ -16,7 +16,8 @@ use ImaginaMenu\Integrations\Languages;
  */
 final class Catalog {
 
-	private static bool $done = false;
+	/** @var array<string, bool> Las que ya se imprimieron en esta página. */
+	private static array $done = array();
 
 	/** Fotos que se cargan enseguida (las demás al verse; las de los paneles ocultos, nunca). */
 	private const EAGER = 6;
@@ -29,14 +30,15 @@ final class Catalog {
 	/**
 	 * @param array<string, mixed> $profile Perfil compilado (con parts['catalog'], catalog y catalog_css).
 	 * @param array<string, mixed> $map     Mapa de categorías compilado.
+	 * @param string               $key     Página de directorio (cada una se imprime una vez).
 	 */
-	public static function render( array $profile, array $map ): string {
+	public static function render( array $profile, array $map, string $key = '' ): string {
 		$html = (string) ( $profile['parts']['catalog'] ?? '' );
 		$c    = (array) ( $profile['catalog'] ?? array() );
-		if ( self::$done || '' === $html || ! $c || empty( $map['cats'] ) ) {
+		if ( isset( self::$done[ $key ] ) || '' === $html || ! $c || empty( $map['cats'] ) ) {
 			return '';
 		}
-		self::$done   = true;
+		self::$done[ $key ] = true;
 		self::$images = 0;
 		$lang  = Languages::current();
 		$roots = (array) ( $map['roots'][ $lang ] ?? reset( $map['roots'] ) ?: array() );
@@ -62,8 +64,8 @@ final class Catalog {
 
 		$layout = (string) ( $c['layout'] ?? 'rail' );
 		$body   = '';
-		if ( 'circles' === $layout || 'tiles' === $layout ) {
-			$body = self::grid( $roots, $cats, $c );
+		if ( in_array( $layout, array( 'circles', 'tiles', 'cards' ), true ) ) {
+			$body = '' !== $key && ! empty( $c['groups'] ) ? self::grouped( $roots, $cats, $kids, $c, $chev ) : self::grid( $roots, $cats, $c );
 		} elseif ( 'list' === $layout ) {
 			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- solo elige cuál se abre.
 			$asked = isset( $_GET['cat'] );
@@ -76,9 +78,9 @@ final class Catalog {
 			// Columna + rejilla y chips: radio, etiqueta y panel por categoría (el CSS muestra el marcado).
 			foreach ( $roots as $id ) {
 				$t     = $cats[ $id ];
-				$rid   = 'imm-c-' . (int) $id;
+				$rid   = 'imm-c-' . $key . (int) $id;
 				$pane  = self::pane( (int) $id, $cats, $kids, $c, $all, $chev, $id !== $open );
-				$body .= '<div class="imm-cat-g"><input type="radio" class="imm-cat-r" name="imm-cat" id="' . $rid . '"' . ( $id === $open ? ' checked' : '' ) . '><label for="' . $rid . '">' . $t['n'] . '</label><div class="imm-cat-p">' . $pane . '</div></div>';
+				$body .= '<div class="imm-cat-g"><input type="radio" class="imm-cat-r" name="imm-cat' . $key . '" id="' . $rid . '"' . ( $id === $open ? ' checked' : '' ) . '><label for="' . $rid . '">' . $t['n'] . '</label><div class="imm-cat-p">' . $pane . '</div></div>';
 			}
 			if ( 'rail' === $layout ) {
 				// Una fila por categoría y la última flexible: el panel crece sin estirar la columna.
@@ -86,7 +88,7 @@ final class Catalog {
 			}
 		}
 		// El CSS va dentro del bloque (primer hijo): viaja con él en la vista previa en vivo.
-		return str_replace( array( '<div data-imm-catalog>', Renderer::C_BODY ), array( '<div data-imm-catalog><style id="imm-catalog-css">' . $profile['catalog_css'] . '</style>', $body ), $html );
+		return str_replace( array( '<div data-imm-catalog>', Renderer::C_BODY ), array( '<div data-imm-catalog><style' . ( '' === $key ? ' id="imm-catalog-css"' : '' ) . '>' . $profile['catalog_css'] . '</style>', $body ), $html );
 	}
 
 	/**
@@ -117,6 +119,29 @@ final class Catalog {
 	}
 
 	/**
+	 * Directorio con todo a la vista: los que tienen algo dentro, como título con su rejilla («Salud» y sus
+	 * proyectos); los demás, juntos al principio.
+	 *
+	 * @param list<int>                        $roots
+	 * @param array<int, array<string, mixed>> $cats
+	 * @param array<int, list<int>>            $kids
+	 * @param array<string, mixed>             $c
+	 */
+	private static function grouped( array $roots, array $cats, array $kids, array $c, string $chev ): string {
+		$loose = array();
+		$html  = '';
+		foreach ( $roots as $id ) {
+			$inside = array_values( array_filter( (array) ( $kids[ $id ] ?? array() ), static fn( $k ) => self::visible( (int) $k, $cats, $c ) ) );
+			if ( ! $inside ) {
+				$loose[] = $id;
+				continue;
+			}
+			$html .= '<div class="imm-cat-h"><a href="' . $cats[ $id ]['u'] . '">' . $cats[ $id ]['n'] . $chev . '</a></div>' . self::grid( $inside, $cats, $c );
+		}
+		return ( $loose ? self::grid( $loose, $cats, $c ) : '' ) . $html;
+	}
+
+	/**
 	 * Rejilla de categorías con foto.
 	 *
 	 * @param list<int>                         $ids
@@ -127,7 +152,8 @@ final class Catalog {
 		$html = '<ul class="imm-cat-grid" role="list">';
 		foreach ( $ids as $id ) {
 			$t     = $cats[ $id ];
-			$html .= '<li><a class="imm-cat-i" href="' . $t['u'] . '">' . self::image( $t, $c, $hidden ) . '<span class="imm-cat-t">' . $t['n'] . '</span></a></li>';
+			$text  = isset( $t['d'] ) && 'cards' === ( $c['layout'] ?? '' ) ? '<small>' . $t['d'] . '</small>' : '';
+			$html .= '<li><a class="imm-cat-i" href="' . $t['u'] . '">' . self::image( $t, $c, $hidden ) . '<span class="imm-cat-t">' . $t['n'] . $text . '</span></a></li>';
 		}
 		return $html . '</ul>';
 	}
@@ -147,7 +173,7 @@ final class Catalog {
 		}
 		// En los paneles ocultos, lazy: el navegador no las pide hasta que se abre el panel.
 		$lazy = $hidden || self::$images++ >= self::EAGER;
-		$set  = '' !== $t['I'] ? ' srcset="' . $t['i'] . ' 150w, ' . $t['I'] . ' 300w" sizes="' . ( 'tiles' === ( $c['layout'] ?? '' ) ? 200 : 80 ) . 'px"' : '';
+		$set  = '' !== $t['I'] ? ' srcset="' . $t['i'] . ' 150w, ' . $t['I'] . ' 300w" sizes="' . ( 'tiles' === ( $c['layout'] ?? '' ) ? 200 : ( 'cards' === ( $c['layout'] ?? '' ) ? 96 : 80 ) ) . 'px"' : '';
 		return '<span class="imm-cat-img"><img src="' . $t['i'] . '"' . $set . ' alt="" width="150" height="150" decoding="async"' . ( $lazy ? ' loading="lazy"' : '' ) . '></span>';
 	}
 
@@ -168,6 +194,6 @@ final class Catalog {
 
 	/** Solo para las pruebas. */
 	public static function reset(): void {
-		self::$done = false;
+		self::$done = array();
 	}
 }

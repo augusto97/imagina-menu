@@ -127,7 +127,7 @@ export function start(): void {
 	}
 
 	// Cabecera sobre las fotos: sólida al pasar la galería (o media pantalla si no la hay).
-	if ( head ) {
+	if ( head && head.dataset.immPh !== 'solid' ) {
 		const gallery = qs<HTMLElement>( '.woocommerce-product-gallery, .product .images' );
 		let ticking = false;
 		const update = () => {

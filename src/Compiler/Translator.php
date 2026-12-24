@@ -83,6 +83,22 @@ final class Translator {
 		$p['product']['add_label']  = $this->t( $b . 'p_add', (string) $p['product']['add_label'] );
 		$p['product']['buy_label']  = $this->t( $b . 'p_buy', (string) $p['product']['buy_label'] );
 		$p['product']['message']    = $this->t( $b . 'p_msg', (string) $p['product']['message'] );
+		foreach ( $p['action_bar']['items'] as $i => $bar ) {
+			foreach ( $bar['buttons'] as $n => $button ) {
+				$key = $b . 'act_' . $bar['id'] . '_' . $button['id'];
+				$p['action_bar']['items'][ $i ]['buttons'][ $n ]['label']   = $this->t( $key, (string) $button['label'] );
+				$p['action_bar']['items'][ $i ]['buttons'][ $n ]['message'] = $this->t( $key . '_msg', (string) $button['message'] );
+			}
+		}
+		foreach ( $p['directory']['items'] as $i => $dir ) {
+			$p['directory']['items'][ $i ]['title'] = $this->t( $b . 'dir_' . $dir['id'], (string) $dir['title'] );
+		}
+		if ( $p['drawer']['places']['enabled'] ) {
+			$p['drawer']['places']['title'] = $this->t( $b . 'places', (string) $p['drawer']['places']['title'] );
+			foreach ( $p['drawer']['places']['items'] as $i => $place ) {
+				$p['drawer']['places']['items'][ $i ]['name'] = $this->t( $b . 'place_' . $place['id'], (string) $place['name'] );
+			}
+		}
 		foreach ( $p['announce']['items'] as $i => $m ) {
 			$p['announce']['items'][ $i ]['text'] = $this->t( $b . 'ann_' . $m['id'], (string) $m['text'] );
 		}
