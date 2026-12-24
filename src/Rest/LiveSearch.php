@@ -178,7 +178,9 @@ final class LiveSearch {
 					$any[ $word ] = $has( '%' . $wpdb->esc_like( $word ) . '%' );
 				}
 				// Se amplía la condición de WooCommerce; si cambiara de forma, queda la suya (solo la palabra más larga).
-				$clauses['where'] = str_replace( $any[ $main ], '( ' . implode( ' OR ', $any ) . ' )', (string) $clauses['where'] );
+				// El código de una variación (la talla M de la camisa) lleva a su producto.
+				$sku              = function_exists( 'wc_product_sku_enabled' ) && wc_product_sku_enabled() && mb_strlen( $main ) > 2 ? ' OR ' . \ImaginaMenu\Frontend\SkuSearch::condition( $main ) : '';
+				$clauses['where'] = str_replace( $any[ $main ], '( ' . implode( ' OR ', $any ) . $sku . ' )', (string) $clauses['where'] );
 
 				$first = $wpdb->esc_like( $words[0] );
 				$order = array(

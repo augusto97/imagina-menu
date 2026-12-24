@@ -14,7 +14,7 @@ mkdirSync( 'assets/dist', { recursive: true } );
  * misma de antes. El CSS propio del dueño se refuerza igual (CssBuilder::raise). El botón del shortcode
  * (toggle.css) queda fuera: su color se elige en Elementor.
  */
-const CONTROL = /^imm-(fab|bb-it|ab-(btn|logo|field|cta)|account|close|d-search|a|back|bn|cta|wa|tile|tp-(tab|all)|s-(input|back|go)|lv-(a|all)|buy-(ic|b|1|2|wa)|ph-btn|sub-i|lbar-b|sheet-x|fsheet-ok|cat-(i|all))(--[a-z-]+)?$/;
+const CONTROL = /^imm-(fab|bb-it|ab-(btn|logo|field|cta)|account|close|d-search|a|back|bn|cta|wa|tile|tp-(tab|all)|s-(input|back|go)|lv-(a|all)|buy-(ic|b|1|2|wa)|ph-btn|sub-i|lbar-b|sheet-x|fsheet-ok|cat-(i|all)|ann-(m|x)|opt-(x|ok))(--[a-z-]+)?$/;
 const boost = { type: 'pseudo-class', kind: 'not', selectors: [ [ { type: 'id', name: '_' } ] ] };
 const visitor = {
 	Selector( selector ) {
@@ -39,7 +39,7 @@ const inlineCss = {
 	},
 };
 
-const entries = [ 'core', 'track', 'prefetch', 'desktop', 'preview', 'gestures', 'recent', 'live', 'hours', 'product', 'listing' ];
+const entries = [ 'core', 'track', 'prefetch', 'desktop', 'preview', 'gestures', 'recent', 'live', 'hours', 'product', 'options', 'listing', 'announce' ];
 await build( {
 	entryPoints: entries.map( ( name ) => `frontend/src/${ name }.ts` ),
 	outdir: 'assets/dist',
@@ -64,7 +64,7 @@ for ( const name of entries ) {
 	writeFileSync( file, code );
 }
 
-for ( const name of [ 'critical', 'fab', 'toggle', 'bbar', 'product', 'product-head', 'listing', 'catalog', 'drawer', 'two-pane', 'tabs', 'grid', 'cascade', 'appbar' ] ) {
+for ( const name of [ 'critical', 'fab', 'toggle', 'bbar', 'product', 'product-head', 'announce', 'listing', 'catalog', 'drawer', 'two-pane', 'tabs', 'grid', 'cascade', 'appbar' ] ) {
 	const { code } = transform( {
 		filename: `${ name }.css`,
 		code: readFileSync( `frontend/css/${ name }.css` ),

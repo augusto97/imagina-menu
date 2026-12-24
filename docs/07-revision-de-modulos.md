@@ -40,6 +40,6 @@ Sin probar: iPhone/Safari y Android reales, lectores de pantalla en celular, WPM
 
 ## Orden sugerido
 
-1. **Vender más**: hoja de talla y color, franja de anuncio, accesos rápidos del listado, búsqueda por código.
+1. **Vender más** (hecho en la 0.11.0): hoja de talla y color, franja de anuncio, accesos rápidos del listado, búsqueda por código.
 2. **Decidir mejor**: analítica con ítems sin uso, qué se busca y qué no aparece; duplicar perfiles y condiciones que faltan.
 3. **Más flexible**: bloque libre, botón «Llamar», icono propio, compartir, mini-carrito, estilos propios, moneda, importar de otros plugins.

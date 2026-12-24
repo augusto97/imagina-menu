@@ -141,6 +141,8 @@ final class Defaults {
 				'popular'     => array(), // [string]
 				'recent'      => true,
 				'live'        => true, // resultados mientras se escribe (buscador propio)
+				'sku'         => true, // la página de resultados también busca por código (SKU), con las variaciones
+				'cats'        => false, // categorías principales con foto antes de escribir
 				'provider'    => 'auto', // auto (Imagina Search si está activo) | native
 				// Diseño (plantillas en el admin).
 				'header'      => 'plain', // plain | color (la cabecera del panel)
@@ -190,8 +192,17 @@ final class Defaults {
 					'cta_fg'    => '#0f172a',
 				),
 			),
-			// Escritorio: el mismo panel con un botón tipo «☰ Todo» (Amazon) o con submenús en columnas
-			// a la derecha (Falabella, Mercado Libre). Se decide con CSS a partir del breakpoint.
+			// Franja de anuncio («Envío gratis desde $150.000», «Black Friday»): el primer mensaje vigente. Al
+			// inicio del <body>: debajo de la barra superior (se va al bajar) o encima de ella (siempre a la vista).
+			'announce'            => array(
+				'enabled' => false,
+				'place'   => 'below', // below | above (encima de la barra superior)
+				'desktop' => false,
+				'close'   => true, // el visitante puede cerrarla (hasta que cambie el mensaje)
+				'bg'      => '#111827',
+				'fg'      => '#ffffff',
+				'items'   => array(), // [{id, text, url, icon, countdown, from, to}]: se ve el primero vigente
+			),
 			// Ficha de producto (WooCommerce, solo en celulares): barra de compra y cabecera sobre las fotos,
 			// como Amazon, Mercado Libre, AliExpress y Temu. Todo opcional.
 			'product'             => array(
@@ -200,6 +211,9 @@ final class Defaults {
 				// botón de comprar de la ficha sale de la vista) | always | none
 				'bar'           => 'scroll',
 				'price'         => true, // precio en la barra
+				// Talla, color y cantidad en una hoja desde abajo (Temu, AliExpress) al tocar la barra de compra.
+				'sheet'         => true,
+				'low_stock'     => false, // «Quedan 3», desde el umbral de pocas existencias de WooCommerce
 				'add_label'     => 'Agregar al carrito',
 				'second'        => 'none', // none | buy_now | whatsapp
 				'buy_label'     => 'Comprar ahora',
@@ -239,6 +253,9 @@ final class Defaults {
 				'filter_selector' => '', // dónde están esos filtros; vacío = detectarlos
 				'results'         => true, // «128 resultados»
 				'sticky'          => true, // la barra queda fija arriba al bajar
+				'quick'           => array(), // accesos rápidos: sale (En oferta) | stock (Disponibles)
+				'chips'           => true, // filtros activos con × para quitarlos
+				'columns'         => false, // botón para ver una o dos columnas
 				'hide_theme'      => true, // ocultar el orden y el contador del tema en el celular
 			),
 			// Página «Todas las categorías» (la pestaña «Categorías» de AliExpress o Temu): la página que
@@ -251,6 +268,8 @@ final class Defaults {
 				'hide_empty' => true,
 				'view_all'   => true, // «Ver todo» arriba de cada categoría
 			),
+			// Escritorio: el mismo panel con un botón tipo «☰ Todo» (Amazon) o con submenús en columnas
+			// a la derecha (Falabella, Mercado Libre). Se decide con CSS a partir del breakpoint.
 			'desktop'             => array(
 				'enabled'    => false,
 				'floating'   => false, // botón flotante también en escritorio (si no: shortcode, bloque o selector)
@@ -352,6 +371,23 @@ final class Defaults {
 			'icon'   => 'star', // con «button» puede ir vacío (solo texto)
 			'label'  => '', // texto del botón; en los iconos, lo que lee el lector de pantalla
 			'url'    => '', // enlace, o número de WhatsApp o teléfono
+		);
+	}
+
+	/**
+	 * Mensaje de la franja de anuncio.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public static function announcement(): array {
+		return array(
+			'id'        => '',
+			'text'      => '',
+			'url'       => '',
+			'icon'      => '',
+			'countdown' => false, // cuenta regresiva hasta la fecha de fin
+			'from'      => '',
+			'to'        => '',
 		);
 	}
 

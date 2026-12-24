@@ -16,7 +16,7 @@ const fabWorst = [ 'fab.css', heaviestOf( [ 'fab/bottom-left.css', 'fab/bottom-r
 const critical = [ 'critical.css', ...fabWorst, ...bbarWorst ].map( ( f ) => dist + f );
 // Diseño de la cascada y del buscador (van en el CSS completo): la variante más pesada de cada opción.
 const deskWorst = [ heaviestOf( [ 'desktop/headings-accent.css', 'desktop/headings-caps.css' ] ), 'desktop/groups-cards.css', heaviestOf( [ 'desktop/active-bar.css', 'desktop/active-solid.css' ] ), 'desktop/images.css', 'desktop/view-all-bottom.css' ].map( ( f ) => dist + f );
-const searchWorst = [ 'search/header-color.css', heaviestOf( [ 'search/field-rounded.css', 'search/field-underline.css' ] ), 'search/list.css', 'search/sheet.css' ].map( ( f ) => dist + f );
+const searchWorst = [ 'search/header-color.css', heaviestOf( [ 'search/field-rounded.css', 'search/field-underline.css' ] ), 'search/list.css', 'search/cats.css', 'search/sheet.css' ].map( ( f ) => dist + f );
 
 const budget = [
 	[ 'assets/dist/core.js', 4096, 'JS inicial' ],
@@ -31,7 +31,9 @@ const budget = [
 	[ 'assets/dist/product.js', 3072, 'Módulo de la ficha de producto (bajo demanda, solo en fichas)' ],
 	[ [ 'assets/dist/product.css', 'assets/dist/product-head.css' ], 1536, 'CSS de la ficha de producto (solo en fichas)' ],
 	[ 'assets/dist/listing.js', 3072, 'Módulo del listado de categoría (bajo demanda, solo en listados)' ],
-	[ [ 'assets/dist/listing.css', 'assets/dist/listing/tiles.css', 'assets/dist/listing/bar-floating.css' ], 1536, 'CSS del listado de categoría (peor caso de sus plantillas; solo en listados)' ],
+	[ 'assets/dist/options.js', 3072, 'Módulo de la hoja de talla y color, con su CSS (bajo demanda, al tocar la barra de compra)' ],
+	[ 'assets/dist/announce.js', 3072, 'Módulo de la franja de anuncio (bajo demanda, solo con la franja)' ],
+	[ [ 'assets/dist/listing.css', 'assets/dist/listing/tiles.css', 'assets/dist/listing/columns.css', 'assets/dist/listing/bar-floating.css' ], 1536, 'CSS del listado de categoría (peor caso de sus plantillas; solo en listados)' ],
 	[ [ 'assets/dist/catalog.css', 'assets/dist/catalog/rail.css' ], 1536, 'CSS de la página de categorías (peor caso de sus diseños; solo en esa página)' ],
 	[ [ ...critical, 'assets/dist/drawer.css', 'assets/dist/cascade.css', ...deskWorst, ...searchWorst ], 6144, 'CSS en escritorio con cascada (peor caso de su diseño y del buscador)' ],
 	[ 'assets/dist/critical.css', 1700, 'CSS crítico base (sin botón flotante ni barras)' ],
@@ -52,8 +54,8 @@ for ( const f of readdirSync( 'assets/dist/styles' ) ) {
 	if ( group === 'stagger' || group === 'panel' ) continue;
 	if ( ! heaviest[ group ] || heaviest[ group ][ 1 ] < size ) heaviest[ group ] = [ f, size ];
 }
-const worst = [ ...critical, ...searchWorst, 'assets/dist/drawer.css', 'assets/dist/two-pane.css', 'assets/dist/tabs.css', 'assets/dist/styles/panel-floating.css', 'assets/dist/styles/panel-glass.css', 'assets/dist/styles/stagger.css', ...Object.values( heaviest ).map( ( [ f ] ) => `assets/dist/styles/${ f }` ) ];
-budget.push( [ worst, 6144, 'CSS peor caso (modo pestañas + el estilo más pesado de cada opción)' ] );
+const worst = [ ...critical, 'assets/dist/announce.css', ...searchWorst, 'assets/dist/drawer.css', 'assets/dist/two-pane.css', 'assets/dist/tabs.css', 'assets/dist/styles/panel-floating.css', 'assets/dist/styles/panel-glass.css', 'assets/dist/styles/stagger.css', ...Object.values( heaviest ).map( ( [ f ] ) => `assets/dist/styles/${ f }` ) ];
+budget.push( [ worst, 6144, 'CSS peor caso (modo pestañas, franja de anuncio + el estilo más pesado de cada opción)' ] );
 
 let fail = false;
 for ( const [ files, max, label ] of budget ) {

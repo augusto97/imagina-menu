@@ -86,6 +86,15 @@ final class Listing {
 			}
 		}
 
+		// Accesos rápidos y filtros activos: también sin productos, para poder quitar el filtro que lo dejó vacío.
+		$texts = self::inner( $html, Renderer::L_QT_ON, Renderer::L_QT_OFF );
+		$chips = '' !== $here ? self::chips( html_entity_decode( $here, ENT_QUOTES, 'UTF-8' ), explode( "\n", $texts ), $l ) : '';
+		if ( '' === $chips || ( $found < 1 && ! str_contains( $chips, 'aria-current' ) ) ) {
+			$html = self::cut( $html, Renderer::L_QUICK_ON, Renderer::L_QUICK_OFF );
+		} else {
+			$html = str_replace( Renderer::L_QUICK, $chips, self::cut( $html, Renderer::L_QT_ON, Renderer::L_QT_OFF ) );
+		}
+
 		// Barra: sin productos no hay nada que ordenar ni filtrar.
 		if ( $found < 1 || '' === $here ) {
 			$html = self::cut( $html, Renderer::L_BAR_ON, Renderer::L_BAR_OFF );
@@ -101,10 +110,12 @@ final class Listing {
 			$count = self::active_filters();
 			$html  = str_replace( Renderer::L_FCOUNT, $count > 0 ? '<span class="imm-lbar-c">' . $count . '</span>' : '', $html );
 		}
-		$html = str_replace( array( Renderer::L_NAV_ON, Renderer::L_NAV_OFF, Renderer::L_ALL_ON, Renderer::L_ALL_OFF, Renderer::L_BAR_ON, Renderer::L_BAR_OFF ), '', $html );
+		$html = str_replace( array( Renderer::L_NAV_ON, Renderer::L_NAV_OFF, Renderer::L_ALL_ON, Renderer::L_ALL_OFF, Renderer::L_BAR_ON, Renderer::L_BAR_OFF, Renderer::L_QUICK_ON, Renderer::L_QUICK_OFF ), '', $html );
 		// El CSS va dentro del bloque (primer hijo): viaja con él en la vista previa en vivo.
 		$at = (int) strpos( $html, '>' ) + 1;
-		return substr( $html, 0, $at ) . '<style id="imm-listing-css">' . $profile['listing_css'] . '</style>' . substr( $html, $at );
+		// Una o dos columnas, si el visitante ya eligió: antes de que se pinten los productos (sin saltos).
+		$cols = ! empty( $l['columns'] ) && str_contains( $html, 'data-imm-cols' ) ? wp_get_inline_script_tag( 'try{(c=>{if(c==1||c==2){const r=document.documentElement;r.style.setProperty("--imm-pcols",c);r.classList.add("imm-cols")}})(localStorage.immCols)}catch(e){}' ) : '';
+		return substr( $html, 0, $at ) . '<style id="imm-listing-css">' . $profile['listing_css'] . '</style>' . $cols . substr( $html, $at );
 	}
 
 	/**
@@ -188,16 +199,90 @@ final class Listing {
 	}
 
 	/**
+	 * Filtros activos (con × para quitarlos) y accesos rápidos, como enlaces reales: funcionan sin JS y
+	 * conservan el orden y los demás filtros.
+	 *
+	 * @param list<string>         $texts Textos compilados: En oferta, Disponibles, Quitar todo, Quitar filtro: %s, Desde %s, Hasta %s, %s estrellas, icono ×.
+	 * @param array<string, mixed> $l     Opciones compiladas del listado.
+	 */
+	private static function chips( string $base, array $texts, array $l ): string {
+		if ( count( $texts ) < 8 ) {
+			return '';
+		}
+		list( $sale, $stock, $clear, $remove, $from, $to, $stars, $x ) = $texts;
+		$args  = self::kept_args( array( 'orderby' ) );
+		$chip  = static fn( array $query, string $text, bool $on ) => '<a href="' . esc_url( add_query_arg( $query, $base ) ) . '" rel="nofollow"' . ( $on ? ' aria-current="true" aria-label="' . str_replace( '%s', $text, $remove ) . '"' : '' ) . '>' . $text . ( $on ? $x : '' ) . '</a>';
+		$html  = '';
+		$quick = '';
+		$n     = 0;
+		foreach ( array( 'sale' => array( ListingQuery::SALE, $sale ), 'stock' => array( ListingQuery::STOCK, $stock ) ) as $key => list( $param, $text ) ) {
+			$on = isset( $args[ $param ] );
+			if ( $on ) {
+				++$n;
+				$html .= $chip( array_diff_key( $args, array( $param => 1 ) ), $text, true );
+			} elseif ( in_array( $key, (array) ( $l['quick'] ?? array() ), true ) ) {
+				$quick .= $chip( $args + array( $param => '1' ), $text, false );
+			}
+		}
+		if ( ! empty( $l['chips'] ) ) {
+			$price = array();
+			foreach ( array( 'min_price' => $from, 'max_price' => $to ) as $key => $text ) {
+				if ( isset( $args[ $key ] ) && is_numeric( $args[ $key ] ) ) {
+					$price[ $key ] = str_replace( '%s', esc_html( wp_strip_all_tags( wc_price( (float) $args[ $key ], array( 'decimals' => 0 ) ) ) ), $text );
+				}
+			}
+			if ( $price ) {
+				++$n;
+				$html .= $chip( array_diff_key( $args, $price ), implode( ' · ', $price ), true );
+			}
+			foreach ( $args as $key => $value ) {
+				$key = (string) $key;
+				if ( 'rating_filter' !== $key && ! str_starts_with( $key, 'filter_' ) ) {
+					continue;
+				}
+				$values = array_filter( explode( ',', rawurldecode( $value ) ), static fn( $v ) => '' !== $v );
+				foreach ( $values as $v ) {
+					$name = 'rating_filter' === $key ? str_replace( '%s', (string) (int) $v, $stars ) : self::filter_name( substr( $key, 7 ), $v );
+					if ( '' === $name || ++$n > 12 ) {
+						continue;
+					}
+					$rest  = array_diff( $values, array( $v ) );
+					$html .= $chip( $rest ? array( $key => rawurlencode( implode( ',', $rest ) ) ) + $args : array_diff_key( $args, array( $key => 1, 'query_type_' . substr( $key, 7 ) => 1 ) ), $name, true );
+				}
+			}
+			if ( $n > 1 ) {
+				$html .= $chip( array_filter( $args, static fn( $k ) => ! self::is_filter( (string) $k ), ARRAY_FILTER_USE_KEY ), $clear, false );
+			}
+		}
+		return $html . $quick;
+	}
+
+	/** ¿Es un parámetro de filtro (nuestro o de WooCommerce)? */
+	private static function is_filter( string $key ): bool {
+		return in_array( $key, array( ListingQuery::SALE, ListingQuery::STOCK, 'min_price', 'max_price', 'rating_filter' ), true ) || str_starts_with( $key, 'filter_' ) || str_starts_with( $key, 'query_type_' );
+	}
+
+	/** Nombre (ya escapado) de un valor de filtro: «Rojo», «Agotado»… Vacío si no existe. */
+	private static function filter_name( string $attribute, string $value ): string {
+		if ( 'stock_status' === $attribute ) {
+			return esc_html( (string) ( wc_get_product_stock_status_options()[ $value ] ?? '' ) );
+		}
+		$term = get_term_by( 'slug', $value, wc_attribute_taxonomy_name( $attribute ) );
+		return $term instanceof \WP_Term ? esc_html( html_entity_decode( $term->name, ENT_QUOTES, 'UTF-8' ) ) : '';
+	}
+
+	/**
 	 * Parámetros de la URL que siguen al cambiar el orden (filtros, idioma, vista previa…), con
 	 * nombres simples y valores de texto, ya codificados para add_query_arg.
 	 *
+	 * @param list<string> $also Parámetros que normalmente no se conservan y aquí sí.
 	 * @return array<string, string>
 	 */
-	private static function kept_args(): array {
+	private static function kept_args( array $also = array() ): array {
 		$out = array();
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- solo lectura.
 		foreach ( $_GET as $key => $value ) {
-			if ( count( $out ) >= 20 || ! is_string( $key ) || ! is_string( $value ) || in_array( $key, self::DROP, true ) || ! preg_match( '/^[A-Za-z0-9_\-]{1,40}$/', $key ) ) {
+			if ( count( $out ) >= 20 || ! is_string( $key ) || ! is_string( $value ) || ( in_array( $key, self::DROP, true ) && ! in_array( $key, $also, true ) ) || ! preg_match( '/^[A-Za-z0-9_\-]{1,40}$/', $key ) ) {
 				continue;
 			}
 			$out[ $key ] = rawurlencode( mb_substr( sanitize_text_field( wp_unslash( $value ) ), 0, 200 ) );

@@ -1,0 +1,42 @@
+/*
+ * Franja de anuncio: 36 px de alto fijo (CssBuilder::ANNOUNCE), una o dos líneas. Debajo de la barra
+ * superior va en el contenido; encima, fija (CssBuilder). Colores: los del perfil.
+ */
+.imm-ann {
+	display: flex;
+	position: relative;
+	justify-content: center;
+	height: 36px;
+	padding: 0 38px;
+	font-family: var(--imm-ff, inherit);
+	font-size: 13px;
+	font-weight: 600;
+	line-height: 1.2;
+}
+
+.imm-ann-m:not(#_) {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+	margin: 0;
+	color: inherit;
+	font: inherit;
+	text-decoration: none;
+}
+
+.imm-ann span {
+	max-height: 2.4em;
+	overflow: hidden;
+}
+
+/* El ancho reservado: los números no mueven el texto al aparecer ni al cambiar */
+.imm-ann b {
+	min-width: 4.6em;
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+
+.imm-ann [hidden] {
+	display: none;
+}

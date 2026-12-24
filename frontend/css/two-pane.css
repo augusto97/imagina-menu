@@ -41,7 +41,6 @@
 	hyphens: auto;
 	overflow-wrap: anywhere;
 	cursor: pointer;
-	-webkit-tap-highlight-color: transparent;
 }
 
 .imm-tp-tab .imm-i {

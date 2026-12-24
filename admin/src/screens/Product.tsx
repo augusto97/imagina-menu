@@ -121,7 +121,19 @@ export function ProductScreen() {
 										art={ ( tpl ) => <BuyMock profile={ profile } look={ tpl.d } /> }
 									/>
 									<ToggleRow label={ __( 'Precio' ) } hint={ __( 'Con el precio anterior tachado si está en oferta.' ) } checked={ p.price } onChange={ ( v ) => set( 'price', v ) } />
-									<Row label={ __( 'Texto del botón' ) } hint={ __( 'Si hay que elegir talla o color, el botón lleva al formulario y lo resalta. Agotado: «Agotado», sin botón.' ) }>
+									<ToggleRow
+										label={ __( 'Elegir talla y color sin salir de donde está' ) }
+										hint={ p.sheet ? __( 'Al tocar «Agregar» se abre una hoja desde abajo con las opciones de tu ficha, la foto, el precio y la cantidad, como Temu o AliExpress.' ) : __( 'Apagado: el botón sube hasta el formulario de la ficha y lo resalta.' ) }
+										checked={ p.sheet }
+										onChange={ ( v ) => set( 'sheet', v ) }
+									/>
+									<ToggleRow
+										label={ __( '«Quedan 3»' ) }
+										hint={ __( 'Las unidades que quedan, solo si son pocas: desde el «umbral de pocas existencias» de WooCommerce (Ajustes → Productos → Inventario, o el del producto). Con caché de página puede tardar en cambiar.' ) }
+										checked={ p.low_stock }
+										onChange={ ( v ) => set( 'low_stock', v ) }
+									/>
+									<Row label={ __( 'Texto del botón' ) } hint={ __( 'Agotado: «Agotado», sin botón.' ) }>
 										<Input value={ p.add_label } maxLength={ 30 } onChange={ ( e ) => set( 'add_label', e.target.value ) } className="imm:w-56" />
 									</Row>
 									<Row label={ __( 'Segundo botón' ) } hint={ p.second === 'buy_now' ? __( 'Agrega al carrito y lleva directo al pago.' ) : p.second === 'whatsapp' ? __( 'Abre WhatsApp con el nombre y el enlace del producto.' ) : undefined }>

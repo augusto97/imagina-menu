@@ -27,6 +27,8 @@ final class Plugin {
 	public static function boot( string $file ): void {
 		Frontend::boot();
 		Hydration::boot();
+		\ImaginaMenu\Frontend\ListingQuery::boot();
+		\ImaginaMenu\Frontend\SkuSearch::boot();
 		Invalidator::boot();
 		\ImaginaMenu\Repository\JsonPostRepository::boot();
 		\ImaginaMenu\Analytics\Stats::boot();

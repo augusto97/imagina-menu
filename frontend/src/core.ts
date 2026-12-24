@@ -157,7 +157,7 @@ function track( e: 'open' | 'click' | 'search' | 'bbar', id = '', label = '' ): 
 
 /** Módulos bajo demanda, junto a core.js y con su misma versión (?ver=). */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const lazy = ( name: 'track' | 'prefetch' | 'desktop' | 'gestures' | 'recent' | 'live' | 'hours' | 'product' | 'listing' ): Promise<any> => {
+const lazy = ( name: 'track' | 'prefetch' | 'desktop' | 'gestures' | 'recent' | 'live' | 'hours' | 'product' | 'listing' | 'announce' ): Promise<any> => {
 	const url = new URL( name + '.js', import.meta.url );
 	url.search = new URL( import.meta.url ).search;
 	return import( /* @vite-ignore */ url.href );
@@ -664,9 +664,11 @@ function boot(): void {
 		updateCart,
 		initHideOnScroll,
 		initKeyboardWatch,
-		// Ficha de producto: barra de compra o cabecera sobre las fotos.
-		() => qs( '[data-imm-product],[data-imm-ph]' ) && lazy( 'product' ).then( ( m ) => m.start() ).catch( () => {} ),
-		() => qs( '[data-imm-listing]' ) && lazy( 'listing' ).then( ( m ) => m.start() ).catch( () => {} ),
+		// Ficha de producto (barra de compra o cabecera sobre las fotos), listado y franja de anuncio.
+		() => {
+			for ( const [ sel, name ] of [ [ 'product],[data-imm-ph', 'product' ], [ 'listing', 'listing' ], [ 'ann', 'announce' ] ] as const )
+				if ( qs( `[data-imm-${ sel }]` ) ) lazy( name ).then( ( m ) => m.start() ).catch( () => {} );
+		},
 	] ) {
 		try {
 			fn();

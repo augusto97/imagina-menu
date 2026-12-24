@@ -192,6 +192,9 @@ Reglas: se oculta automáticamente en checkout y cuando el teclado virtual está
   - Cada palabra se busca por separado («celulares samsung», «vestidos lino»); primero lo que las tiene todas. Solo en el idioma de la página (Polylang, WPML).
   - Flechas del teclado, anuncio del número de resultados para lectores de pantalla. Si la API falla o está bloqueada, quedan los del menú y Enter lleva a la página de resultados de siempre.
   - Sin búsquedas populares, antes de escribir se ven los enlaces principales del menú («Explora»).
+- **En tiendas** (v0.11):
+  - **Buscar por código** (`search.sku`, activo por defecto): la página de resultados también encuentra productos por su referencia o parte de ella (3 letras o más); el código de una variación lleva a su producto. La búsqueda mientras se escribe ya lo hacía. Con Imagina Search no interviene.
+  - **Categorías con foto** (`search.cats`, apagado): las categorías principales con productos (hasta 12) antes de escribir.
 - **Diseño** (v0.5.12): 6 plantillas con miniaturas (Clásico, App de compras, Lista, Minimal, Color con lista y Tarjeta en escritorio) y cuatro ajustes: **cabecera** (clara o del color de la cabecera del panel, con el campo claro), **campo** (píldora, redondeado o subrayado), **recientes y populares** (etiquetas o lista, una por fila) y **en escritorio** (pantalla completa o tarjeta centrada sobre la página, 680 × 640 px como máximo; en el celular siempre ocupa toda la pantalla). La tarjeta contiene también la lista de resultados de Imagina Search, y con la cabecera de color su campo queda claro. El CSS de cada opción va en `search/` y solo se incluye el elegido.
 
 ## M8. Barra superior móvil (app bar) — implementada en v0.5
@@ -217,6 +220,16 @@ Barra fija tipo app con hamburguesa (abre el panel), logo (o el nombre del sitio
 - **Logo** (v0.5.1): mostrar u ocultar (sin logo: el nombre del sitio), otra imagen solo para la barra (por ejemplo, el logo en blanco para un fondo oscuro), alto (16–44 px), ancho máximo (60–240 px) y posición (junto al menú o centrado). El tamaño se fija con `!important` dentro de una caja que recorta: un tema o un plugin de imágenes (WebP en `<picture>`, «height: auto» en todo `<img>`) no lo puede agrandar ni hacer que se salga de la barra. El logo del panel lateral tiene la misma protección.
 - **Reemplazar la cabecera del tema** (v0.5.1): selector de la cabecera del tema (con sugerencias por tema: `#masthead`, `.site-header`, `header.wp-block-template-part`, `.elementor-location-header`…) que se oculta **solo en celulares y solo mientras la barra esté activa**; en escritorio la del tema sigue igual. Requiere `edit_css`.
 - **SEO al reemplazar la cabecera**: la cabecera del tema sigue en el HTML (solo se oculta con CSS en celulares), así que Google, que indexa la versión móvil, encuentra sus enlaces igual que antes; no es *cloaking* porque todos reciben el mismo HTML. La barra y el panel también son enlaces reales renderizados en el servidor (logo → portada, cuenta, carrito y todo el menú), y el CSS reservado evita saltos (CLS 0). Recomendación: que el H1 de cada página esté en el contenido (WooCommerce ya pone el nombre del producto como H1) y no solo en la cabecera, porque el texto oculto con `display:none` pesa menos.
+
+### Franja de anuncio (v0.11)
+
+Una línea al inicio de cada página («Envío gratis desde $150.000», una campaña con cuenta regresiva, un aviso). Pantalla **Franja de anuncio**. Apagada por defecto.
+
+- Hasta 10 mensajes con texto, enlace, icono, fechas y cuenta regresiva. Se ve **uno**: el primero que esté en sus fechas. Sin rotación: un texto que cambia solo obliga a poner un botón de pausa (WCAG 2.2.2) y distrae.
+- **Dónde**: debajo de la barra superior (se va al bajar) o encima, siempre a la vista. «Encima» necesita la barra superior y no aplica con la isla flotante. Con la barra apagada va al inicio de la página.
+- **En escritorio**: opcional. **Cerrar**: opcional; el navegador recuerda el mensaje cerrado (clave por contenido) y otro mensaje vuelve a salir. Un script de una línea en el `<head>` evita que aparezca un instante en las visitas siguientes: CLS 0 con la página en caché.
+- La cuenta regresiva se calcula en el celular con la fecha final del sitio; al terminar, la franja desaparece aunque la página siga en caché. Las fechas recompilan el menú y vacían la caché como las demás campañas (M15).
+- No se muestra en la ficha con cabecera transparente (la foto llega hasta arriba).
 
 ## M9. Diseño, estilos y presets — implementado en v0.3
 
@@ -371,6 +384,19 @@ Comportamiento por tipo de producto (se decide en cada visita, con el producto y
 - **Agotado o no comprable**: la barra muestra «Agotado» en lugar de los botones (el precio y los iconos se mantienen).
 - **Externo/afiliado**: el botón lleva a la tienda externa con el texto que puso el dueño (`target="_blank" rel="nofollow noopener"`); sin «Comprar ahora».
 
+### Hoja de opciones (v0.11)
+
+`product.sheet`, activa por defecto. En un producto con tallas, colores u otras opciones, o en un grupo, tocar «Agregar» o «Comprar ahora» abre una hoja desde abajo (Temu, AliExpress) en lugar de llevar al formulario.
+
+- Foto, precio y opciones elegidas arriba; cada opción como botones (si otro plugin ya pone muestras de color, se usan esas); cantidad con − y +; botón fijo abajo. La foto y el precio cambian con la combinación.
+- **Es el formulario del tema**, que se mueve a un `<dialog>` y vuelve a su sitio al cerrar: los campos de otros plugins, la validación, las existencias y el modo AJAX de WooCommerce (más de 30 variaciones) siguen funcionando. Las combinaciones que no existen se ven tachadas.
+- Si falta algo, dice qué: «Elige una opción: Talla». Si la combinación no se puede comprar, repite lo que dice WooCommerce («Sin existencias»).
+- No se usa con formularios que tengan un `<iframe>` (al moverlos se recargan): ahí lleva al formulario, como antes. Sin JavaScript, el enlace lleva a la ficha.
+
+### «Quedan 3» (v0.11)
+
+`product.low_stock`, apagado. Bajo el precio, cuando el producto lleva inventario y quedan tantas unidades como el umbral de WooCommerce (Ajustes → Productos → Inventario) o menos.
+
 ### Cabecera sobre las fotos
 
 | Opción | Valores | Por defecto |
@@ -430,6 +456,13 @@ Criterios de aceptación:
 - Subcategorías y «Ordenar» son enlaces reales y funcionan sin JS.
 - CLS = 0 al cargar y al quedar fija la barra.
 - `listing.js` ≤ 3 KB gzip; CSS del módulo ≤ 1,5 KB gzip (peor caso de sus plantillas) y solo en listados.
+
+### Accesos rápidos, filtros activos y columnas (v0.11)
+
+- **Accesos rápidos** (`listing.quick`, ninguno por defecto): «En oferta» y «Disponibles» en una fila de botones. Son enlaces (`?imm_sale=1`, `?imm_stock=1`): funcionan sin JavaScript, se combinan entre sí y con los filtros del sitio, y conservan el orden. «En oferta» incluye los productos con una sola variación rebajada. La consulta usa la tabla de búsqueda de WooCommerce y solo corre cuando el filtro está puesto.
+- **Filtros activos** (`listing.chips`, activo): cada filtro puesto (precio, atributos, estrellas) aparece con una «×» que lo quita, y «Quitar todo» si hay más de uno. También con 0 productos, que es cuando más falta hace.
+- **Una o dos columnas** (`listing.columns`, apagado): un botón en la barra; el celular recuerda la elección y se aplica antes de pintar los productos. No está en la cápsula flotante.
+- Una lista con «En oferta» o «Disponibles» lleva `noindex, follow`: para los buscadores no es otra página.
 
 ## M18. Página de categorías — implementado en v0.8.0
 

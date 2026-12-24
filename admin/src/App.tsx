@@ -23,6 +23,7 @@ const LOADERS: Record<Exclude<Route, 'panel'>, Load> = {
 	'pagina-categorias': () => import( './screens/Catalog' ).then( ( m ) => ( { default: m.CatalogScreen } ) ),
 	buscador: () => import( './screens/Search' ).then( ( m ) => ( { default: m.SearchScreen } ) ),
 	'barra-superior': () => import( './screens/AppBar' ).then( ( m ) => ( { default: m.AppBarScreen } ) ),
+	anuncio: () => import( './screens/Announce' ).then( ( m ) => ( { default: m.AnnounceScreen } ) ),
 	escritorio: () => import( './screens/Desktop' ).then( ( m ) => ( { default: m.DesktopScreen } ) ),
 	diseno: () => import( './screens/Design' ).then( ( m ) => ( { default: m.Design } ) ),
 	analitica: () => import( './screens/Analytics' ).then( ( m ) => ( { default: m.AnalyticsScreen } ) ),

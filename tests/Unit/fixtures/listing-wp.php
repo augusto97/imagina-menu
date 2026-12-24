@@ -30,6 +30,18 @@ if ( ! function_exists( 'is_product_category' ) ) {
 	function get_option( $name, $default = false ) { return $default; }
 	function wc_review_ratings_enabled() { return true; }
 	function wp_unslash( $v ) { return $v; }
+	function wp_get_inline_script_tag( $js ) { return '<script>' . $js . '</script>'; }
+	function wc_attribute_taxonomy_name( $v ) { return 'pa_' . $v; }
+	function get_term_by( $by, $value, $tax ) {
+		$name = $GLOBALS['imm_test']['terms'][ $tax ][ $value ] ?? '';
+		if ( '' === $name ) {
+			return false;
+		}
+		$term       = new WP_Term( 1 );
+		$term->name = $name;
+		return $term;
+	}
+	function wc_price( $v ) { return '<span>$' . number_format( (float) $v, 0, ',', '.' ) . '</span>'; }
 }
 if ( ! function_exists( 'absint' ) ) {
 	function absint( $v ) { return abs( (int) $v ); }

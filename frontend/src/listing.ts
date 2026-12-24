@@ -10,7 +10,7 @@
  * - Cápsula flotante: baja cuando la barra inferior se oculta al hacer scroll.
  * - Sin Popover API (navegadores viejos): abre y cierra los paneles con una clase.
  */
-export {};
+import css from '../css/listing-filter.css';
 
 const doc = document;
 const qs = <T extends Element>( sel: string, ctx: ParentNode = doc ) => ctx.querySelector<T>( sel );
@@ -48,6 +48,9 @@ export function start(): void {
 	const body = sheet && qs<HTMLElement>( '.imm-fsheet-b', sheet );
 	if ( sheet && body && button && found.length ) {
 		const marks = found.map( () => doc.createComment( 'imm' ) );
+		const style = doc.createElement( 'style' );
+		style.textContent = css;
+		box.append( style );
 		button.hidden = false;
 		const back = () => {
 			found.forEach( ( el, i ) => {
@@ -82,6 +85,31 @@ export function start(): void {
 			const open = t.getAttribute( 'popovertargetaction' ) !== 'hide' && ! panel.classList.contains( 'imm-open' );
 			panel.dispatchEvent( new Event( open ? 'imm:open' : 'imm:close' ) );
 			panel.classList.toggle( 'imm-open', open );
+		} );
+	}
+
+	// Una o dos columnas: se recuerda en este navegador (Listing::render la aplica antes de pintar).
+	const cols = qs<HTMLElement>( '[data-imm-cols]', box );
+	const grid = qs<HTMLElement>( 'ul.products,.wc-block-product-template' );
+	if ( cols && grid ) {
+		const root = doc.documentElement;
+		/** ¿Cuántas columnas se ven? Por la posición: cada tema las arma a su manera. */
+		const one = () => {
+			const [ a, b ] = [ ...grid.children ].filter( ( x ) => ( x as HTMLElement ).offsetWidth > 0 ).map( ( x ) => x.getBoundingClientRect().top );
+			return b === undefined || Math.abs( a - b ) > 4;
+		};
+		cols.hidden = grid.childElementCount < 2;
+		cols.setAttribute( 'aria-pressed', String( one() ) );
+		cols.addEventListener( 'click', () => {
+			const n = one() ? '2' : '1';
+			root.style.setProperty( '--imm-pcols', n );
+			root.classList.add( 'imm-cols' );
+			cols.setAttribute( 'aria-pressed', String( n === '1' ) );
+			try {
+				localStorage.immCols = n;
+			} catch {
+				// Sin almacenamiento: solo en esta página.
+			}
 		} );
 	}
 

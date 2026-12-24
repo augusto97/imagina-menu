@@ -199,6 +199,13 @@ span.imm-buy-b {
 	outline-offset: 2px;
 }
 
+/* «Quedan 3» */
+.imm-buy-q {
+	display: block;
+	color: #c81e1e;
+	font-size: 12px;
+}
+
 /* Hay que elegir talla o color: el formulario de la ficha se resalta */
 form.cart.imm-pick .variations {
 	border-radius: 8px;

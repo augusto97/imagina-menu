@@ -20,8 +20,8 @@
 	font-family: var(--imm-ff, inherit);
 	line-height: 1.35;
 	text-align: start;
+	-webkit-tap-highlight-color: transparent; /* Se hereda: vale para todo lo de dentro. */
 	-webkit-font-smoothing: antialiased;
-	-moz-osx-font-smoothing: grayscale;
 	interpolate-size: allow-keywords;
 }
 
@@ -44,7 +44,8 @@
 	box-shadow: var(--imm-shadow, 0 0 40px rgb(0 0 0 / .22));
 	/* Posición oculta por variables: los estilos (flotante, cristal…) solo cambian las variables. */
 	transform: translate(var(--imm-hx, -100%), var(--imm-hy, 0));
-	transition: transform var(--imm-dur) var(--imm-ease), display var(--imm-dur) allow-discrete, overlay var(--imm-dur) allow-discrete;
+	transition: var(--imm-dur) var(--imm-ease) allow-discrete;
+	transition-property: transform, display, overlay;
 }
 
 .imm-side-right {
@@ -74,7 +75,8 @@
 .imm-drawer::backdrop {
 	background: rgb(0 0 0 / var(--imm-ov, .5));
 	opacity: 0;
-	transition: opacity var(--imm-dur, .28s), display var(--imm-dur, .28s) allow-discrete, overlay var(--imm-dur, .28s) allow-discrete;
+	transition: var(--imm-dur, .28s) allow-discrete;
+	transition-property: opacity, display, overlay;
 }
 
 .imm-drawer:is(:popover-open, [open])::backdrop {
@@ -87,7 +89,8 @@
 	}
 }
 
-.imm-drawer:focus {
+.imm-drawer:focus,
+.imm-level:focus {
 	outline: none;
 }
 
@@ -162,7 +165,7 @@
 	height: 44px;
 	border-radius: 50%;
 	background: color-mix(in srgb, currentColor 14%, transparent);
-	box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 18%, transparent);
+	border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
 }
 
 .imm-avatar .imm-i {
@@ -192,9 +195,12 @@
 	opacity: .7;
 }
 
-/* Botones de cerrar */
+/* Botones de cerrar (y los del buscador: volver y buscar) */
+button.imm-s-back,
+button.imm-s-go,
 button.imm-close {
 	display: inline-flex;
+	flex: none;
 	align-items: center;
 	justify-content: center;
 	width: 44px;
@@ -206,7 +212,6 @@ button.imm-close {
 	background: transparent;
 	color: inherit;
 	cursor: pointer;
-	-webkit-tap-highlight-color: transparent;
 }
 
 .imm-close .imm-i {
@@ -307,13 +312,11 @@ summary.imm-a {
 	text-decoration: none;
 	list-style: none;
 	cursor: pointer;
-	-webkit-tap-highlight-color: transparent;
 	transition: background-color .15s, color .15s, transform .12s;
 }
 
 /* Respuesta táctil al presionar (en táctiles no hay :hover). */
 .imm-a:active {
-	background: var(--imm-hover-bg);
 	transform: scale(.985);
 }
 
@@ -323,10 +326,7 @@ summary.imm-a::marker {
 	content: "";
 }
 
-.imm-level:focus {
-	outline: none;
-}
-
+.imm-a:active,
 .imm-a:focus-visible {
 	background: var(--imm-hover-bg);
 }
@@ -498,7 +498,7 @@ summary.imm-a::marker {
 	transform: none;
 	visibility: visible;
 	/* Visible al instante al entrar (para poder enfocarlo); al salir, oculto al terminar. */
-	transition: transform var(--imm-dur) var(--imm-ease-l, var(--imm-ease)), opacity var(--imm-dur), visibility 0s;
+	transition-duration: var(--imm-dur), var(--imm-dur), 0s;
 }
 
 .imm-js.imm-mode-slide .imm-vp > .imm-level[data-pos="prev"] {
@@ -521,10 +521,6 @@ summary.imm-a::marker {
 	gap: 2px;
 	padding: 8px 10px 10px;
 	border-bottom: 1px solid var(--imm-border);
-}
-
-.imm-nav-bar[hidden] {
-	display: none;
 }
 
 button.imm-back {
@@ -561,13 +557,13 @@ button.imm-back {
 	line-height: 1.2;
 }
 
+.imm-nav-bar[hidden],
+.imm-s-sec[hidden],
 .imm-level-t:empty {
 	display: none;
 }
 
-.imm-drawer[data-depth]:not([data-depth="0"]) .imm-d-foot,
-.imm-drawer[data-depth]:not([data-depth="0"]) .imm-d-search,
-.imm-drawer[data-depth]:not([data-depth="0"]) .imm-banners {
+.imm-drawer[data-depth]:not([data-depth="0"]) :is(.imm-d-foot, .imm-d-search, .imm-banners):not(#_) {
 	display: none;
 }
 
@@ -707,7 +703,8 @@ button.imm-back {
 	overflow-y: auto;
 	opacity: 0;
 	transform: translateY(14px);
-	transition: opacity .2s, transform .2s var(--imm-ease), display .2s allow-discrete, overlay .2s allow-discrete;
+	transition: .2s var(--imm-ease) allow-discrete;
+	transition-property: opacity, transform, display, overlay;
 }
 
 .imm-search:is(:popover-open, [open]) {
@@ -768,23 +765,6 @@ input.imm-s-input:focus {
 	background: var(--imm-bg);
 }
 
-button.imm-s-back,
-button.imm-s-go {
-	display: inline-flex;
-	flex: none;
-	align-items: center;
-	justify-content: center;
-	width: 44px;
-	height: 44px;
-	margin: 0;
-	padding: 0;
-	border: 0;
-	border-radius: 50%;
-	background: none;
-	color: inherit;
-	cursor: pointer;
-}
-
 button.imm-s-go {
 	background: var(--imm-accent);
 	color: var(--imm-accent-fg);
@@ -798,10 +778,6 @@ button.imm-s-go {
 
 .imm-s-body {
 	padding: 18px 16px;
-}
-
-.imm-s-sec[hidden] {
-	display: none;
 }
 
 .imm-s-h {

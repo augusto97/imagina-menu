@@ -1,0 +1,14 @@
+/* Botón «×» de la franja de anuncio. Va dentro de announce.js, que es quien lo muestra. */
+.imm-ann button {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	width: 36px;
+	height: 36px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	cursor: pointer;
+}

@@ -20,10 +20,6 @@
 	scrollbar-width: none;
 }
 
-.imm-tabs .imm-tp-rail::-webkit-scrollbar {
-	display: none;
-}
-
 .imm-tabs .imm-tp-rail li {
 	flex: none;
 }

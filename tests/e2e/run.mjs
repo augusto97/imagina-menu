@@ -338,6 +338,88 @@ const isOpen = ( page, id ) => page.evaluate( ( i ) => {
 	}
 }
 
+// ── Vender más: hoja de talla y color, accesos rápidos, columnas, código y franja (0.11) ────────
+{
+	const { page, errors } = await mobile();
+	const visit = async ( slug ) => {
+		await page.goto( BASE + '/?product=' + slug, { waitUntil: 'networkidle' } );
+		if ( ! await page.$( '.imm-buy[data-sheet]' ) ) return false;
+		await page.evaluate( () => window.scrollTo( 0, 900 ) );
+		await page.waitForTimeout( 700 );
+		return true;
+	};
+	const sheet = page.locator( 'dialog.imm-opt' );
+	const says = () => sheet.locator( '.imm-opt-s' ).innerText();
+	const pick = ( name ) => sheet.getByRole( 'button', { name, exact: true } ).tap();
+	if ( await visit( 'vestido-aurora' ) ) {
+		await page.locator( '.imm-buy [data-imm-add]' ).tap();
+		await sheet.waitFor();
+		check( await sheet.locator( 'select:visible' ).count() === 0, 'Hoja: tallas y colores como botones' );
+		await sheet.locator( '.imm-opt-ok' ).tap();
+		check( /Talla/.test( await says() ), 'Hoja: dice qué falta elegir', await says() );
+		await pick( 'S' );
+		await pick( 'Azul' );
+		await page.waitForTimeout( 500 );
+		await sheet.locator( '.imm-opt-ok' ).tap();
+		check( /agotado|existencias|stock/i.test( await says() ), 'Hoja: avisa que esa combinación está agotada', await says() );
+		await pick( 'M' );
+		await page.waitForTimeout( 500 );
+		check( /63[.,]000/.test( await sheet.locator( '.imm-opt-p' ).innerText() ), 'Hoja: muestra el precio de la combinación' );
+		await page.evaluate( axe );
+		const bad = await page.evaluate( async () => ( await window.axe.run( 'dialog.imm-opt', { runOnly: [ 'wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa' ] } ) ).violations.map( ( v ) => v.id ) );
+		check( ! bad.length, 'Hoja: accesibilidad (axe)', bad.join() );
+		await sheet.locator( '.imm-opt-ok' ).tap();
+		await page.waitForTimeout( 2500 );
+		const cart = await page.evaluate( async () => ( await ( await fetch( '/?rest_route=/wc/store/v1/cart' ) ).json() ).items.map( ( i ) => i.name + i.variation.map( ( v ) => ' ' + v.value ).join( '' ) ).join() );
+		check( /Aurora.*M.*Azul/.test( cart ), 'Hoja: agrega la combinación elegida', cart );
+		await visit( 'conjunto-marea' );
+		check( await page.locator( '.imm-buy.imm-oos' ).count() === 0, 'Un producto agrupado no sale como agotado' );
+		await visit( 'vestido-brisa' );
+		if ( await page.$( '.imm-buy-q' ) ) check( /2/.test( await page.locator( '.imm-buy-q' ).innerText() ), '«Quedan 2»' );
+	} else {
+		console.log( '· Hoja de opciones: sin el producto de ejemplo o módulo no activo; se omite' );
+	}
+	await page.goto( BASE + '/?product_cat=vestidos' );
+	if ( await page.$( '.imm-q' ) ) {
+		const names = () => page.evaluate( () => [ ...document.querySelectorAll( 'ul.products > li, .wc-block-product-template > li' ) ].map( ( e ) => e.textContent ).join() );
+		const link = ( text ) => page.locator( '.imm-q a', { hasText: text } );
+		await Promise.all( [ page.waitForURL( /imm_sale/ ), link( 'En oferta' ).tap() ] );
+		let list = await names();
+		check( /Aurora/.test( list ) && /Brisa/.test( list ) && ! /Ceniza/.test( list ), 'Accesos rápidos: «En oferta», también con una variación rebajada' );
+		await Promise.all( [ page.waitForURL( /imm_stock/ ), link( 'Disponibles' ).tap() ] );
+		check( await page.locator( '.imm-q a[aria-current]' ).count() === 2, 'Accesos rápidos: se combinan' );
+		await Promise.all( [ page.waitForURL( ( u ) => ! /imm_/.test( u.search ) ), link( 'Quitar todo' ).tap() ] );
+		list = await names();
+		check( /Ceniza/.test( list ), 'Accesos rápidos: «Quitar todo» vuelve a la lista completa' );
+		if ( await page.$( '[data-imm-cols]' ) ) {
+			const cols = () => page.evaluate( () => {
+				const [ a, b ] = [ ...document.querySelectorAll( 'ul.products > li, .wc-block-product-template > li' ) ].map( ( e ) => Math.round( e.getBoundingClientRect().top ) );
+				return a === b ? 2 : 1;
+			} );
+			const before = await cols();
+			await page.locator( '[data-imm-cols]' ).tap();
+			await page.waitForTimeout( 300 );
+			const after = await cols();
+			await page.reload();
+			check( before !== after && after === await cols(), 'Una o dos columnas: cambia y se recuerda', `${ before } → ${ after }` );
+		}
+	}
+	await page.goto( BASE + '/?s=VES-100-L&post_type=product' );
+	if ( /VES-100|vestido-aurora/i.test( await page.content() ) && ( await page.$( '.imm-buy, .imm-bbar' ) ) ) {
+		check( /Vestido Aurora/.test( await page.content() ), 'Buscar por código encuentra el producto de esa variación' );
+	}
+	await page.goto( BASE + '/' );
+	if ( await page.$( '.imm-ann' ) ) {
+		const close = page.locator( '.imm-ann-x' );
+		if ( await close.count() ) {
+			await close.tap();
+			await page.reload();
+			check( ! await page.locator( '.imm-ann' ).isVisible(), 'Franja de anuncio: cerrada, no vuelve a salir' );
+		}
+	}
+	check( errors.length === 0, 'Vender más: sin errores de JS', errors.join( ' | ' ) );
+}
+
 // ── Página de categorías (si existe y el perfil la usa) ────────────────────────────────────────
 {
 	const { page } = await mobile( { javaScriptEnabled: false } );

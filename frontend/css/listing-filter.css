@@ -1,0 +1,51 @@
+/*
+ * Panel «Filtrar» del listado. Va dentro de listing.js: el botón solo aparece cuando el JS encuentra los
+ * filtros de la tienda, así que sin él este CSS sobraría.
+ */
+.imm-lbar-c {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 18px;
+	height: 18px;
+	padding: 0 5px;
+	border-radius: 9px;
+	background: var(--imm-accent);
+	color: var(--imm-accent-fg);
+	font-size: 11px;
+}
+
+.imm-fsheet-b {
+	display: grid; /* En una rejilla no cuenta el «float» del tema. */
+	padding: 8px 18px 16px;
+}
+
+.imm-fsheet-f {
+	position: sticky;
+	bottom: 0;
+	padding: 10px 18px;
+	background: inherit;
+}
+
+.imm-fsheet-ok {
+	width: 100%;
+	min-height: 46px;
+	margin: 0;
+	border: 0;
+	border-radius: var(--imm-r);
+	background: var(--imm-accent);
+	color: var(--imm-accent-fg);
+	font: inherit;
+	font-weight: 700;
+	cursor: pointer;
+}
+
+/* Los filtros de la tienda, mientras están en el panel (el tema suele ocultarlos en el celular). */
+.imm-fsheet-b > .imm-fmoved {
+	display: block !important;
+	position: static !important;
+	width: auto !important;
+	max-width: none !important;
+	margin: 0 !important;
+	transform: none !important;
+}

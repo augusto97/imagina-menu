@@ -57,6 +57,7 @@ export function ListingScreen() {
 		set( 'style', d.style );
 		set( 'bar', d.bar );
 	};
+	const quick = ( key: 'sale' | 'stock', on: boolean ) => set( 'quick', ( [ 'sale', 'stock' ] as const ).filter( ( k ) => ( k === key ? on : l.quick.includes( k ) ) ) );
 	const bar = l.bar !== 'none';
 	const canCss = env?.can_edit_css !== false;
 
@@ -155,6 +156,12 @@ export function ListingScreen() {
 							) }
 						</Section>
 
+						<Section title={ __( 'Accesos rápidos' ) } description={ __( 'Una fila de botones encima de los productos. Son enlaces normales: funcionan con cualquier tema y conservan el orden y los demás filtros.' ) }>
+							<ToggleRow label={ __( '«En oferta»' ) } hint={ __( 'Solo los productos con descuento.' ) } checked={ l.quick.includes( 'sale' ) } onChange={ ( v ) => quick( 'sale', v ) } />
+							<ToggleRow label={ __( '«Disponibles»' ) } hint={ __( 'Sin los agotados.' ) } checked={ l.quick.includes( 'stock' ) } onChange={ ( v ) => quick( 'stock', v ) } />
+							<ToggleRow label={ __( 'Filtros activos con «×»' ) } hint={ __( 'Lo que el visitante filtró (color, precio, estrellas…), para quitarlo con un toque.' ) } checked={ l.chips } onChange={ ( v ) => set( 'chips', v ) } />
+						</Section>
+
 						<Section title={ __( 'Ordenar y filtrar' ) } description={ __( 'Los paneles se abren desde abajo. Ordenar usa los órdenes de WooCommerce con enlaces normales (funciona aunque el JavaScript no haya cargado).' ) }>
 							<Row label={ __( 'Barra' ) } stacked>
 								<Segmented value={ l.bar } onChange={ ( v ) => set( 'bar', v ) } options={ BARS } />
@@ -196,6 +203,14 @@ export function ListingScreen() {
 									{ l.bar !== 'split' && l.bar !== 'floating' && <ToggleRow label={ __( 'Número de resultados' ) } hint={ __( '«128 resultados», a la izquierda.' ) } checked={ l.results } onChange={ ( v ) => set( 'results', v ) } /> }
 									{ l.bar !== 'floating' && <ToggleRow label={ __( 'Fija arriba al bajar' ) } hint={ __( 'Debajo de la barra superior mientras se ve.' ) } checked={ l.sticky } onChange={ ( v ) => set( 'sticky', v ) } /> }
 									<ToggleRow label={ __( 'Ocultar el orden y el contador del tema en el celular' ) } hint={ __( 'Para no tener dos selectores de orden. En escritorio se siguen viendo.' ) } checked={ l.hide_theme } onChange={ ( v ) => set( 'hide_theme', v ) } />
+									{ l.bar !== 'floating' && (
+										<ToggleRow
+											label={ __( 'Botón para ver una o dos columnas' ) }
+											hint={ __( 'El visitante elige y se recuerda en su celular. Funciona con la rejilla de productos de WooCommerce y la de la mayoría de los temas.' ) }
+											checked={ l.columns }
+											onChange={ ( v ) => set( 'columns', v ) }
+										/>
+									) }
 									{ ! l.sort && l.filter === 'none' && (
 										<div className="imm:px-5 imm:pb-4">
 											<Notice level="info">{ __( 'Sin Ordenar ni Filtrar la barra no se muestra.' ) }</Notice>

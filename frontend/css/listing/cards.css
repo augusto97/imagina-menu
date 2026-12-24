@@ -1,16 +1,4 @@
 /* Tarjetas cuadradas con foto (Temu). */
-.imm-lst {
-	--imm-sub: 76px;
-}
-
-.imm-lst--sm {
-	--imm-sub: 64px;
-}
-
-.imm-lst--lg {
-	--imm-sub: 96px;
-}
-
 nav.imm-sub {
 	gap: 8px;
 }

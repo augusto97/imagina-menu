@@ -171,6 +171,15 @@ export interface DesignStyle {
 	stagger: boolean;
 }
 
+/** Mensaje de la franja de anuncio. */
+export interface Announcement extends Window {
+	id: string;
+	text: string;
+	url: string;
+	icon: string;
+	countdown: boolean;
+}
+
 export interface Profile {
 	schema_version: number;
 	id: number;
@@ -255,6 +264,10 @@ export interface Profile {
 		recent: boolean;
 		/** Resultados mientras se escribe (buscador propio). */
 		live: boolean;
+		/** La página de resultados también busca por código (SKU). */
+		sku: boolean;
+		/** Categorías principales con foto antes de escribir. */
+		cats: boolean;
 		/** auto: Imagina Search si está activo; native: el buscador propio. */
 		provider: 'auto' | 'native';
 		/** Diseño: cabecera, campo, sugerencias y forma en escritorio. */
@@ -263,11 +276,25 @@ export interface Profile {
 		list: 'chips' | 'list';
 		layout: 'full' | 'sheet';
 	};
+	/** Franja de anuncio al inicio de la página: el primer mensaje vigente. */
+	announce: {
+		enabled: boolean;
+		place: 'below' | 'above';
+		desktop: boolean;
+		close: boolean;
+		bg: string;
+		fg: string;
+		items: Announcement[];
+	};
 	/** Ficha de producto (WooCommerce, celulares): barra de compra y cabecera sobre las fotos. */
 	product: {
 		enabled: boolean;
 		bar: 'scroll' | 'button' | 'always' | 'none';
 		price: boolean;
+		/** Talla, color y cantidad en una hoja desde abajo. */
+		sheet: boolean;
+		/** «Quedan 3» en la barra de compra. */
+		low_stock: boolean;
 		add_label: string;
 		second: 'none' | 'buy_now' | 'whatsapp';
 		buy_label: string;
@@ -300,6 +327,12 @@ export interface Profile {
 		filter_selector: string;
 		results: boolean;
 		sticky: boolean;
+		/** Accesos rápidos: En oferta, Disponibles. */
+		quick: ( 'sale' | 'stock' )[];
+		/** Filtros activos con ×. */
+		chips: boolean;
+		/** Botón para ver una o dos columnas. */
+		columns: boolean;
 		hide_theme: boolean;
 	};
 	catalog: {

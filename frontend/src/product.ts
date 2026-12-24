@@ -40,6 +40,22 @@ export function start(): void {
 		return true;
 	};
 
+	/** Hoja de opciones (options.js): solo si el perfil la usa. Devuelve si se abrió. */
+	const sheet = async ( label: string, done: () => void ): Promise<boolean> => {
+		if ( ! form || ! button || ! bar?.dataset.sheet ) return false;
+		try {
+			const url = new URL( 'options.js', import.meta.url );
+			url.search = new URL( import.meta.url ).search;
+			const m = await import( /* @vite-ignore */ url.href );
+			if ( ! m.fits( form ) ) return false;
+			m.open( form, button, label, qs( '.imm-buy-price', bar ), JSON.parse( bar.dataset.sheet ), done );
+			return true;
+		} catch {
+			return false; // Sin red o textos no válidos: se lleva al formulario.
+		}
+	};
+	const needs = () => !! button && ( button.disabled || /\b(disabled|wc-variation-selection-needed)\b/.test( button.className ) || !! form?.matches( '.grouped_form' ) );
+
 	doc.addEventListener( 'click', ( e ) => {
 		// «Volver» solo el de la cabecera de la ficha: el panel tiene el suyo (vuelve un nivel).
 		const t = ( e.target as Element ).closest<HTMLElement>( '[data-imm-add],[data-imm-buy],[data-imm-share],.imm-ph [data-imm-back]' );
@@ -68,11 +84,13 @@ export function start(): void {
 		}
 		if ( ! form || ! button ) return; // Sin formulario en la ficha: se sigue el enlace.
 		e.preventDefault();
-		if ( pick() ) return;
-		if ( t.hasAttribute( 'data-imm-add' ) ) {
-			button.click(); // El tema decide: AJAX o envío normal.
-			return;
-		}
+		const go = () => ( t.hasAttribute( 'data-imm-add' ) ? button.click() /* El tema decide: AJAX o envío normal. */ : buy() );
+		if ( needs() ) sheet( ( t.textContent || '' ).trim(), go ).then( ( ok ) => ok || pick() || go() );
+		else go();
+	} );
+
+	const buy = () => {
+		if ( ! form || ! button ) return;
 		// Comprar ahora: envío normal (sin el AJAX del tema) con la marca para ir al pago.
 		const field = ( name: string, value: string ) => {
 			if ( form.querySelector( `input[name="${ name }"]` ) ) return;
@@ -85,7 +103,7 @@ export function start(): void {
 		field( 'imm_buy_now', '1' );
 		if ( button.name === 'add-to-cart' && button.value ) field( 'add-to-cart', button.value );
 		HTMLFormElement.prototype.submit.call( form );
-	} );
+	};
 
 	// Al volver con «Atrás» la ficha puede salir de la memoria del navegador con la marca puesta: sin
 	// quitarla, «Agregar al carrito» llevaría al pago.

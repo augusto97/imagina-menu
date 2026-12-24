@@ -1,0 +1,1 @@
+.imm-cols :is(ul.products,.wc-block-product-template){grid-template-columns:repeat(var(--imm-pcols), minmax(0, 1fr))!important;gap:18px 12px!important;display:grid!important}.imm-cols ul.products:before{content:none!important}.imm-cols li.product{float:none!important;width:auto!important;max-width:none!important;margin:0!important}

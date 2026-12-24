@@ -199,6 +199,13 @@ final class Frontend {
 			wp_print_inline_script_tag( 'try{top.location.href}catch(e){document.documentElement.classList.add("imm-framed")}' );
 		}
 		$css = $p['critical'] . ( self::$show_bbar ? $p['bbar_space'] : '' );
+		if ( self::announce_here() ) {
+			$css .= (string) $p['announce_css'];
+			if ( ! self::$preview && '' !== ( $p['announce_id'] ?? '' ) ) {
+				// Si el visitante ya cerró este mensaje, no ocupa su sitio ni un instante (la página en caché es la misma).
+				wp_print_inline_script_tag( 'try{localStorage.immAnn===' . wp_json_encode( $p['announce_id'] ) . '&&document.documentElement.classList.add("imm-a0")}catch(e){}' );
+			}
+		}
 		echo '<style id="imm-critical">' . $css . '</style>' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CSS compilado desde valores validados.
 	}
 
@@ -242,13 +249,31 @@ final class Frontend {
 		return (bool) apply_filters( 'imm/excluded', false );
 	}
 
-	/** Barra superior al inicio del <body>: visible en el primer pintado (su alto está reservado). */
+	/** ¿Va la franja de anuncio aquí? No en las fichas con la cabecera sobre las fotos (quedaría debajo de ella). */
+	private static function announce_here(): bool {
+		$parts = self::$profile['parts'] ?? array();
+		return '' !== ( $parts['announce'] ?? '' ) && ! ( self::$product && '' !== ( $parts['prodhead'] ?? '' ) );
+	}
+
+	/** Barra superior y franja de anuncio al inicio del <body>: visibles en el primer pintado (su alto está reservado). */
 	public static function body_open(): void {
 		$p = self::$profile;
-		if ( ! $p || '' === ( $p['parts']['appbar'] ?? '' ) || self::$appbar_done ) {
+		if ( ! $p || self::$appbar_done ) {
 			return;
 		}
 		self::$appbar_done = true;
+		self::app_bar( $p );
+		if ( self::announce_here() ) {
+			$html = self::finish( $p['parts']['announce'] );
+			echo self::$preview ? Preview::fingerprint( $html ) : $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- HTML renderizado y escapado al compilar.
+		}
+	}
+
+	/** @param array<string, mixed> $p Perfil compilado. */
+	private static function app_bar( array $p ): void {
+		if ( '' === ( $p['parts']['appbar'] ?? '' ) ) {
+			return;
+		}
 		// En la ficha, la cabecera sobre las fotos reemplaza a la barra superior.
 		if ( self::$product && '' !== ( $p['parts']['prodhead'] ?? '' ) ) {
 			$html = self::product_css() . self::product( self::finish( $p['parts']['prodhead'] ) );
@@ -275,7 +300,7 @@ final class Frontend {
 
 		$search = SmartSearch::apply( $parts['search'], (string) ( $p['search'] ?? 'auto' ) );
 		// Temas sin wp_body_open: la barra superior va aquí (fija arriba igual; su alto ya está reservado).
-		$appbar = self::$appbar_done ? '' : (string) ( $parts['appbar'] ?? '' );
+		$appbar = self::$appbar_done ? '' : (string) ( $parts['appbar'] ?? '' ) . ( self::announce_here() && str_contains( (string) $p['announce_css'], 'div.imm-ann{position:fixed' ) ? $parts['announce'] : '' );
 		$bbar   = self::$show_bbar ? $parts['bbar'] : '';
 		$buy    = '';
 		if ( self::$product && '' !== ( $parts['buy'] ?? '' ) ) {
@@ -408,7 +433,7 @@ final class Frontend {
 			$link = '<a class="imm-buy-b imm-buy-1" href="' . esc_url( (string) $product->get_product_url() ) . '" target="_blank" rel="nofollow noopener">' . esc_html( (string) $product->get_button_text() ) . '</a>';
 			$html = self::swap( $html, Renderer::P_ADD_ON, Renderer::P_ADD_OFF, $link );
 			$html = self::swap( $html, Renderer::P_BUY_ON, Renderer::P_BUY_OFF, '' );
-		} elseif ( ! $product->is_in_stock() || ! $product->is_purchasable() ) {
+		} elseif ( ! $product->is_in_stock() || ( ! $product->is_type( 'grouped' ) && ! $product->is_purchasable() ) ) { // Un grupo no tiene precio propio: se compran sus productos.
 			$state = ' imm-oos';
 			$html  = self::swap( $html, Renderer::P_ADD_ON, Renderer::P_ADD_OFF, '' );
 			$html  = self::swap( $html, Renderer::P_BUY_ON, Renderer::P_BUY_OFF, '' );
@@ -427,15 +452,24 @@ final class Frontend {
 		if ( '' === $state || ' imm-pick-first' === $state ) {
 			$html = self::swap( $html, Renderer::P_OOS_ON, Renderer::P_OOS_OFF, '' );
 		}
+		// «Quedan 3»: con el inventario del producto y desde el umbral de pocas existencias de WooCommerce.
+		$left = $product->managing_stock() && $product->is_in_stock() ? (int) $product->get_stock_quantity() : 0;
+		$left = $left > 0 && function_exists( 'wc_get_low_stock_amount' ) && $left <= wc_get_low_stock_amount( $product ) ? $left : 0;
+		if ( $left < 2 ) {
+			$html = self::swap( $html, Renderer::P_LEFT_ON, Renderer::P_LEFT_OFF, '' );
+		}
+		if ( 1 !== $left ) {
+			$html = self::swap( $html, Renderer::P_LAST_ON, Renderer::P_LAST_OFF, '' );
+		}
 		$price = self::bar_price( $product, $html );
 		$html  = self::swap( $html, Renderer::P_FROM_ON, Renderer::P_FROM_OFF, '' );
 		$terms = get_the_terms( $id, 'product_cat' );
 		$back  = is_array( $terms ) && $terms ? get_term_link( $terms[0] ) : '';
 		$back  = is_string( $back ) && '' !== $back ? $back : (string) ( function_exists( 'wc_get_page_permalink' ) ? wc_get_page_permalink( 'shop' ) : home_url( '/' ) );
 		return str_replace(
-			array( Renderer::P_PRICE, Renderer::P_ADD, Renderer::P_BUY, Renderer::P_TITLE, Renderer::P_BACK, Renderer::P_STATE, Renderer::P_ADD_ON, Renderer::P_ADD_OFF, Renderer::P_BUY_ON, Renderer::P_BUY_OFF, Renderer::P_OOS_ON, Renderer::P_OOS_OFF ),
-			array( $price, esc_url( $add ), esc_url( $buy ), esc_html( wp_strip_all_tags( $product->get_name() ) ), esc_url( $back ), $state, '', '', '', '', '', '' ),
-			$html
+			array( Renderer::P_PRICE, Renderer::P_ADD, Renderer::P_BUY, Renderer::P_TITLE, Renderer::P_BACK, Renderer::P_STATE, Renderer::P_ADD_ON, Renderer::P_ADD_OFF, Renderer::P_BUY_ON, Renderer::P_BUY_OFF, Renderer::P_OOS_ON, Renderer::P_OOS_OFF, Renderer::P_LEFT_ON, Renderer::P_LEFT_OFF, Renderer::P_LAST_ON, Renderer::P_LAST_OFF ),
+			array( $price, esc_url( $add ), esc_url( $buy ), esc_html( wp_strip_all_tags( $product->get_name() ) ), esc_url( $back ), $state, '', '', '', '', '', '', '', '', '', '' ),
+			$left > 1 ? self::swap( $html, Renderer::P_LEFT_ON, Renderer::P_LEFT_OFF, str_replace( '%s', (string) $left, self::inner( $html, Renderer::P_LEFT_ON, Renderer::P_LEFT_OFF ) ) ) : $html
 		);
 	}
 
@@ -457,6 +491,12 @@ final class Frontend {
 			return $price;
 		}
 		return str_replace( '%s', wp_kses_post( $min ), $from );
+	}
+
+	private static function inner( string $html, string $start, string $end ): string {
+		$a = strpos( $html, $start );
+		$b = false === $a ? false : strpos( $html, $end, $a );
+		return false === $a || false === $b ? '' : substr( $html, $a + strlen( $start ), $b - $a - strlen( $start ) );
 	}
 
 	private static function swap( string $html, string $start, string $end, string $with ): string {

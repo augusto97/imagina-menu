@@ -17,7 +17,7 @@ type Mode = 'none' | 'drawer' | 'search';
 const doc = document;
 const DRAWER = 'dialog#imm-drawer.imm-drawer';
 const SEARCH = 'dialog#imm-search.imm-search';
-const PARTS = [ 'div.imm-appbar', 'svg.imm-sprite', 'button.imm-fab', DRAWER, SEARCH, 'nav.imm-bbar', 'div.imm-ph', 'div.imm-buy', 'div.imm-lst', 'div.imm-cat' ];
+const PARTS = [ 'div.imm-appbar', 'div.imm-ann', 'svg.imm-sprite', 'button.imm-fab', DRAWER, SEARCH, 'nav.imm-bbar', 'div.imm-ph', 'div.imm-buy', 'div.imm-lst', 'div.imm-cat' ];
 const TOKEN = /^\d+\.\d+\.[a-f0-9]{32}$/;
 
 const qs = <T extends Element>( sel: string, ctx: ParentNode = doc ) => ctx.querySelector<T>( sel );
@@ -137,7 +137,9 @@ function swap( next: Document ): void {
 			location.reload();
 			return;
 		} else if ( n ) {
-			doc.body.append( n );
+			// La franja de anuncio va en el contenido, arriba; lo demás es fijo.
+			if ( sel === 'div.imm-ann' ) doc.body.prepend( n );
+			else doc.body.append( n );
 		}
 	}
 	if ( ! changed ) return;

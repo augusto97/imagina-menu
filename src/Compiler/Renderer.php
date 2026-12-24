@@ -49,6 +49,10 @@ final class Renderer {
 	public const P_BUY_OFF = '<!--/imm:buy-->';
 	public const P_OOS_ON  = '<!--imm:oos-->';
 	public const P_OOS_OFF = '<!--/imm:oos-->';
+	public const P_LEFT_ON  = '<!--imm:left-->'; // «Quedan %s» y, para una, «Última unidad»
+	public const P_LEFT_OFF = '<!--/imm:left-->';
+	public const P_LAST_ON  = '<!--imm:last-->';
+	public const P_LAST_OFF = '<!--/imm:last-->';
 
 	/**
 	 * Listado de categoría: las subcategorías, el orden, los filtros activos y el número de
@@ -71,6 +75,11 @@ final class Renderer {
 	public const L_CHECK_ON  = '<!--imm:ck-->';
 	public const L_CHECK_OFF = '<!--/imm:ck-->';
 	public const L_FCOUNT    = '%%IMM_FCOUNT%%';
+	public const L_QUICK_ON  = '<!--imm:q-->'; // Accesos rápidos y filtros activos
+	public const L_QUICK_OFF = '<!--/imm:q-->';
+	public const L_QUICK     = '<!--imm:qi-->';
+	public const L_QT_ON     = '<!--imm:qt-->'; // Sus textos, uno por línea (no se imprimen)
+	public const L_QT_OFF    = '<!--/imm:qt-->';
 
 	/** Página de categorías: el contenido se arma en cada visita (Frontend\Catalog) con estos textos. */
 	public const C_BODY     = '%%IMM_CAT%%';
@@ -147,6 +156,26 @@ final class Renderer {
 			'Agotado'                => __( 'Agotado', 'imagina-menu' ),
 			/* translators: %s: precio más bajo de un producto con variaciones */
 			'Desde %s'               => __( 'Desde %s', 'imagina-menu' ),
+			/* translators: %s: precio máximo del filtro */
+			'Hasta %s'               => __( 'Hasta %s', 'imagina-menu' ),
+			/* translators: %s: unidades que quedan de un producto */
+			'Quedan %s'              => __( 'Quedan %s', 'imagina-menu' ),
+			'Última unidad'          => __( 'Última unidad', 'imagina-menu' ),
+			'Elige tus opciones'     => __( 'Elige tus opciones', 'imagina-menu' ),
+			'Elige una opción'       => __( 'Elige una opción', 'imagina-menu' ),
+			'Más'                    => __( 'Más', 'imagina-menu' ),
+			'Menos'                  => __( 'Menos', 'imagina-menu' ),
+			'Anuncio'                => __( 'Anuncio', 'imagina-menu' ),
+			'Cerrar anuncio'         => __( 'Cerrar anuncio', 'imagina-menu' ),
+			'En oferta'              => __( 'En oferta', 'imagina-menu' ),
+			'Disponibles'            => __( 'Disponibles', 'imagina-menu' ),
+			'Quitar todo'            => __( 'Quitar todo', 'imagina-menu' ),
+			/* translators: %s: filtro activo, por ejemplo «Rojo» */
+			'Quitar filtro: %s'      => __( 'Quitar filtro: %s', 'imagina-menu' ),
+			'Filtros rápidos'        => __( 'Filtros rápidos', 'imagina-menu' ),
+			/* translators: %s: estrellas de la valoración */
+			'%s estrellas'           => __( '%s estrellas', 'imagina-menu' ),
+			'Ver en una columna'     => __( 'Ver en una columna', 'imagina-menu' ),
 			'Compartir'              => __( 'Compartir', 'imagina-menu' ),
 			'Volver'                 => __( 'Volver', 'imagina-menu' ),
 			'Inicio'                 => __( 'Inicio', 'imagina-menu' ),
@@ -230,6 +259,7 @@ final class Renderer {
 		if ( $this->profile['bottom_bar']['enabled'] && $this->profile['bottom_bar']['items'] ) {
 			$parts['bbar'] = $this->bottom_bar();
 		}
+		$parts['announce'] = $this->announce();
 		// Ficha de producto (WooCommerce): barra de compra y cabecera sobre las fotos.
 		$product          = $this->profile['product'];
 		$parts['buy']     = $product['enabled'] && 'none' !== $product['bar'] && '' !== ( $this->site['cart_url'] ?? '' ) ? $this->buy_bar() : '';
@@ -818,6 +848,14 @@ final class Renderer {
 		if ( $s['recent'] ) {
 			$html .= '<section class="imm-s-sec imm-s-recent" hidden><p class="imm-s-h">' . esc_html( $this->s( 'Búsquedas recientes' ) ) . '</p><ul class="imm-chips" role="list"></ul></section>';
 		}
+		if ( ! empty( $this->site['search_cats'] ) ) {
+			$html .= '<section class="imm-s-sec"><p class="imm-s-h">' . esc_html( $this->s( 'Categorías' ) ) . '</p><ul class="imm-s-cats" role="list">';
+			foreach ( (array) $this->site['search_cats'] as $c ) {
+				$img   = '' !== $c['img'] ? '<img src="' . esc_url( $c['img'] ) . '" alt="" width="150" height="150" loading="lazy" decoding="async">' : '<i aria-hidden="true">' . esc_html( mb_strtoupper( mb_substr( (string) $c['name'], 0, 1 ) ) ) . '</i>';
+				$html .= '<li><a href="' . esc_url( $c['url'] ) . '">' . $img . '<span>' . esc_html( $c['name'] ) . '</span></a></li>';
+			}
+			$html .= '</ul></section>';
+		}
 		if ( $s['popular'] ) {
 			$html .= '<section class="imm-s-sec"><p class="imm-s-h">' . esc_html( $this->s( 'Populares' ) ) . '</p><ul class="imm-chips" role="list">';
 			foreach ( $s['popular'] as $term ) {
@@ -831,6 +869,63 @@ final class Renderer {
 		}
 		$html .= '</div></dialog>';
 		return $html;
+	}
+
+	// ── Franja de anuncio ───────────────────────────────────────────────────────────────────────
+
+	/**
+	 * Mensaje de la franja que toca ahora: el primero vigente (campañas programadas).
+	 *
+	 * @param array<string, mixed> $profile
+	 * @return array<string, mixed>|null
+	 */
+	public static function announcement( array $profile, int $now ): ?array {
+		foreach ( $profile['announce']['enabled'] ? $profile['announce']['items'] : array() as $m ) {
+			if ( '' !== $m['text'] && Schedule::active( $m, $now ) ) {
+				return $m;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * ¿Encima de la barra superior? Solo con ella activa; la isla flotante no lleva nada encima.
+	 *
+	 * @param array<string, mixed> $profile
+	 */
+	public static function announce_above( array $profile ): bool {
+		return 'above' === $profile['announce']['place'] && $profile['app_bar']['enabled'] && 'floating' !== $profile['app_bar']['shape'];
+	}
+
+	/** Franja de anuncio: el botón de cerrar y la cuenta regresiva solo funcionan con JS (announce.js). */
+	private function announce(): string {
+		$m = self::announcement( $this->profile, $this->now() );
+		if ( null === $m ) {
+			return '';
+		}
+		$end  = $m['countdown'] ? Schedule::ts( (string) $m['to'] ) : 0;
+		$body = ( '' !== $m['icon'] ? $this->icons->inline( $m['icon'] ) : '' ) . '<span>' . esc_html( $m['text'] ) . '</span>' . ( $end > 0 ? '<b data-end="' . $end . '" role="timer"></b>' : '' );
+		$html = '<div class="imm-ann" data-imm-ann="' . esc_attr( (string) ( $this->site['announce_key'] ?? self::announce_key( $m ) ) ) . '" role="region" aria-label="' . esc_attr( $this->s( 'Anuncio' ) ) . '">';
+		if ( '' !== $m['url'] ) {
+			$item  = array( 'id' => 'ann_' . $m['id'] );
+			$this->labels[ $item['id'] ] = (string) $m['text'];
+			$html .= '<a class="imm-ann-m" href="' . esc_url( SourceResolver::absolute( (string) $m['url'] ) ) . '"' . $this->track_attr( $item ) . '>' . $body . '</a>';
+		} else {
+			$html .= '<p class="imm-ann-m">' . $body . '</p>';
+		}
+		if ( $this->profile['announce']['close'] ) {
+			$html .= '<button type="button" class="imm-ann-x" hidden aria-label="' . esc_attr( $this->s( 'Cerrar anuncio' ) ) . '">' . $this->icons->inline( 'x' ) . '</button>';
+		}
+		return $html . '</div>';
+	}
+
+	/**
+	 * Clave del mensaje cerrado (localStorage): otro mensaje vuelve a mostrar la franja.
+	 *
+	 * @param array<string, mixed> $m
+	 */
+	public static function announce_key( array $m ): string {
+		return substr( md5( $m['id'] . '|' . $m['text'] . '|' . $m['from'] . '|' . $m['to'] ), 0, 8 );
 	}
 
 	// ── Barra superior móvil ────────────────────────────────────────────────────────────────────
@@ -960,12 +1055,13 @@ final class Renderer {
 	private function buy_bar(): string {
 		$p     = $this->profile['product'];
 		$wa    = $this->product_whatsapp();
-		$html  = '<div class="imm-buy imm-buy--' . esc_attr( $p['shape'] ) . ' imm-buy--' . esc_attr( $p['bar'] ) . ( $p['price'] && 'none' !== $p['second'] ? ' imm-buy--full' : '' ) . self::P_STATE . '" data-imm-product data-mode="' . esc_attr( $p['bar'] ) . '" role="region" aria-label="' . esc_attr( $this->s( 'Comprar' ) ) . '"><div class="imm-buy-row">';
+		$html  = '<div class="imm-buy imm-buy--' . esc_attr( $p['shape'] ) . ' imm-buy--' . esc_attr( $p['bar'] ) . ( $p['price'] && 'none' !== $p['second'] ? ' imm-buy--full' : '' ) . self::P_STATE . '" data-imm-product data-mode="' . esc_attr( $p['bar'] ) . '"' . $this->sheet_attr() . ' role="region" aria-label="' . esc_attr( $this->s( 'Comprar' ) ) . '"><div class="imm-buy-row">';
 		foreach ( $p['icons'] as $icon ) {
 			$html .= $this->buy_icon( (string) $icon, $wa );
 		}
-		if ( $p['price'] ) {
-			$html .= '<div class="imm-buy-price">' . self::P_FROM_ON . esc_html( $this->s( 'Desde %s' ) ) . self::P_FROM_OFF . self::P_PRICE . '</div>';
+		if ( $p['price'] || $p['low_stock'] ) {
+			$left  = $p['low_stock'] ? self::P_LEFT_ON . '<small class="imm-buy-q">' . esc_html( $this->s( 'Quedan %s' ) ) . '</small>' . self::P_LEFT_OFF . self::P_LAST_ON . '<small class="imm-buy-q">' . esc_html( $this->s( 'Última unidad' ) ) . '</small>' . self::P_LAST_OFF : '';
+			$html .= '<div class="imm-buy-price">' . ( $p['price'] ? self::P_FROM_ON . esc_html( $this->s( 'Desde %s' ) ) . self::P_FROM_OFF . self::P_PRICE : '' ) . $left . '</div>';
 		}
 		$html .= '<div class="imm-buy-btns">';
 		if ( 'whatsapp' === $p['second'] && '' !== $wa ) {
@@ -977,6 +1073,21 @@ final class Renderer {
 		// Agotado: en lugar del botón (se deja uno de los dos en cada visita).
 		$html .= self::P_OOS_ON . '<span class="imm-buy-b imm-buy-1" aria-disabled="true">' . esc_html( $this->s( 'Agotado' ) ) . '</span>' . self::P_OOS_OFF;
 		return $html . '</div></div></div>';
+	}
+
+	/** Textos de la hoja de opciones (talla, color y cantidad), si el perfil la usa. */
+	private function sheet_attr(): string {
+		if ( ! $this->profile['product']['sheet'] ) {
+			return '';
+		}
+		$texts = array(
+			't' => $this->s( 'Elige tus opciones' ),
+			'c' => $this->s( 'Cerrar' ),
+			'e' => $this->s( 'Elige una opción' ),
+			'p' => $this->s( 'Más' ),
+			'm' => $this->s( 'Menos' ),
+		);
+		return ' data-sheet="' . esc_attr( (string) wp_json_encode( $texts, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) ) . '"';
 	}
 
 	private function buy_icon( string $icon, string $wa ): string {
@@ -1028,7 +1139,7 @@ final class Renderer {
 	 */
 	public static function listing_on( array $profile ): bool {
 		$l = $profile['listing'];
-		return $l['enabled'] && ( $l['subcats'] || ( 'none' !== $l['bar'] && ( $l['sort'] || 'none' !== $l['filter'] ) ) );
+		return $l['enabled'] && ( $l['subcats'] || $l['quick'] || ( 'none' !== $l['bar'] && ( $l['sort'] || 'none' !== $l['filter'] ) ) );
 	}
 
 	/**
@@ -1054,6 +1165,10 @@ final class Renderer {
 		if ( $bar ) {
 			$html .= self::L_BAR_ON . '<div class="imm-lbar-w"><div class="imm-lbar imm-lbar--' . esc_attr( $l['bar'] ) . '" data-imm-lbar role="region" aria-label="' . esc_attr( $this->s( 'Ordenar y filtrar' ) ) . '">';
 			$html .= '<span class="imm-lbar-n">' . ( $l['results'] ? self::L_ONE_ON . esc_html( $this->s( '1 resultado' ) ) . self::L_ONE_OFF . self::L_MANY_ON . esc_html( $this->s( '%s resultados' ) ) . self::L_MANY_OFF : '' ) . '</span>';
+			if ( $l['columns'] && 'floating' !== $l['bar'] ) {
+				// Solo con JS: aparece cuando encuentra la lista de productos.
+				$html .= '<button type="button" class="imm-lbar-b imm-lbar-g" data-imm-cols hidden aria-pressed="false" aria-label="' . esc_attr( $this->s( 'Ver en una columna' ) ) . '">' . $this->icons->inline( 'rows-2' ) . '</button>';
+			}
 			if ( $l['sort'] ) {
 				$html .= '<button type="button" class="imm-lbar-b" popovertarget="imm-sort" aria-haspopup="dialog">' . $this->icons->inline( 'arrow-up-down' ) . '<span class="imm-lbar-l">' . esc_html( $this->s( 'Ordenar' ) ) . '</span></button>';
 			}
@@ -1071,6 +1186,11 @@ final class Renderer {
 				$html .= '<div popover id="imm-filters" class="imm-sheet imm-fsheet" role="dialog" aria-label="' . esc_attr( $this->s( 'Filtrar' ) ) . '" data-imm-fsheet' . ( '' !== $sel ? ' data-sel="' . esc_attr( $sel ) . '"' : '' ) . '><div class="imm-sheet-h">' . esc_html( $this->s( 'Filtrar' ) ) . $close( 'imm-filters', $this->s( 'Cerrar' ) ) . '</div><div class="imm-fsheet-b"></div><div class="imm-fsheet-f"><button type="button" class="imm-fsheet-ok" popovertarget="imm-filters" popovertargetaction="hide">' . esc_html( $this->s( 'Ver resultados' ) ) . '</button></div></div>';
 			}
 			$html .= self::L_BAR_OFF;
+		}
+		if ( $l['quick'] || $l['chips'] ) {
+			$texts = array( $this->s( 'En oferta' ), $this->s( 'Disponibles' ), $this->s( 'Quitar todo' ), $this->s( 'Quitar filtro: %s' ), $this->s( 'Desde %s' ), $this->s( 'Hasta %s' ), $this->s( '%s estrellas' ) );
+			$html .= self::L_QUICK_ON . '<nav class="imm-sub imm-q" aria-label="' . esc_attr( $this->s( 'Filtros rápidos' ) ) . '">' . self::L_QUICK . '</nav>'
+				. self::L_QT_ON . implode( "\n", array_map( 'esc_html', $texts ) ) . "\n" . $x . self::L_QT_OFF . self::L_QUICK_OFF;
 		}
 		return $html . '</div>';
 	}

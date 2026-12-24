@@ -227,6 +227,7 @@ final class Compiler {
 				'name_cookie' => (bool) $settings['name_cookie'],
 				'analytics_server' => $settings['analytics']['enabled'] && $settings['analytics']['server'],
 				'exclude'     => self::exclusions( $settings['exclude'] ),
+				'sku'         => (bool) array_filter( $profiles, static fn( $p ) => ! empty( $p['sku'] ) ),
 			),
 			'profiles' => $profiles,
 			'sizes'    => $sizes,
@@ -298,6 +299,17 @@ final class Compiler {
 		foreach ( $profile['drawer']['banners'] as $banner ) {
 			array_push( $this->bounds, ...\ImaginaMenu\Core\Schedule::bounds( $banner ) );
 		}
+		$ann = array();
+		if ( $profile['announce']['enabled'] ) {
+			foreach ( $profile['announce']['items'] as $message ) {
+				array_push( $this->bounds, ...\ImaginaMenu\Core\Schedule::bounds( $message ) );
+			}
+			$current = Renderer::announcement( $profile, time() );
+			$ann     = null !== $current ? array( 'announce_key' => Renderer::announce_key( $current ) ) : array();
+		}
+		if ( $profile['search']['cats'] ) {
+			$this->resolver->ref_taxonomy( 'product_cat' ); // Sus fotos y nombres van en el HTML del buscador.
+		}
 		$i18n         = array();
 		$count        = 0;
 
@@ -336,7 +348,7 @@ final class Compiler {
 					'track'        => str_contains( $cfg, '"a":{' ),
 					'ui'           => $tr->ui( Renderer::ui_strings() ),
 					'breakpoint'   => (int) $settings['breakpoint'],
-				);
+				) + $ann;
 				$renderer      = new Renderer( $p, $site );
 				$parts         = $renderer->render( $items );
 				$i18n[ $lang ] = array(
@@ -378,11 +390,14 @@ final class Compiler {
 			'i18n'         => $i18n,
 			'critical'     => $css['critical'],
 			'bbar_space'   => $css['bbar_space'],
+			'announce_css' => $css['announce'],
+			// Clave del mensaje de la franja: si el visitante ya lo cerró, se oculta antes de pintar.
+			'announce_id'  => $profile['announce']['close'] ? (string) ( $ann['announce_key'] ?? '' ) : '',
 			'toggle_css'   => $css['toggle'],
 			'product_css'  => $css['product'],
 			'listing_css'  => $css['listing'],
 			// Lo que el listado decide en cada visita (los textos ya están en parts['listing']).
-			'listing'      => '' !== $css['listing'] ? array_intersect_key( $profile['listing'], array_flip( array( 'shop', 'placement', 'subcats', 'style', 'siblings', 'hide_empty', 'count', 'sort', 'filter', 'results' ) ) ) : null,
+			'listing'      => '' !== $css['listing'] ? array_intersect_key( $profile['listing'], array_flip( array( 'shop', 'placement', 'subcats', 'style', 'siblings', 'hide_empty', 'count', 'sort', 'filter', 'results', 'quick', 'chips', 'columns' ) ) ) : null,
 			'catalog_css'  => $css['catalog'],
 			'catalog'      => $profile['catalog']['enabled'] ? $profile['catalog'] : null,
 			'css_url'      => $css_url,
@@ -399,6 +414,7 @@ final class Compiler {
 			// El JS se carga al inicio (no con el primer gesto) si hay que capturar botones del tema.
 			'eager'        => 'theme_selector' === $profile['trigger']['mode'] || ( $profile['desktop']['enabled'] && '' !== $profile['desktop']['selector'] ),
 			'search'       => $profile['search']['provider'],
+			'sku'          => $profile['search']['sku'],
 			'color_mode'   => $profile['design']['color_mode'],
 		);
 	}
@@ -668,6 +684,39 @@ final class Compiler {
 	}
 
 	/**
+	 * Categorías principales con productos para el buscador (hasta 12, en el orden de la tienda).
+	 *
+	 * @return list<array{name: string, url: string, img: string}>
+	 */
+	private static function search_cats( string $lang ): array {
+		/** @var array<string, mixed> $args 'lang' (Polylang) no está en la firma de get_terms. */
+		$args  = array(
+			'taxonomy'   => 'product_cat',
+			'parent'     => 0,
+			'hide_empty' => true,
+			'orderby'    => 'menu_order',
+			'number'     => 13,
+		) + Languages::terms_args( $lang );
+		$terms = get_terms( $args );
+		$terms = is_array( $terms ) ? $terms : array();
+		self::prime_thumbs( $terms );
+		$out = array();
+		foreach ( $terms as $term ) {
+			$link = $term instanceof \WP_Term && ! SourceResolver::is_uncategorized( $term ) ? get_term_link( $term ) : '';
+			if ( ! $term instanceof \WP_Term || ! is_string( $link ) || '' === $link ) {
+				continue;
+			}
+			$thumb = (int) get_term_meta( $term->term_id, 'thumbnail_id', true );
+			$out[] = array(
+				'name' => html_entity_decode( $term->name, ENT_QUOTES, 'UTF-8' ),
+				'url'  => $link,
+				'img'  => $thumb > 0 ? (string) wp_get_attachment_image_url( $thumb, 'thumbnail' ) : '',
+			);
+		}
+		return array_slice( $out, 0, 12 );
+	}
+
+	/**
 	 * Datos del sitio que usan las plantillas.
 	 *
 	 * @param array<string, mixed> $profile
@@ -702,6 +751,7 @@ final class Compiler {
 			'wishlist_url'     => \ImaginaMenu\Integrations\Wishlist::url(),
 			'catalog_url'      => $woo ? self::catalog_url( $lang ) : '',
 			'search_post_type' => $post_type,
+			'search_cats'      => $woo && $profile['search']['cats'] ? self::search_cats( $lang ) : array(),
 		) + LiveSearch::site( $post_type, $lang );
 	}
 }

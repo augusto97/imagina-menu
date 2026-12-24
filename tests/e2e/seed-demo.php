@@ -100,6 +100,64 @@ foreach ( $imm_tree as $l1 => $l2s ) {
 	}
 }
 
+// Un producto con tallas y colores (uno agotado y uno en oferta), un grupo y uno con pocas unidades.
+if ( ! wc_get_product_id_by_sku( 'VES-100' ) ) {
+	$imm_attr = function ( string $name, array $values ): WC_Product_Attribute {
+		$a = new WC_Product_Attribute();
+		$a->set_name( $name );
+		$a->set_options( $values );
+		$a->set_visible( true );
+		$a->set_variation( true );
+		return $a;
+	};
+	$imm_cat  = (int) ( get_term_by( 'name', 'Vestidos', 'product_cat' )->term_id ?? 0 );
+	$p        = new WC_Product_Variable();
+	$p->set_name( 'Vestido Aurora' );
+	$p->set_sku( 'VES-100' );
+	$p->set_category_ids( array( $imm_cat ) );
+	$p->set_attributes( array( $imm_attr( 'Talla', array( 'S', 'M', 'L' ) ), $imm_attr( 'Color', array( 'Rojo', 'Azul' ) ) ) );
+	$imm_id = $p->save();
+	$imm_k  = 0;
+	foreach ( array( 'S', 'M', 'L' ) as $imm_size ) {
+		foreach ( array( 'Rojo', 'Azul' ) as $imm_color ) {
+			$v = new WC_Product_Variation();
+			$v->set_parent_id( $imm_id );
+			$v->set_attributes( array( 'talla' => $imm_size, 'color' => $imm_color ) );
+			$v->set_regular_price( (string) ( 80000 + $imm_k * 1000 ) );
+			$v->set_sale_price( 3 === $imm_k ? '63000' : '' );
+			$v->set_sku( 'VES-100-' . $imm_size . '-' . substr( $imm_color, 0, 3 ) );
+			$v->set_manage_stock( true );
+			$v->set_stock_quantity( 1 === $imm_k ? 0 : 20 );
+			$v->save();
+			++$imm_k;
+		}
+	}
+	WC_Product_Variable::sync( $imm_id );
+
+	$p = new WC_Product_Simple();
+	$p->set_name( 'Vestido Brisa' );
+	$p->set_sku( 'VES-200' );
+	$p->set_regular_price( '120000' );
+	$p->set_sale_price( '90000' );
+	$p->set_manage_stock( true );
+	$p->set_stock_quantity( 2 );
+	$p->set_category_ids( array( $imm_cat ) );
+	$imm_low = $p->save();
+
+	$p = new WC_Product_Simple();
+	$p->set_name( 'Vestido Ceniza' );
+	$p->set_regular_price( '70000' );
+	$p->set_stock_status( 'outofstock' );
+	$p->set_category_ids( array( $imm_cat ) );
+	$p->save();
+
+	$p = new WC_Product_Grouped();
+	$p->set_name( 'Conjunto Marea' );
+	$p->set_children( array( $imm_low ) );
+	$p->set_category_ids( array( $imm_cat ) );
+	$p->save();
+}
+
 foreach ( array( 'Contacto', 'Nosotros', 'Preguntas frecuentes' ) as $imm_title ) {
 	if ( ! get_page_by_path( sanitize_title( $imm_title ) ) ) {
 		wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => $imm_title, 'post_content' => '<!-- wp:paragraph --><p>' . str_repeat( 'Contenido de ejemplo. ', 80 ) . '</p><!-- /wp:paragraph -->' ) );

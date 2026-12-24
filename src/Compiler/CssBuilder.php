@@ -28,7 +28,7 @@ final class CssBuilder {
 	/**
 	 * @param array<string, mixed> $profile
 	 * @param array<string, mixed> $settings
-	 * @return array{critical: string, bbar_space: string, full: string, toggle: string, product: string, listing: string, catalog: string}
+	 * @return array{critical: string, bbar_space: string, announce: string, full: string, toggle: string, product: string, listing: string, catalog: string}
 	 */
 	public static function build( array $profile, array $settings ): array {
 		$bp       = (int) $settings['breakpoint'];
@@ -88,7 +88,8 @@ final class CssBuilder {
 
 		// Barra superior móvil: su CSS va en el crítico (se ve en el primer pintado) y su alto queda
 		// reservado en el <body>. Solo en celulares (hasta el breakpoint).
-		$ab = $profile['app_bar'];
+		$ab     = $profile['app_bar'];
+		$height = 0;
 		if ( $ab['enabled'] ) {
 			// 52 px la fila; 50 más con el buscador debajo; la isla flotante deja 8 px arriba y abajo.
 			$field     = array( 'sm' => 44, 'lg' => 56 )[ $ab['field_size'] ] ?? 50; // el campo y 8 px debajo
@@ -140,6 +141,8 @@ final class CssBuilder {
 		return array(
 			'critical'   => $critical,
 			'bbar_space' => $bbar_space,
+			// Franja de anuncio: en la cabecera de la página, solo con un mensaje vigente.
+			'announce'   => self::announce_css( $profile, $bp, $root, $height ),
 			'full'       => $full,
 			// Botón del shortcode, bloque o Elementor: se imprime junto al primero de la página.
 			'toggle'     => self::asset( 'toggle.css' ),
@@ -266,6 +269,33 @@ final class CssBuilder {
 		return $css . ( '' !== $vars ? '.imm-fab{' . $vars . '}' : '' );
 	}
 
+	/** Alto de la franja de anuncio en px (el de announce.css). */
+	private const ANNOUNCE = 36;
+
+	/**
+	 * Franja de anuncio: va en la cabecera de la página, con el CSS crítico, solo si hay un mensaje vigente.
+	 * Debajo de la barra superior está en el contenido (se va al bajar); encima, fija: la barra y el
+	 * espacio reservado bajan su alto. Cerrada (.imm-a0, antes del primer pintado) no ocupa nada.
+	 *
+	 * @param array<string, mixed> $profile
+	 */
+	private static function announce_css( array $profile, int $bp, string $root, int $appbar ): string {
+		$a = $profile['announce'];
+		if ( null === Renderer::announcement( $profile, time() ) ) {
+			return '';
+		}
+		$css = self::asset( 'announce.css' ) . '.imm-ann{background:' . $a['bg'] . ';color:' . $a['fg'] . '}';
+		if ( Renderer::announce_above( $profile ) ) {
+			$h    = self::ANNOUNCE . 'px + env(safe-area-inset-top,0px)';
+			$on   = 'html:not(.imm-a0)' . ( '' !== $root ? ':not(.imm-framed)' : '' ) . ' ';
+			$css .= '@media (max-width:' . $bp . 'px){div.imm-ann{position:fixed;top:var(--wp-admin--admin-bar--height,0px);right:0;left:0;z-index:99991;box-sizing:border-box;height:calc(' . $h . ');padding-top:env(safe-area-inset-top,0px)}'
+				. $on . '.imm-appbar{top:calc(' . $h . ' + var(--wp-admin--admin-bar--height,0px));padding-top:0}'
+				. $on . 'body{padding-top:calc(' . ( self::ANNOUNCE + $appbar ) . 'px + env(safe-area-inset-top,0px))!important}' . rtrim( $on ) . '{scroll-padding-top:' . ( self::ANNOUNCE + $appbar ) . 'px}}';
+		}
+		return $css . ( $a['desktop'] ? '' : '@media (min-width:' . ( $bp + 1 ) . 'px){.imm-ann{display:none!important}}' )
+			. ( $a['close'] || '' !== $root ? implode( ',', array_filter( array( $a['close'] ? '.imm-a0 .imm-ann' : '', '' !== $root ? '.imm-framed .imm-ann' : '' ) ) ) . '{display:none!important}' : '' );
+	}
+
 	/**
 	 * CSS de la ficha de producto (barra de compra y, si se usa, la cabecera sobre las fotos), solo
 	 * en celulares. Colores propios del botón como variables.
@@ -322,6 +352,12 @@ final class CssBuilder {
 			foreach ( $files as $file ) {
 				$css .= self::asset( 'listing/' . $file . '.css' );
 			}
+			$size = 'cards' === $l['style'] ? array( 'sm' => 64, 'md' => 76, 'lg' => 96 ) : array( 'sm' => 52, 'md' => 64, 'lg' => 80 );
+			$css .= 64 !== $size[ $l['size'] ] ? '.imm-lst{--imm-sub:' . $size[ $l['size'] ] . 'px}' : '';
+		}
+		if ( $bar && $l['columns'] && 'floating' !== $l['bar'] ) {
+			// Una o dos columnas: solo cuando el visitante la elige (clase .imm-cols) y solo en el celular.
+			$css .= '@media (max-width:' . $bp . 'px){' . self::asset( 'listing/columns.css' ) . '}';
 		}
 		if ( $bar && 'pills' !== $l['bar'] ) {
 			$css .= self::asset( 'listing/bar-' . $l['bar'] . '.css' );
@@ -350,6 +386,9 @@ final class CssBuilder {
 		}
 		if ( 'list' === $s['list'] ) {
 			$files[] = 'list';
+		}
+		if ( $s['cats'] ) {
+			$files[] = 'cats';
 		}
 		$css = implode( '', array_map( static fn( $f ) => self::asset( 'search/' . $f . '.css' ), $files ) );
 		return $css . ( 'sheet' === $s['layout'] ? '@media (min-width:' . ( $bp + 1 ) . 'px){' . self::asset( 'search/sheet.css' ) . '}' : '' );

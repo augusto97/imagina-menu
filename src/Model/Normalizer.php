@@ -52,6 +52,7 @@ final class Normalizer {
 		'search.field'            => array( 'pill', 'rounded', 'underline' ),
 		'search.list'             => array( 'chips', 'list' ),
 		'search.layout'           => array( 'full', 'sheet' ),
+		'announce.place'          => array( 'below', 'above' ),
 		'product.bar'             => array( 'scroll', 'button', 'always', 'none' ),
 		'product.second'          => array( 'none', 'buy_now', 'whatsapp' ),
 		'product.shape'           => array( 'bar', 'floating' ),
@@ -227,6 +228,12 @@ final class Normalizer {
 			$product['colors'][ $key ] = self::color( (string) ( $product['colors'][ $key ] ?? '' ) ) ?? $default;
 		}
 		unset( $product );
+
+		$out['listing']['quick'] = self::string_list( $input['listing']['quick'] ?? array(), array( 'sale', 'stock' ) );
+
+		$out['announce']['bg']    = self::color( (string) $out['announce']['bg'] ) ?? '#111827';
+		$out['announce']['fg']    = self::color( (string) $out['announce']['fg'] ) ?? '#ffffff';
+		$out['announce']['items'] = self::announcements( $input['announce']['items'] ?? array() );
 
 		$out['app_bar']['actions'] = $self->app_bar_actions( self::app_bar_input( $input['app_bar'] ?? null, $out['app_bar']['actions'] ) );
 
@@ -670,6 +677,29 @@ final class Normalizer {
 				'url'   => self::url( (string) ( $b['url'] ?? '' ) ),
 				'alt'   => self::text( $b['alt'] ?? '', 120 ),
 			) + self::window( $b );
+		}
+		return $out;
+	}
+
+	/**
+	 * Mensajes de la franja de anuncio, en orden: se ve el primero vigente.
+	 *
+	 * @param mixed $items
+	 * @return list<array<string, mixed>>
+	 */
+	private static function announcements( $items ): array {
+		$out = array();
+		foreach ( is_array( $items ) ? array_slice( $items, 0, 10 ) : array() as $m ) {
+			if ( ! is_array( $m ) ) {
+				continue;
+			}
+			$out[] = array(
+				'id'        => self::id( is_scalar( $m['id'] ?? '' ) ? (string) ( $m['id'] ?? '' ) : '' ),
+				'text'      => self::text( $m['text'] ?? '', 120 ),
+				'url'       => self::url( is_scalar( $m['url'] ?? '' ) ? (string) ( $m['url'] ?? '' ) : '' ),
+				'icon'      => self::icon_name( is_scalar( $m['icon'] ?? '' ) ? (string) ( $m['icon'] ?? '' ) : '' ),
+				'countdown' => (bool) filter_var( $m['countdown'] ?? false, FILTER_VALIDATE_BOOLEAN ),
+			) + self::window( $m );
 		}
 		return $out;
 	}

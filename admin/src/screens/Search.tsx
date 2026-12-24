@@ -73,6 +73,17 @@ export function SearchScreen() {
 					<ToggleRow label={ __( 'Resultados mientras escribe' ) } hint={ __( 'Al instante, las categorías y páginas del menú que coinciden; después, los productos con foto y precio (o las páginas y entradas, si no hay tienda). Con Imagina Search, los muestra Imagina Search.' ) } checked={ s.live } onChange={ ( v ) => setProfile( [ 'search', 'live' ], v ) } />
 					<ToggleRow label={ __( 'Búsquedas recientes' ) } hint={ __( 'Se guardan en el navegador del visitante (sin cookies ni servidor). Con Imagina Search, las muestra Imagina Search.' ) } checked={ s.recent } onChange={ ( v ) => setProfile( [ 'search', 'recent' ], v ) } />
 				</Section>
+				{ env?.woo && s.post_type !== 'post' && (
+					<Section title={ __( 'En tiendas' ) }>
+						<ToggleRow
+							label={ __( 'Buscar por código (SKU)' ) }
+							hint={ __( 'También en la página de resultados: WooCommerce no busca por código. Encuentra el producto aunque el código sea de una de sus variaciones. Con Imagina Search, lo resuelve Imagina Search.' ) }
+							checked={ s.sku }
+							onChange={ ( v ) => setProfile( [ 'search', 'sku' ], v ) }
+						/>
+						<ToggleRow label={ __( 'Categorías con foto antes de escribir' ) } hint={ __( 'Las principales de tu tienda, en círculos. Las fotos se descargan solo al abrir el buscador.' ) } checked={ s.cats } onChange={ ( v ) => setProfile( [ 'search', 'cats' ], v ) } />
+					</Section>
+				) }
 				<Section title={ __( 'Búsquedas populares' ) } description={ __( 'Atajos que se muestran antes de escribir. Inspiran y llevan a tus productos estrella.' ) }>
 					<div className="imm:flex imm:flex-col imm:gap-3 imm:px-5 imm:py-4">
 						<div className="imm:flex imm:gap-2">

@@ -1,4 +1,4 @@
-import { BarChart3, Layers, LayoutDashboard, LayoutGrid, LayoutPanelLeft, ListTree, Menu as MenuIcon, Monitor, Palette, PanelBottom, PanelLeft, PanelTop, Search, Settings2, ShoppingBag } from 'lucide-react';
+import { BarChart3, Layers, LayoutDashboard, LayoutGrid, LayoutPanelLeft, ListTree, Megaphone, Menu as MenuIcon, Monitor, Palette, PanelBottom, PanelLeft, PanelTop, Search, Settings2, ShoppingBag } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Preview } from './Preview';
 import { TopBar } from './TopBar';
@@ -16,6 +16,7 @@ const items: { route: Route; label: string; icon: typeof MenuIcon; group?: strin
 	{ route: 'perfiles', label: __( 'Perfiles' ), icon: Layers, group: __( 'Perfil' ) },
 	{ route: 'panel-lateral', label: __( 'Panel lateral' ), icon: PanelLeft },
 	{ route: 'barra-superior', label: __( 'Barra superior' ), icon: PanelTop },
+	{ route: 'anuncio', label: __( 'Franja de anuncio' ), icon: Megaphone },
 	{ route: 'barra', label: __( 'Barra inferior' ), icon: PanelBottom },
 	{ route: 'buscador', label: __( 'Buscador' ), icon: Search },
 	{ route: 'producto', label: __( 'Ficha de producto' ), icon: ShoppingBag },
@@ -27,7 +28,7 @@ const items: { route: Route; label: string; icon: typeof MenuIcon; group?: strin
 	{ route: 'ajustes', label: __( 'Ajustes' ), icon: Settings2 },
 ];
 
-const WITH_PREVIEW: Route[] = [ 'panel', 'constructor', 'panel-lateral', 'barra', 'barra-superior', 'buscador', 'producto', 'categorias', 'pagina-categorias', 'escritorio', 'diseno' ];
+const WITH_PREVIEW: Route[] = [ 'panel', 'constructor', 'panel-lateral', 'barra', 'barra-superior', 'anuncio', 'buscador', 'producto', 'categorias', 'pagina-categorias', 'escritorio', 'diseno' ];
 
 const PREVIEW_KEY = 'imm-preview';
 
