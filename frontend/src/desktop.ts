@@ -8,8 +8,10 @@
  * - Dos columnas / pestañas: la categoría cambia al pasar el mouse.
  *
  * Usa la API pública del menú (immMenu.goTo) para mover los niveles: el estado sigue en core.js.
+ *
+ * El CSS de la cascada viaja aquí: los celulares, que no la usan, no lo descargan.
  */
-export {};
+import css from '../css/cascade.css';
 
 type Level = HTMLElement & { _from?: HTMLDetailsElement };
 type Api = { goTo: ( id: string ) => void };
@@ -43,6 +45,15 @@ export function start( d: HTMLDialogElement ): void {
 		} );
 		return;
 	}
+
+	let style = document.getElementById( 'imm-casc-css' ) as HTMLStyleElement | null;
+	if ( ! style ) {
+		style = document.createElement( 'style' );
+		style.id = 'imm-casc-css';
+		style.textContent = css;
+		document.body.append( style ); // Después del CSS del panel.
+	}
+	style.media = mq.media;
 
 	const top = ( level: Level | null ): HTMLDetailsElement | null => {
 		let from = level?._from || null;

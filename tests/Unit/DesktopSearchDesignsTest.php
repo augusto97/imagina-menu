@@ -32,7 +32,8 @@ final class DesktopSearchDesignsTest extends TestCase {
 	}
 
 	public function test_cascade_is_a_clean_mega_menu(): void {
-		$css = self::dist( 'cascade.css' );
+		// La base viaja en el módulo de escritorio: los celulares no la descargan.
+		$css = (string) file_get_contents( IMM_DIR . '/assets/dist/desktop.js' );
 		$this->assertMatchesRegularExpression( '/li:+before,[^{]*li:+after\{content:none\}/', $css, 'Sin los separadores del estilo de ítems del celular' );
 		$this->assertStringContainsString( 'attr(data-title)', $css );
 		$this->assertStringContainsString( 'li:not(.imm-all)>.imm-a', str_replace( ' ', '', $css ), 'Los títulos de grupo no tocan «Ver todo»' );
@@ -41,7 +42,8 @@ final class DesktopSearchDesignsTest extends TestCase {
 	public function test_cascade_variants_only_when_chosen(): void {
 		$base = array( 'desktop' => array( 'enabled' => true, 'layout' => 'cascade' ) );
 		$plain = self::full( $base );
-		$this->assertStringContainsString( self::dist( 'cascade.css' ), $plain );
+		$this->assertStringNotContainsString( 'attr(data-title)', $plain, 'La base va en desktop.js' );
+		$this->assertStringContainsString( '--imm-fly:', $plain );
 		$this->assertStringNotContainsString( '--imm-cols:', $plain );
 		foreach ( array( 'headings-accent', 'headings-caps', 'groups-cards', 'active-bar', 'active-solid', 'images', 'view-all-bottom' ) as $file ) {
 			$this->assertStringNotContainsString( self::dist( 'desktop/' . $file . '.css' ), $plain, $file );
@@ -55,7 +57,7 @@ final class DesktopSearchDesignsTest extends TestCase {
 		}
 		// Sin cascada (panel tipo Amazon), nada de esto.
 		$panel = self::full( array( 'desktop' => array( 'enabled' => true, 'layout' => 'panel', 'groups' => 'cards' ) ) );
-		$this->assertStringNotContainsString( self::dist( 'cascade.css' ), $panel );
+		$this->assertStringNotContainsString( 'imm-casc', $panel );
 		$this->assertStringNotContainsString( self::dist( 'desktop/groups-cards.css' ), $panel );
 	}
 

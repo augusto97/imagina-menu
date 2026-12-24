@@ -1,0 +1,17 @@
+/* «Mis pedidos» y «Salir», bajo el saludo */
+.imm-acl {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 18px;
+	margin: 4px 0 -8px;
+}
+
+.imm-acl a {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 40px;
+	color: inherit;
+	font-size: .88em;
+	text-decoration: none;
+}

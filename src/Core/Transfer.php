@@ -5,6 +5,7 @@ namespace ImaginaMenu\Core;
 
 defined( 'ABSPATH' ) || exit;
 
+use ImaginaMenu\Repository\IconRepository;
 use ImaginaMenu\Repository\MenuRepository;
 use ImaginaMenu\Repository\ProfileRepository;
 use ImaginaMenu\Repository\SettingsRepository;
@@ -27,6 +28,10 @@ final class Transfer {
 			'menus'    => ( new MenuRepository() )->all( true ),
 			'profiles' => ( new ProfileRepository() )->all( true ),
 		);
+		$icons = IconRepository::all();
+		if ( $icons ) {
+			$data['icons'] = $icons;
+		}
 		// Con qué nombre buscar en otro sitio cada página, categoría o menú (allá tienen otro número).
 		$data['refs'] = Portable::refs( $data );
 		return $data;
@@ -48,6 +53,7 @@ final class Transfer {
 		if ( count( (array) ( $data['menus'] ?? array() ) ) > self::MAX || count( (array) ( $data['profiles'] ?? array() ) ) > self::MAX ) {
 			return new \WP_Error( 'imm_import_too_big', __( 'La importación tiene demasiados menús o perfiles (máximo 30 de cada uno).', 'imagina-menu' ), array( 'status' => 400 ) );
 		}
+		IconRepository::import( $data['icons'] ?? null );
 		$portable = new Portable( $data );
 		$data     = $portable->data();
 		$menus    = new MenuRepository();

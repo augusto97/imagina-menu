@@ -45,6 +45,59 @@ function Toggle( { label, hint, checked, onChange }: { label: string; hint?: str
 	);
 }
 
+/** Quién ve el ítem. «Solo algunos roles» es «conectados» con una lista de roles. */
+function Audience( { item, onChange }: { item: MenuItem; onChange: ( item: MenuItem ) => void } ) {
+	const roles = useStore( ( s ) => s.env?.roles ) ?? [];
+	return (
+		<Field label={ __( 'Visible para' ) }>
+			<Select
+				value={ item.roles.length ? 'roles' : item.visibility }
+				onChange={ ( e ) => {
+					const v = e.target.value;
+					if ( v === 'roles' ) {
+						const first = roles.find( ( r ) => r.slug === 'customer' ) ?? roles[ 0 ];
+						onChange( { ...item, visibility: 'logged_in', roles: first ? [ first.slug ] : [] } );
+					} else {
+						onChange( { ...item, visibility: v as MenuItem[ 'visibility' ], roles: [] } );
+					}
+				} }
+			>
+				<option value="any">{ __( 'Todos' ) }</option>
+				<option value="logged_out">{ __( 'Sin sesión' ) }</option>
+				<option value="logged_in">{ __( 'Conectados' ) }</option>
+				{ roles.length > 0 && <option value="roles">{ __( 'Algunos roles…' ) }</option> }
+			</Select>
+		</Field>
+	);
+}
+
+function Roles( { item, onChange }: { item: MenuItem; onChange: ( item: MenuItem ) => void } ) {
+	const roles = useStore( ( s ) => s.env?.roles ) ?? [];
+	// Un rol que ya no existe (se desactivó su plugin) sigue a la vista para poder quitarlo.
+	const all = [ ...roles, ...item.roles.filter( ( r ) => ! roles.some( ( x ) => x.slug === r ) ).map( ( slug ) => ( { slug, label: `${ slug } (${ __( 'ya no existe' ) })` } ) ) ];
+	return (
+		<Field label={ __( 'Roles que lo ven' ) } hint={ __( 'A los demás no les llega ni en el código de la página. En la vista previa se ve siempre.' ) }>
+			<div className="imm:grid imm:grid-cols-2 imm:gap-x-3 imm:gap-y-1.5">
+				{ all.map( ( r ) => {
+					const on = item.roles.includes( r.slug );
+					return (
+						<label key={ r.slug } className="imm:flex imm:items-center imm:gap-2 imm:text-[13px] imm:text-zinc-800">
+							<input
+								type="checkbox"
+								checked={ on }
+								// Sin ninguno marcado lo verían todos los conectados: el último no se puede quitar.
+								disabled={ on && item.roles.length === 1 }
+								onChange={ () => onChange( { ...item, roles: on ? item.roles.filter( ( x ) => x !== r.slug ) : [ ...item.roles, r.slug ] } ) }
+							/>
+							<span className="imm:min-w-0 imm:truncate" title={ r.label }>{ r.label }</span>
+						</label>
+					);
+				} ) }
+			</div>
+		</Field>
+	);
+}
+
 const BADGES: { value: BadgeStyle; label: string; className: string }[] = [
 	{ value: 'sale', label: __( 'Oferta' ), className: 'imm:bg-rose-500' },
 	{ value: 'new', label: __( 'Nuevo' ), className: 'imm:bg-emerald-500' },
@@ -94,13 +147,8 @@ export function ItemEditor( { item, onChange, onReplace }: { item: MenuItem; onC
 				<Field label={ __( 'Título de la sección' ) } hint={ __( 'Como «Comprar por categoría» en Amazon. Los ítems hijos se muestran debajo, en el mismo nivel.' ) }>
 					<Input value={ item.label } onChange={ ( e ) => set( 'label', e.target.value ) } />
 				</Field>
-				<Field label={ __( 'Visible para' ) }>
-					<Select value={ item.visibility } onChange={ ( e ) => set( 'visibility', e.target.value as MenuItem[ 'visibility' ] ) }>
-						<option value="any">{ __( 'Todos' ) }</option>
-						<option value="logged_in">{ __( 'Solo usuarios conectados' ) }</option>
-						<option value="logged_out">{ __( 'Solo visitantes sin sesión' ) }</option>
-					</Select>
-				</Field>
+				<Audience item={ item } onChange={ onChange } />
+				{ item.roles.length > 0 && <Roles item={ item } onChange={ onChange } /> }
 			</div>
 		);
 	}
@@ -149,14 +197,9 @@ export function ItemEditor( { item, onChange, onReplace }: { item: MenuItem; onC
 				<Field label={ __( 'Icono' ) }>
 					<IconPicker value={ item.icon } onChange={ ( v ) => set( 'icon', v ) } />
 				</Field>
-				<Field label={ __( 'Visible para' ) }>
-					<Select value={ item.visibility } onChange={ ( e ) => set( 'visibility', e.target.value as MenuItem[ 'visibility' ] ) }>
-						<option value="any">{ __( 'Todos' ) }</option>
-						<option value="logged_in">{ __( 'Conectados' ) }</option>
-						<option value="logged_out">{ __( 'Sin sesión' ) }</option>
-					</Select>
-				</Field>
+				<Audience item={ item } onChange={ onChange } />
 			</div>
+			{ item.roles.length > 0 && <Roles item={ item } onChange={ onChange } /> }
 
 			<Field label={ __( 'Imagen' ) } hint={ __( 'Reemplaza al icono. Se descarga solo cuando el usuario abre ese nivel.' ) }>
 				<MediaField value={ item.image } onChange={ ( v ) => set( 'image', v ) } />

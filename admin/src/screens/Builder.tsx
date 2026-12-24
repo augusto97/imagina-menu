@@ -1,9 +1,9 @@
-import { ChevronLeft, Database, FileSearch, FileText, Heading, Link, ListPlus, Minus, MousePointerClick, Plus, ShoppingBag, Tags } from 'lucide-react';
+import { ChevronLeft, Database, FileSearch, FileText, Heading, Link, ListPlus, Minus, MousePointerClick, Plus, Search, ShoppingBag, Tags, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Empty, PageHeader } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Select } from '@/components/ui/input';
+import { Input, Select } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { __ } from '@/lib/i18n';
 import { useRouter } from '@/lib/router';
@@ -13,7 +13,7 @@ import type { MenuItem, SearchResult } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { ItemEditor } from './builder/ItemEditor';
 import { ObjectSearch } from './builder/ObjectSearch';
-import { itemTitle, Tree, type TreeActions } from './builder/Tree';
+import { itemTitle, linkText, Tree, type TreeActions } from './builder/Tree';
 import { cloneWithIds, countItems, findItem, flatten, indent, insertAfter, moveItem, outdent, removeItem, shift, updateItem } from './builder/tree';
 
 export function Builder() {
@@ -25,6 +25,7 @@ export function Builder() {
 	const go = useRouter( ( s ) => s.go );
 	const [ adding, setAdding ] = useState( false );
 	const [ searching, setSearching ] = useState( false );
+	const [ query, setQuery ] = useState( '' );
 	const editor = useRef<HTMLElement>( null );
 	const selectedItem = menu && selected ? findItem( menu.items, selected ) : undefined;
 	const editing = !! selectedItem;
@@ -60,6 +61,11 @@ export function Builder() {
 		update( ( items ) => insertAfter( items, selected, item ) );
 		select( item.id );
 		setAdding( false );
+	};
+	const clear = () => {
+		setQuery( '' );
+		// De vuelta en la lista completa, el ítem elegido queda a la vista en su lugar.
+		window.setTimeout( () => document.querySelector<HTMLElement>( `[data-imm-item="${ useStore.getState().selectedItemId }"]` )?.scrollIntoView( { block: 'center' } ), 50 );
 	};
 	const usedBy = profiles.filter( ( p ) => p.drawer.menu_id === menu.id );
 
@@ -198,7 +204,27 @@ export function Builder() {
 
 			<div className="imm:grid imm:gap-5 imm:@[530px]:grid-cols-[minmax(0,1fr)_264px] imm:@[680px]:grid-cols-[minmax(0,1fr)_300px]">
 				<div className={ cn( editing && 'imm:hidden imm:@[530px]:block' ) }>
-					{ menu.items.length ? (
+					{ countItems( menu.items ) > 7 && (
+						<div className="imm:relative imm:mb-2">
+							<Search className="imm:pointer-events-none imm:absolute imm:top-2.5 imm:left-2.5 imm:size-4 imm:text-zinc-500" aria-hidden />
+							<Input
+								value={ query }
+								onChange={ ( e ) => setQuery( e.target.value ) }
+								onKeyDown={ ( e ) => e.key === 'Escape' && query && clear() }
+								aria-label={ __( 'Buscar un ítem del menú' ) }
+								placeholder={ __( 'Buscar un ítem por nombre o enlace' ) }
+								className="imm:px-8"
+							/>
+							{ query && (
+								<button type="button" onClick={ clear } aria-label={ __( 'Borrar la búsqueda' ) } className="imm:absolute imm:top-1 imm:right-1 imm:flex imm:size-7 imm:items-center imm:justify-center imm:rounded imm:text-zinc-500 imm:hover:bg-zinc-100">
+									<X className="imm:size-4" aria-hidden />
+								</button>
+							) }
+						</div>
+					) }
+					{ query.trim() ? (
+						<Found items={ menu.items } query={ query } selected={ selected } onSelect={ select } />
+					) : menu.items.length ? (
 						<Tree items={ menu.items } selected={ selected } actions={ actions } />
 					) : (
 						<Empty icon={ <ListPlus /> } title={ __( 'El menú está vacío' ) }>
@@ -266,6 +292,49 @@ export function Builder() {
 					)
 				}
 			/>
+		</>
+	);
+}
+
+const plain = ( text: string ) => text.toLowerCase().normalize( 'NFD' ).replace( /[\u0300-\u036f]/g, '' );
+
+/** Ítems que coinciden con la búsqueda y dónde están; para moverlos se vuelve a la lista completa. */
+function Found( { items, query, selected, onSelect }: { items: MenuItem[]; query: string; selected: string; onSelect: ( id: string ) => void } ) {
+	const terms = plain( query ).split( /\s+/ ).filter( Boolean );
+	const found: { item: MenuItem; path: string }[] = [];
+	const walk = ( list: MenuItem[], path: string[] ) => {
+		for ( const item of list ) {
+			const text = plain( `${ itemTitle( item ) } ${ linkText( item ) } ${ item.badge.text }` );
+			if ( terms.every( ( t ) => text.includes( t ) ) ) {
+				found.push( { item, path: path.join( ' › ' ) } );
+			}
+			walk( item.children, [ ...path, itemTitle( item ) ] );
+		}
+	};
+	walk( items, [] );
+	return (
+		<>
+			<p role="status" className="imm:mb-1.5 imm:text-xs imm:text-zinc-500">
+				{ found.length ? `${ found.length } ${ found.length === 1 ? __( 'ítem encontrado' ) : __( 'ítems encontrados' ) }` : __( 'Ningún ítem coincide. Lo que viene de una fuente (categorías, entradas) no se busca aquí.' ) }
+			</p>
+			<ul className="imm:flex imm:flex-col imm:gap-1" aria-label={ __( 'Resultados' ) }>
+				{ found.slice( 0, 100 ).map( ( { item, path } ) => (
+					<li key={ item.id }>
+						<button
+							type="button"
+							data-imm-item={ item.id }
+							aria-pressed={ selected === item.id }
+							onClick={ () => onSelect( item.id ) }
+							className={ cn( 'imm:flex imm:min-h-11 imm:w-full imm:items-center imm:gap-2.5 imm:rounded-lg imm:border imm:bg-white imm:px-3 imm:py-1.5 imm:text-left', selected === item.id ? 'imm:border-zinc-900 imm:ring-1 imm:ring-zinc-900' : 'imm:border-zinc-200 imm:hover:border-zinc-300' ) }
+						>
+							<span className="imm:min-w-0 imm:flex-1">
+								<span className="imm:block imm:truncate imm:text-[13px] imm:font-medium imm:text-zinc-900">{ itemTitle( item ) }</span>
+								<span className="imm:block imm:truncate imm:text-[11px] imm:text-zinc-500">{ path ? `${ __( 'En' ) } ${ path }` : __( 'Primer nivel' ) }</span>
+							</span>
+						</button>
+					</li>
+				) ) }
+			</ul>
 		</>
 	);
 }

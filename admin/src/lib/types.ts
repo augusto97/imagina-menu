@@ -96,9 +96,17 @@ export interface MenuItem {
 	target: '_self' | '_blank';
 	rel: string;
 	visibility: 'any' | 'logged_in' | 'logged_out';
+	/** Con «logged_in»: solo estos roles (vacío: cualquiera con sesión). */
+	roles: string[];
 	css_class: string;
 	source: ItemSource;
 	children: MenuItem[];
+}
+
+export interface OwnIcon {
+	name: string;
+	vb: string;
+	body: string;
 }
 
 export interface Menu {
@@ -215,12 +223,16 @@ export interface Profile {
 		/** Menú por idioma (código → id de menú). 0 o ausente = drawer.menu_id. */
 		menu_by_lang: Record<string, number>;
 		language_switcher: boolean;
+		/** Selector de moneda en el pie (WOOCS o CURCY). */
+		currency: boolean;
 		close_position: 'outside' | 'inside' | 'none';
 		show_logo: boolean;
 		/** Otra imagen solo para el panel (vacía = el logo del sitio). */
 		logo_image: { id: number; url: string };
 		title: string;
 		account: boolean;
+		/** Con la sesión abierta: «Mis pedidos» y «Salir». */
+		account_links: boolean;
 		search: boolean;
 		back_label: string;
 		view_all_label: string;
@@ -229,6 +241,8 @@ export interface Profile {
 		show_level_title: boolean;
 		open_active: boolean;
 		remember_level: boolean;
+		/** Acordeón: uno abierto a la vez. */
+		single_open: boolean;
 		swipe_close: boolean;
 		whatsapp: {
 			enabled: boolean;
@@ -239,6 +253,9 @@ export interface Profile {
 		};
 		banners: ( { image: { id: number; url: string }; url: string; alt: string } & Window )[];
 		banners_position: 'top' | 'bottom';
+		call: { enabled: boolean; number: string; label: string };
+		/** Texto libre: HTML sencillo y shortcodes. */
+		block: { enabled: boolean; place: 'bottom' | 'top'; content: string };
 		cta: { enabled: boolean; label: string; url: string };
 		footer_links: { label: string; url: string; icon: string }[];
 		social: { network: string; url: string }[];
@@ -429,7 +446,7 @@ export interface Env {
 	sample_product?: string;
 	sample_category?: string;
 	catalog_page?: CatalogPage | null;
-	wp_menus: { id: number; name: string; count: number }[];
+	wp_menus: { id: number; name: string; count: number; /** Plugin de menú que lo muestra hoy. */ plugin?: string }[];
 	theme: { name: string; template: string; selectors: string[]; header?: string[]; /** Barra inferior propia del tema («» si no tiene una conocida). */ bar?: string; /** El tema está en la lista de los conocidos: sus selectores son seguros. */ header_known?: boolean };
 	optimizers: { name: string; advice: string }[];
 	imagina_turbo: boolean;
@@ -443,12 +460,15 @@ export interface Env {
 	logo?: string;
 	license: { protected: boolean; licensed: boolean | null; client_active: boolean; license_page: string; masked_key: string };
 	multilingual?: 'wpml' | 'polylang' | 'translatepress' | '';
+	multicurrency?: 'fox' | 'curcy' | 'filter' | '';
 	languages?: { code: string; name: string; default: boolean }[];
 	post_types?: { slug: string; label: string; hierarchical?: boolean }[];
 	/** types: a qué contenido pertenece (Entradas, Productos…). */
 	taxonomies?: { slug: string; label: string; types?: string[] }[];
 	roles?: { slug: string; label: string }[];
 	core_speculation?: boolean;
+	/** Iconos propios subidos como SVG, por su código. */
+	own_icons?: Record<string, OwnIcon>;
 	rule_labels?: Record<string, string>;
 	can_edit_css?: boolean;
 }

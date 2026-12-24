@@ -23,7 +23,8 @@ export function Menus() {
 	const go = useRouter( ( s ) => s.go );
 	const [ title, setTitle ] = useState( '' );
 	const [ from, setFrom ] = useState<From>( env?.woo ? 'woo' : 'empty' );
-	const [ wpMenu, setWpMenu ] = useState( env?.wp_menus[ 0 ]?.id ?? 0 );
+	const used = env?.wp_menus.filter( ( m ) => m.plugin ) ?? [];
+	const [ wpMenu, setWpMenu ] = useState( ( used[ 0 ] ?? env?.wp_menus[ 0 ] )?.id ?? 0 );
 	const [ busy, setBusy ] = useState( '' );
 	const [ error, setError ] = useState( '' );
 	const [ remove, setRemove ] = useState<Menu | null>( null );
@@ -71,7 +72,7 @@ export function Menus() {
 							<Select aria-label={ __( 'Menú de WordPress' ) } value={ wpMenu } onChange={ ( e ) => setWpMenu( Number( e.target.value ) ) } className="imm:w-56">
 								{ env?.wp_menus.map( ( m ) => (
 									<option key={ m.id } value={ m.id }>
-										{ m.name } ({ m.count })
+										{ m.name } ({ m.count }){ m.plugin ? ` · ${ m.plugin }` : '' }
 									</option>
 								) ) }
 							</Select>
@@ -81,7 +82,7 @@ export function Menus() {
 							{ __( 'Crear' ) }
 						</Button>
 					</div>
-					{ from === 'wp_menu' && <p className="imm:text-xs imm:text-zinc-500">{ __( 'Se copian los ítems para que puedas añadir iconos, imágenes e insignias. Para mantenerlo sincronizado, usa en su lugar la fuente «Menú de WordPress» del constructor.' ) }</p> }
+					{ from === 'wp_menu' && <p className="imm:text-xs imm:text-zinc-500">{ __( 'Se copian los ítems con los iconos e imágenes que les puso tu plugin de menú (Max Mega Menu, WP Mobile Menu, Responsive Menu, ShiftNav, Menu Icons o Menu Image). Para que siga los cambios de Apariencia → Menús, usa en su lugar la fuente «Menú de WordPress» del constructor.' ) }</p> }
 				</div>
 			</div>
 

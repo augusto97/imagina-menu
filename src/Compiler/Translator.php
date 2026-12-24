@@ -56,6 +56,10 @@ final class Translator {
 		$p['drawer']['whatsapp']['label'] = $this->t( $b . 'wa_label', (string) $p['drawer']['whatsapp']['label'] );
 		$p['drawer']['whatsapp']['message'] = $this->t( $b . 'wa_message', (string) $p['drawer']['whatsapp']['message'] );
 		$p['drawer']['cta']['label']      = $this->t( $b . 'cta', (string) $p['drawer']['cta']['label'] );
+		$p['drawer']['call']['label']     = $this->t( $b . 'call', (string) $p['drawer']['call']['label'] );
+		if ( $p['drawer']['block']['enabled'] ) {
+			$p['drawer']['block']['content'] = $this->t( $b . 'block', (string) $p['drawer']['block']['content'] );
+		}
 		foreach ( $p['drawer']['footer_links'] as $i => $link ) {
 			$p['drawer']['footer_links'][ $i ]['label'] = Languages::local_label_of_url( $this->t( $b . 'link' . $i, (string) $link['label'] ), (string) $link['url'], $this->lang );
 		}

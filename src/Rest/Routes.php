@@ -15,6 +15,7 @@ use ImaginaMenu\Licensing\ImaginaUpdater;
 use ImaginaMenu\Model\Defaults;
 use ImaginaMenu\Model\Normalizer;
 use ImaginaMenu\Model\Presets;
+use ImaginaMenu\Repository\IconRepository;
 use ImaginaMenu\Repository\MenuRepository;
 use ImaginaMenu\Repository\ProfileRepository;
 use ImaginaMenu\Repository\SettingsRepository;
@@ -96,6 +97,8 @@ final class Routes {
 			self::route( '/hit', 'POST', 'hit', '__return_true' );
 		}
 		self::route( '/import', 'POST', 'import', $auth );
+		self::route( '/icons', 'POST', 'add_icon', $auth );
+		self::route( '/icons/(?P<slug>[a-f0-9]{10})', 'DELETE', 'delete_icon', $auth );
 	}
 
 	/**
@@ -224,6 +227,7 @@ final class Routes {
 		}
 		return array(
 			'multilingual' => \ImaginaMenu\Integrations\Languages::provider(),
+			'multicurrency' => \ImaginaMenu\Integrations\Currency::provider(),
 			'languages'    => \ImaginaMenu\Integrations\Languages::languages(),
 			'post_types'   => $post_types,
 			'taxonomies'   => $taxonomies,
@@ -235,6 +239,7 @@ final class Routes {
 			// WordPress 6.8+ ya precarga los enlaces al tocarlos: el prefetch propio no se usa.
 			'core_speculation' => function_exists( 'wp_get_speculation_rules_configuration' ),
 			'rule_labels'      => self::rule_labels(),
+			'own_icons'        => self::own_icons(),
 			// CSS propio y selectores que ocultan o capturan partes del tema: como «CSS adicional».
 			'can_edit_css'     => current_user_can( 'edit_css' ),
 		);
@@ -457,7 +462,7 @@ final class Routes {
 				'source' => array( 'kind' => 'woo_categories', 'depth' => 3 ),
 			);
 		} elseif ( 'wp_menu' === $from ) {
-			$items = self::import_wp_menu( (int) ( $data['wp_menu_id'] ?? 0 ) );
+			$items = \ImaginaMenu\Integrations\MenuImport::items( (int) ( $data['wp_menu_id'] ?? 0 ) );
 		}
 		$repo = new MenuRepository();
 		$id   = $repo->create(
@@ -470,69 +475,6 @@ final class Routes {
 			return new WP_Error( 'imm_create_failed', __( 'No se pudo crear el menú.', 'imagina-menu' ), array( 'status' => 500 ) );
 		}
 		return new WP_REST_Response( array( 'menu' => self::menu_out( $repo->get( $id, true ) ), 'rev' => $repo->rev( $id ) ), 201 );
-	}
-
-	/**
-	 * Copia un menú de WordPress como ítems editables (con sus iconos e insignias por añadir).
-	 *
-	 * @return list<array<string, mixed>>
-	 */
-	private static function import_wp_menu( int $menu_id ): array {
-		$items = wp_get_nav_menu_items( $menu_id );
-		if ( ! is_array( $items ) ) {
-			return array();
-		}
-		$nodes = array();
-		$tree  = array();
-		foreach ( $items as $item ) {
-			$object = array(
-				'kind' => '',
-				'id'   => 0,
-				'type' => '',
-			);
-			if ( 'post_type' === $item->type ) {
-				$object = array(
-					'kind' => 'post',
-					'id'   => (int) $item->object_id,
-					'type' => (string) $item->object,
-				);
-			} elseif ( 'taxonomy' === $item->type ) {
-				$object = array(
-					'kind' => 'term',
-					'id'   => (int) $item->object_id,
-					'type' => (string) $item->object,
-				);
-			}
-			$nodes[ (int) $item->ID ] = array(
-				'id'       => 'w' . (int) $item->ID,
-				'label'    => wp_strip_all_tags( (string) $item->title ),
-				'url'      => (string) $item->url,
-				'object'   => $object,
-				'target'   => '_blank' === $item->target ? '_blank' : '_self',
-				'children' => array(),
-				'_parent'  => (int) $item->menu_item_parent,
-			);
-		}
-		// Construir el árbol por referencia, respetando el orden del menú.
-		foreach ( $nodes as $key => &$node ) {
-			$parent = $node['_parent'];
-			if ( $parent && isset( $nodes[ $parent ] ) ) {
-				$nodes[ $parent ]['children'][] = &$node;
-			} else {
-				$tree[] = &$node;
-			}
-		}
-		unset( $node );
-		$strip = static function ( array $list ) use ( &$strip ): array {
-			$out = array();
-			foreach ( $list as $n ) {
-				unset( $n['_parent'] );
-				$n['children'] = $strip( $n['children'] );
-				$out[]         = $n;
-			}
-			return $out;
-		};
-		return $strip( $tree );
 	}
 
 	public static function save_menu( WP_REST_Request $request ): WP_REST_Response|WP_Error {
@@ -691,6 +633,33 @@ final class Routes {
 		$repo->delete( (int) $request['id'] );
 		Compiler::mark_pending();
 		return new WP_REST_Response( array( 'deleted' => true ) );
+	}
+
+	// ── Iconos propios ──────────────────────────────────────────────────────────────────────────
+
+	/** @return array<string, array{name: string, vb: string, body: string}>|\stdClass */
+	private static function own_icons(): array|\stdClass {
+		$icons = IconRepository::all();
+		return $icons ? $icons : new \stdClass();
+	}
+
+	public static function add_icon( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$data = $request->get_json_params();
+		$svg  = is_string( $data['svg'] ?? null ) ? $data['svg'] : '';
+		if ( count( IconRepository::all() ) >= IconRepository::MAX ) {
+			/* translators: %d: cantidad máxima de iconos */
+			return new WP_Error( 'imm_icons_full', sprintf( __( 'Ya hay %d iconos propios: elimina alguno para subir otro.', 'imagina-menu' ), IconRepository::MAX ), array( 'status' => 400 ) );
+		}
+		$name = IconRepository::add( is_string( $data['name'] ?? null ) ? $data['name'] : '', $svg );
+		if ( null === $name ) {
+			return new WP_Error( 'imm_bad_icon', __( 'Ese SVG no sirve como icono: no tiene formas (trazos, círculos…), pesa demasiado o contiene fotos o texto. Prueba con uno más sencillo, menor de 16 KB.', 'imagina-menu' ), array( 'status' => 400 ) );
+		}
+		return new WP_REST_Response( array( 'icon' => $name, 'icons' => self::own_icons() ), 201 );
+	}
+
+	public static function delete_icon( WP_REST_Request $request ): WP_REST_Response {
+		IconRepository::delete( (string) $request['slug'] );
+		return new WP_REST_Response( array( 'icons' => self::own_icons() ) );
 	}
 
 	// ── Publicar, descartar, vista previa ───────────────────────────────────────────────────────

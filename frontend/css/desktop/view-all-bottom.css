@@ -1,5 +1,5 @@
 /* «Ver todo» al final, en vez de debajo del título */
-.imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root) > .imm-all {
+.imm-drawer.imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root) > .imm-all {
 	order: 0;
 	margin: 0;
 	padding: 14px 0 0;
@@ -7,7 +7,7 @@
 	border-bottom: 0;
 }
 
-.imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root)::before {
+.imm-drawer.imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root)::before {
 	margin-bottom: 22px;
 	padding-bottom: 14px;
 	border-bottom: 1px solid var(--imm-border);

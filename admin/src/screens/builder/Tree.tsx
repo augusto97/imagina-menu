@@ -306,7 +306,7 @@ function RowBody( {
 			</button>
 			{ item.badge.text && <span className="imm:rounded-full imm:bg-rose-500 imm:px-1.5 imm:py-0.5 imm:text-[10px] imm:font-semibold imm:text-white">{ item.badge.text }</span> }
 			{ item.highlight && <span className="imm:size-1.5 imm:rounded-full imm:bg-orange-500" title={ __( 'Destacado' ) } /> }
-			{ item.visibility !== 'any' && <span className="imm:rounded imm:bg-sky-50 imm:px-1.5 imm:py-0.5 imm:text-[10px] imm:font-medium imm:text-sky-700">{ item.visibility === 'logged_in' ? __( 'Conectados' ) : __( 'Visitantes' ) }</span> }
+			{ item.visibility !== 'any' && <span className="imm:rounded imm:bg-sky-50 imm:px-1.5 imm:py-0.5 imm:text-[10px] imm:font-medium imm:text-sky-700">{ item.roles.length ? __( 'Por rol' ) : item.visibility === 'logged_in' ? __( 'Conectados' ) : __( 'Visitantes' ) }</span> }
 			{ hasChildren && <span className="imm:text-[11px] imm:text-zinc-500 imm:tabular-nums" title={ __( 'Ítems en su submenú' ) }>{ item.children.length }</span> }
 			{ actions && items && <RowMenu entry={ entry } items={ items } actions={ actions } /> }
 		</div>

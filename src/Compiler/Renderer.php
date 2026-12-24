@@ -27,6 +27,19 @@ final class Renderer {
 	/** Marcador del selector de idioma (se reemplaza en tiempo de ejecución). */
 	public const LANGS_TOKEN = '<!--imm:langs-->';
 
+	/** Selector de moneda: depende de la página y de la moneda elegida. */
+	public const CURRENCY_TOKEN = '<!--imm:cur-->';
+
+	/** Texto libre con shortcodes: se ejecutan en cada visita (parts['block']). */
+	public const BLOCK_TOKEN = '<!--imm:block-->';
+
+	/** Enlace para cerrar la sesión: lleva un código de seguridad por usuario. */
+	public const LOGOUT_TOKEN = '%%IMM_LOGOUT%%';
+
+	/** Lo que solo ven ciertos roles: `<!--imm:r1:rol,rol-->…<!--/imm:r1-->`. */
+	public const GATE     = '<!--imm:r';
+	public const GATE_END = '<!--/imm:r';
+
 	/** Marcadores del mensaje de WhatsApp (ya codificados en la URL): página o producto actual. */
 	public const PAGE_TITLE_TOKEN = '%7Btitulo%7D';
 	public const PAGE_URL_TOKEN   = '%7Burl%7D';
@@ -95,6 +108,11 @@ final class Renderer {
 
 	private string $variant = 'guest';
 
+	/** Submenú que se está pintando: los de su mismo nivel comparten nombre (acordeón con uno abierto). */
+	private string $group = 'root';
+
+	private int $gates = 0;
+
 	/** @var array<string, string> id => etiqueta (para la analítica). */
 	private array $labels = array();
 
@@ -130,6 +148,8 @@ final class Renderer {
 			'Menú principal'         => __( 'Menú principal', 'imagina-menu' ),
 			'Hola, %s'               => __( 'Hola, %s', 'imagina-menu' ),
 			'Mi cuenta'              => __( 'Mi cuenta', 'imagina-menu' ),
+			'Mis pedidos'            => __( 'Mis pedidos', 'imagina-menu' ),
+			'Salir'                  => __( 'Salir', 'imagina-menu' ),
 			'Hola, inicia sesión'    => __( 'Hola, inicia sesión', 'imagina-menu' ),
 			'Ingresar o registrarse' => __( 'Ingresar o registrarse', 'imagina-menu' ),
 			'Ingresar'               => __( 'Ingresar', 'imagina-menu' ),
@@ -226,6 +246,7 @@ final class Renderer {
 			'fab'          => '',
 			'drawer_guest' => '',
 			'drawer_user'  => '',
+			'block'        => '',
 			'search'       => '',
 			'bbar'         => '',
 		);
@@ -259,6 +280,7 @@ final class Renderer {
 		if ( $this->profile['bottom_bar']['enabled'] && $this->profile['bottom_bar']['items'] ) {
 			$parts['bbar'] = $this->bottom_bar();
 		}
+		$parts['block']    = (string) $this->profile['drawer']['block']['content']; // Con shortcodes: en cada visita.
 		$parts['announce'] = $this->announce();
 		// Ficha de producto (WooCommerce): barra de compra y cabecera sobre las fotos.
 		$product          = $this->profile['product'];
@@ -362,7 +384,8 @@ final class Renderer {
 
 	/** @param list<array<string, mixed>> $items */
 	private function drawer( array $items ): string {
-		$d = $this->profile['drawer'];
+		$d              = $this->profile['drawer'];
+		list( $items ) = $this->audience( $items );
 		// A ancho casi completo no queda espacio fuera del panel: el botón de cerrar va dentro.
 		if ( 'outside' === $d['close_position'] && $d['width'] >= 92 && 'bottom' !== $d['side'] ) {
 			$d['close_position']                       = 'inside';
@@ -403,6 +426,7 @@ final class Renderer {
 		$html  = '<dialog id="imm-drawer" class="' . esc_attr( $class ) . '" style="' . esc_attr( $style ) . '" popover aria-label="' . esc_attr( $this->s( 'Menú' ) ) . '"' . self::attrs( $data ) . $this->cfg_attr() . '>';
 		$html .= '<div class="imm-d-in">';
 		$html .= $this->drawer_head();
+		$html .= 'top' === $d['block']['place'] ? $this->block() : '';
 		$html .= 'top' === $d['banners_position'] ? $this->banners() : '';
 		$html .= '<nav class="imm-nav" aria-label="' . esc_attr( $this->s( 'Menú principal' ) ) . '">';
 		if ( 'slide' === $mode || 'grid' === $mode ) {
@@ -415,7 +439,7 @@ final class Renderer {
 			$html .= $this->two_pane( $items, 'tabs' === $mode );
 		} else {
 			$root  = 'grid' === $mode ? 'imm-level imm-root imm-grid' : 'imm-level imm-root';
-			$html .= '<div class="imm-vp"><ul class="' . $root . '" role="list">' . $this->items( $items ) . '</ul></div>';
+			$html .= '<div class="imm-vp"><ul class="' . $root . '" role="list" data-pos="cur">' . $this->items( $items ) . '</ul></div>';
 		}
 		$html .= '</nav>';
 		$html .= 'bottom' === $d['banners_position'] ? $this->banners() : '';
@@ -459,6 +483,7 @@ final class Renderer {
 			if ( $d['account'] && ! $alone ) {
 				$html .= $this->account();
 			}
+			$html .= $d['account'] ? $this->account_links() : '';
 			$html .= '</header>';
 		}
 		if ( $d['search'] ) {
@@ -488,6 +513,26 @@ final class Renderer {
 			. '</a>'; // Sin flecha: es un enlace, no abre un submenú (la flecha confundía).
 	}
 
+	/** Con la sesión abierta: «Mis pedidos» (con WooCommerce) y «Salir». */
+	private function account_links(): string {
+		if ( 'user' !== $this->variant || ! $this->profile['drawer']['account_links'] ) {
+			return '';
+		}
+		$orders = (string) ( $this->site['orders_url'] ?? '' );
+		return '<p class="imm-acl">'
+			. ( '' !== $orders ? '<a href="' . esc_url( $orders ) . '">' . $this->icons->use( 'package' ) . esc_html( $this->s( 'Mis pedidos' ) ) . '</a>' : '' )
+			. '<a href="' . self::LOGOUT_TOKEN . '">' . $this->icons->use( 'log-out' ) . esc_html( $this->s( 'Salir' ) ) . '</a></p>';
+	}
+
+	/**
+	 * Texto libre del dueño. Con shortcodes se ejecuta en cada visita (pueden depender de la página o
+	 * necesitar sus propios archivos); sin ellos queda dentro del HTML compilado.
+	 */
+	private function block(): string {
+		$b = $this->profile['drawer']['block'];
+		return $b['enabled'] && '' !== $b['content'] ? '<div class="imm-blk">' . ( str_contains( $b['content'], '[' ) ? self::BLOCK_TOKEN : wpautop( $b['content'] ) ) . '</div>' : '';
+	}
+
 	private function drawer_foot(): string {
 		$d    = $this->profile['drawer'];
 		$html = '';
@@ -498,6 +543,10 @@ final class Renderer {
 			$html .= '<a class="imm-wa" href="' . esc_url( self::whatsapp_url( $d['whatsapp']['number'], $d['whatsapp']['message'] ) ) . '" target="_blank" rel="noopener"' . $this->hours_attr( $d['whatsapp']['hours'] ) . '>'
 				. $this->icons->use( 'si-whatsapp' ) . '<span>' . esc_html( $d['whatsapp']['label'] ) . '</span></a>';
 		}
+		if ( $d['call']['enabled'] && '' !== $d['call']['number'] ) {
+			$html .= '<a class="imm-cta imm-call" href="' . esc_url( 'tel:' . $d['call']['number'] ) . '">' . $this->icons->use( 'phone' ) . esc_html( $d['call']['label'] ) . '</a>';
+		}
+		$html .= 'bottom' === $d['block']['place'] ? $this->block() : '';
 		if ( $d['footer_links'] ) {
 			$html .= '<ul class="imm-links" role="list">';
 			foreach ( $d['footer_links'] as $link ) {
@@ -514,6 +563,9 @@ final class Renderer {
 		}
 		if ( $d['language_switcher'] && ! empty( $this->site['multilingual'] ) ) {
 			$html .= self::LANGS_TOKEN; // Depende de la página: se reemplaza en cada visita.
+		}
+		if ( $d['currency'] && ! empty( $this->site['multicurrency'] ) ) {
+			$html .= self::CURRENCY_TOKEN;
 		}
 		return '' === $html ? '' : '<footer class="imm-d-foot">' . $html . '</footer>';
 	}
@@ -562,14 +614,14 @@ final class Renderer {
 	private function items( array $items, int $depth = 0 ): string {
 		$html = '';
 		foreach ( $items as $item ) {
-			if ( ! $this->visible( $item ) ) {
-				continue;
-			}
-			$html .= match ( $item['type'] ) {
-				'divider' => '<li class="imm-div" role="separator"></li>',
-				'heading' => '<li class="imm-head">' . esc_html( $item['label'] ) . '</li>' . $this->items( $item['children'], $depth ),
-				default   => $this->item( $item, $depth ),
-			};
+			$html .= $this->gate(
+				$item,
+				match ( $item['type'] ) {
+					'divider' => '<li class="imm-div" role="separator"></li>',
+					'heading' => '<li class="imm-head">' . esc_html( $item['label'] ) . '</li>' . $this->items( $item['children'], $depth ),
+					default   => $this->item( $item, $depth ),
+				}
+			);
 		}
 		return $html;
 	}
@@ -587,9 +639,73 @@ final class Renderer {
 		};
 	}
 
+	/**
+	 * Lo que ve cada quien: quita lo que no corresponde a esta variante (visitante o conectado) o a la
+	 * fecha, y anota en `_if` las condiciones por rol de lo demás.
+	 *
+	 * Un submenú cuyos ítems son todos para ciertos roles no puede abrirse vacío a los demás: si el
+	 * padre tiene página propia, para ellos va como enlace simple; si no la tiene, no aparece.
+	 *
+	 * @param list<array<string, mixed>> $items
+	 * @return array{0: list<array<string, mixed>>, 1: list<string>} Ítems y, si todos están limitados, los roles que ven alguno.
+	 */
+	private function audience( array $items ): array {
+		$out   = array();
+		$cover = array();
+		$open  = false;
+		foreach ( $items as $item ) {
+			if ( ! $this->visible( $item ) ) {
+				continue;
+			}
+			if ( 'divider' === $item['type'] ) {
+				$out[] = $item;
+				continue;
+			}
+			$roles                = 'logged_in' === ( $item['visibility'] ?? 'any' ) ? (array) ( $item['roles'] ?? array() ) : array();
+			$if                   = $roles ? array( implode( ',', $roles ) ) : array();
+			$group                = 'heading' === $item['type'] || '' === $item['url'];
+			list( $kids, $inner ) = $this->audience( $item['children'] );
+			if ( $item['children'] && ! $kids && $group ) {
+				continue; // Sin página propia y con todo su submenú oculto: no lleva a ninguna parte.
+			}
+			if ( $inner ) {
+				if ( $group ) {
+					$roles = $roles ? ( array_values( array_intersect( $roles, $inner ) ) ?: $roles ) : $inner;
+				} else {
+					$out[] = array(
+						'children' => array(),
+						'_if'      => array_merge( $if, array( '!' . implode( ',', $inner ) ) ),
+					) + $item;
+				}
+				$if[] = implode( ',', $inner );
+			}
+			$out[] = array(
+				'children' => $kids,
+				'_if'      => $if,
+			) + $item;
+			$cover = array_merge( $cover, $roles );
+			$open  = $open || ! $roles;
+		}
+		return array( $out, $open ? array() : array_values( array_unique( $cover ) ) );
+	}
+
+	/**
+	 * Encierra lo que solo ven ciertos roles: Frontend::gates() lo deja o lo quita en cada visita.
+	 * Los visitantes sin sesión reciben otra variante, donde esto ni siquiera existe.
+	 *
+	 * @param array<string, mixed> $item
+	 */
+	private function gate( array $item, string $html ): string {
+		if ( empty( $item['_if'] ) || '' === $html ) {
+			return $html;
+		}
+		$n = ++$this->gates;
+		return self::GATE . $n . ':' . implode( '&', $item['_if'] ) . '-->' . $html . self::GATE_END . $n . '-->';
+	}
+
 	/** @param array<string, mixed> $item */
 	private function item( array $item, int $depth = 0 ): string {
-		$children = array_values( array_filter( $item['children'], fn( $c ) => $this->visible( $c ) ) );
+		$children = $item['children'];
 		$classes  = 'imm-it' . ( $item['highlight'] ? ' imm-hl' : '' ) . ( '' !== $item['css_class'] ? ' ' . $item['css_class'] : '' );
 		$inner    = $this->item_inner( $item );
 
@@ -607,7 +723,10 @@ final class Renderer {
 			$all  = '<li class="imm-it imm-all' . ( $end ? ' imm-end' : '' ) . '"><a class="imm-a" href="' . esc_url( $item['url'] ) . '"' . $this->link_attrs( $item ) . '>'
 				. '<span class="imm-t">' . esc_html( $this->view_all_label( $item ) ) . '</span></a></li>'; // Sin flecha: es un enlace, no un submenú.
 		}
+		$group = $this->group;
+		$this->group = (string) $item['id'];
 		$rest = $this->items( $children, $depth + 1 );
+		$this->group = $group;
 		$tpl  = '';
 		if ( $depth >= 1 && $this->hybrid() ) {
 			// Sin JS queda «Ver todo»; con JS el resto se clona al abrir el submenú (antes de «Ver todo» si va al final).
@@ -617,7 +736,9 @@ final class Renderer {
 			$sub = '' !== $all && str_contains( $all, ' imm-end' ) ? $rest . $all : $all . $rest;
 		}
 
-		return '<li class="' . esc_attr( $classes . ' imm-has' ) . '"><details class="imm-sub" id="imm-s-' . esc_attr( $item['id'] ) . '">'
+		// Acordeón con uno abierto a la vez: lo hace el navegador (<details name>), también sin JS.
+		$name = 'accordion' === $this->profile['drawer']['submenu_mode'] && $this->profile['drawer']['single_open'] ? ' name="' . esc_attr( 'imm-g-' . $group ) . '"' : '';
+		return '<li class="' . esc_attr( $classes . ' imm-has' ) . '"><details class="imm-sub" id="imm-s-' . esc_attr( $item['id'] ) . '"' . $name . '>'
 			. '<summary class="imm-a">' . $inner . $this->chevron() . '</summary>'
 			. '<ul class="imm-level" role="list" data-title="' . esc_attr( $item['label'] ) . '">' . $sub . '</ul>' . $tpl
 			. '</details></li>';
@@ -640,11 +761,13 @@ final class Renderer {
 		$first = true;
 		$n     = 0;
 		$top   = $this->flatten_headings( $items );
+		$free  = (bool) array_filter( $top, static fn( $i ) => 'link' === $i['type'] && $i['children'] && empty( $i['_if'] ) );
 		foreach ( $top as $item ) {
-			if ( ! $this->visible( $item ) || ! in_array( $item['type'], array( 'link' ), true ) ) {
+			if ( 'link' !== $item['type'] ) {
 				continue;
 			}
-			$children = array_values( array_filter( $item['children'], fn( $c ) => $this->visible( $c ) && 'link' === $c['type'] ) );
+			$children = array_values( array_filter( $item['children'], static fn( $c ) => 'link' === $c['type'] ) );
+			$checked  = $first && ( ! $free || empty( $item['_if'] ) ); // La primera abierta es una que ven todos.
 			$icon     = '' !== $item['icon'] ? $this->icons->use( $item['icon'] ) : '';
 			$label    = '<span>' . esc_html( $item['label'] ) . '</span>';
 			$badge    = '' !== $item['badge']['text'] ? '<span class="imm-badge imm-badge--' . esc_attr( $item['badge']['style'] ) . '">' . esc_html( $item['badge']['text'] ) . '</span>' : '';
@@ -653,14 +776,17 @@ final class Renderer {
 				if ( '' === $item['url'] ) {
 					continue; // Sin destino ni subcategorías (p. ej. la página se borró): no hay nada que abrir.
 				}
-				$rail .= '<li><a class="imm-tp-tab' . $hl . '" href="' . esc_url( $item['url'] ) . '"' . $this->link_attrs( $item ) . '>' . $icon . $label . $badge . '</a></li>';
+				$rail .= $this->gate( $item, '<li><a class="imm-tp-tab' . $hl . '" href="' . esc_url( $item['url'] ) . '"' . $this->link_attrs( $item ) . '>' . $icon . $label . $badge . '</a></li>' );
 				continue;
 			}
 			$id    = 'imm-tp-' . $item['id'];
-			$rail .= '<li><label class="imm-tp-tab' . $hl . ( $first ? ' imm-on' : '' ) . '" for="' . esc_attr( $id ) . '">' . $icon . $label . $badge . '</label></li>';
-			$panes .= '<input class="imm-tp-r imm-sr" type="radio" name="imm-tp" id="' . esc_attr( $id ) . '"' . ( $first ? ' checked' : '' ) . '>'
-				. '<div class="imm-tp-pane" data-title="' . esc_attr( $item['label'] ) . '">' . $this->pane( $item, $children, ! $first && $this->hybrid() ) . '</div>';
-			$first = false;
+			$rail .= $this->gate( $item, '<li><label class="imm-tp-tab' . $hl . ( $checked ? ' imm-on' : '' ) . '" for="' . esc_attr( $id ) . '">' . $icon . $label . $badge . '</label></li>' );
+			$panes .= $this->gate(
+				$item,
+				'<input class="imm-tp-r imm-sr" type="radio" name="imm-tp" id="' . esc_attr( $id ) . '"' . ( $checked ? ' checked' : '' ) . '>'
+				. '<div class="imm-tp-pane" data-title="' . esc_attr( $item['label'] ) . '">' . $this->pane( $item, $children, ! $checked && $this->hybrid() ) . '</div>'
+			);
+			$first = $first && ! $checked;
 			++$n;
 		}
 		if ( ! $n && ! $rail ) {
@@ -680,7 +806,8 @@ final class Renderer {
 		foreach ( $items as $item ) {
 			if ( 'heading' === $item['type'] ) {
 				foreach ( $this->flatten_headings( $item['children'] ) as $child ) {
-					$out[] = $child;
+					$child['_if'] = array_merge( $item['_if'] ?? array(), $child['_if'] ?? array() ); // Las condiciones de la sección siguen valiendo.
+					$out[]        = $child;
 				}
 				continue;
 			}
@@ -703,7 +830,7 @@ final class Renderer {
 		$loose    = array();
 		$sections = '';
 		foreach ( $children as $child ) {
-			$grand = array_values( array_filter( $child['children'], fn( $c ) => $this->visible( $c ) && 'link' === $c['type'] ) );
+			$grand = array_values( array_filter( $child['children'], static fn( $c ) => 'link' === $c['type'] ) );
 			if ( ! $grand ) {
 				$loose[] = $child;
 				continue;
@@ -711,7 +838,7 @@ final class Renderer {
 			$title     = '' !== $child['url']
 				? '<a href="' . esc_url( $child['url'] ) . '"' . $this->link_attrs( $child ) . '>' . esc_html( $child['label'] ) . $this->icons->use( 'chevron-right' ) . '</a>'
 				: esc_html( $child['label'] );
-			$sections .= '<section class="imm-tp-sec"><p class="imm-tp-h">' . $title . '</p>' . $this->tiles( $grand ) . '</section>';
+			$sections .= $this->gate( $child, '<section class="imm-tp-sec"><p class="imm-tp-h">' . $title . '</p>' . $this->tiles( $grand ) . '</section>' );
 		}
 		$body = ( $loose ? '<section class="imm-tp-sec">' . $this->tiles( $loose ) . '</section>' : '' ) . $sections;
 		$body = $defer ? '<template class="imm-tpl">' . $body . '</template>' : $body;
@@ -735,7 +862,7 @@ final class Renderer {
 				$media = '<span class="imm-tp-ph" aria-hidden="true">' . esc_html( mb_strtoupper( mb_substr( $item['label'], 0, 1 ) ) ) . '</span>';
 			}
 			$badge = '' !== $item['badge']['text'] ? '<span class="imm-badge imm-badge--' . esc_attr( $item['badge']['style'] ) . '">' . esc_html( $item['badge']['text'] ) . '</span>' : '';
-			$html .= '<li><a class="imm-tile" href="' . esc_url( $item['url'] ) . '"' . $this->link_attrs( $item ) . '>' . $media . $badge . '<span class="imm-tile-l">' . esc_html( $item['label'] ) . '</span></a></li>';
+			$html .= $this->gate( $item, '<li><a class="imm-tile" href="' . esc_url( $item['url'] ) . '"' . $this->link_attrs( $item ) . '>' . $media . $badge . '<span class="imm-tile-l">' . esc_html( $item['label'] ) . '</span></a></li>' );
 		}
 		return $html . '</ul>';
 	}

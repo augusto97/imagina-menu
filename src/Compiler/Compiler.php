@@ -736,6 +736,7 @@ final class Compiler {
 			return $id > 0 && 'publish' === get_post_status( $id ) ? (string) get_permalink( $id ) : '';
 		};
 		$account = $woo ? $page( 'woocommerce_myaccount_page_id' ) : '';
+		$orders  = $account;
 		if ( '' === $account || home_url( '/' ) === $account ) {
 			$account = wp_login_url();
 		}
@@ -751,6 +752,8 @@ final class Compiler {
 			'home_url'         => $home,
 			'account_url'      => $account,
 			'can_register'     => (bool) get_option( 'users_can_register' ) || ( $woo && 'yes' === get_option( 'woocommerce_enable_myaccount_registration' ) ),
+			'orders_url'       => $woo && '' !== $orders ? (string) wc_get_endpoint_url( 'orders', '', $orders ) : '',
+			'multicurrency'    => '' !== \ImaginaMenu\Integrations\Currency::provider(),
 			'cart_url'         => $woo ? $page( 'woocommerce_cart_page_id' ) : '',
 			'wishlist_url'     => \ImaginaMenu\Integrations\Wishlist::url(),
 			'catalog_url'      => $woo ? self::catalog_url( $lang ) : '',

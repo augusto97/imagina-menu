@@ -10,6 +10,7 @@ use ImaginaMenu\Compiler\Renderer;
 use ImaginaMenu\Compiler\Storage;
 use ImaginaMenu\Core\Health;
 use ImaginaMenu\Core\Plugin;
+use ImaginaMenu\Integrations\Currency;
 use ImaginaMenu\Integrations\Languages;
 use ImaginaMenu\Integrations\SmartSearch;
 
@@ -516,7 +517,7 @@ final class Frontend {
 		if ( '' === $html ) {
 			return '';
 		}
-		$html = self::mark_current( $html );
+		$html = self::mark_current( self::gates( $html, self::$preview ? null : ( is_user_logged_in() ? array_values( (array) wp_get_current_user()->roles ) : array() ) ) );
 		if ( str_contains( $html, Renderer::PAGE_TITLE_TOKEN ) || str_contains( $html, Renderer::PAGE_URL_TOKEN ) ) {
 			list( $title, $url ) = self::page_context();
 			$html = str_replace( array( Renderer::PAGE_TITLE_TOKEN, Renderer::PAGE_URL_TOKEN ), array( rawurlencode( $title ), rawurlencode( $url ) ), $html );
@@ -525,7 +526,57 @@ final class Frontend {
 		if ( str_contains( $html, Renderer::LANGS_TOKEN ) ) {
 			$html = str_replace( Renderer::LANGS_TOKEN, Languages::switcher(), $html );
 		}
+		if ( str_contains( $html, Renderer::CURRENCY_TOKEN ) ) {
+			$html = str_replace( Renderer::CURRENCY_TOKEN, Currency::switcher( self::page_context()[1] ), $html );
+		}
+		if ( str_contains( $html, Renderer::LOGOUT_TOKEN ) ) {
+			$html = str_replace( Renderer::LOGOUT_TOKEN, esc_url( wp_logout_url( home_url( '/' ) ) ), $html );
+		}
+		if ( str_contains( $html, Renderer::BLOCK_TOKEN ) ) {
+			$html = str_replace( Renderer::BLOCK_TOKEN, self::block(), $html );
+		}
 		return $html;
+	}
+
+	/**
+	 * Ítems para ciertos roles: deja los de esta persona y quita los demás del HTML (no se esconden).
+	 *
+	 * @param list<string>|null $roles Roles de la persona; null en la vista previa del admin: se ven todos.
+	 */
+	public static function gates( string $html, ?array $roles ): string {
+		$from = 0;
+		while ( false !== ( $start = strpos( $html, Renderer::GATE, $from ) ) ) { // phpcs:ignore Generic.CodeAnalysis.AssignmentInCondition, WordPress.CodeAnalysis.AssignmentInCondition
+			$open = strpos( $html, '-->', $start );
+			if ( false === $open ) {
+				return substr( $html, 0, $start );
+			}
+			$head          = $start + strlen( Renderer::GATE );
+			list( $n, $if ) = array_pad( explode( ':', substr( $html, $head, $open - $head ), 2 ), 2, '' );
+			$close         = Renderer::GATE_END . $n . '-->';
+			$end           = strpos( $html, $close, $open );
+			if ( false === $end ) {
+				return substr( $html, 0, $start );
+			}
+			$show = true;
+			foreach ( explode( '&', $if ) as $rule ) {
+				$not  = str_starts_with( $rule, '!' );
+				$has  = null === $roles || array() !== array_intersect( explode( ',', ltrim( $rule, '!' ) ), $roles );
+				$show = $show && $has !== $not;
+			}
+			$inner = $show ? substr( $html, $open + 3, $end - $open - 3 ) : '';
+			$html  = substr_replace( $html, $inner, $start, $end + strlen( $close ) - $start );
+			$from  = $start; // Lo de adentro puede tener sus propias condiciones.
+		}
+		return $html;
+	}
+
+	/** Texto libre del panel con sus shortcodes (formularios, sellos de pago, el selector de otro plugin). */
+	private static function block(): string {
+		try {
+			return do_shortcode( shortcode_unautop( wpautop( (string) ( self::$profile['parts']['block'] ?? '' ) ) ) );
+		} catch ( \Throwable $e ) {
+			return ''; // Un shortcode que falla no deja la página sin menú.
+		}
 	}
 
 	/**

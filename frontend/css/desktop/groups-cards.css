@@ -1,9 +1,9 @@
 /* Cada grupo en una tarjeta suave */
-.imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root) {
+.imm-drawer.imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root) {
 	column-gap: 14px;
 }
 
-.imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root) > li:not(.imm-all) {
+.imm-drawer.imm-js.imm-casc .imm-vp > .imm-level:not(.imm-root) > li:not(.imm-all) {
 	margin-bottom: 14px;
 	padding: 14px 16px 10px;
 	border-radius: var(--imm-r);

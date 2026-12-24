@@ -48,6 +48,7 @@ final class Normalizer {
 		'search.provider'         => array( 'auto', 'native' ),
 		'drawer.view_all_position' => array( 'bottom', 'top' ),
 		'drawer.banners_position' => array( 'top', 'bottom' ),
+		'drawer.block.place'      => array( 'bottom', 'top' ),
 		'search.header'           => array( 'plain', 'color' ),
 		'search.field'            => array( 'pill', 'rounded', 'underline' ),
 		'search.list'             => array( 'chips', 'list' ),
@@ -209,6 +210,9 @@ final class Normalizer {
 		$drawer['whatsapp']['number'] = preg_replace( '/[^0-9]/', '', (string) $drawer['whatsapp']['number'] ) ?? '';
 		$drawer['whatsapp']['message'] = self::text( $drawer['whatsapp']['message'], 300 );
 		$drawer['cta']['url']   = self::url( (string) $drawer['cta']['url'] );
+		$drawer['call']['number'] = self::phone( (string) $drawer['call']['number'] );
+		$drawer['call']['label'] = self::text( $drawer['call']['label'], 60 ) ?: 'Llámanos';
+		$drawer['block']['content'] = self::rich( $input['drawer']['block']['content'] ?? '' );
 		$drawer['footer_links'] = self::links( $input['drawer']['footer_links'] ?? array(), 12 );
 		$drawer['menu_by_lang'] = self::lang_map( $input['drawer']['menu_by_lang'] ?? array() );
 		$drawer['social']       = self::social( $input['drawer']['social'] ?? array() );
@@ -295,6 +299,7 @@ final class Normalizer {
 			$exclude                    = is_array( $item['source']['exclude'] ) ? array_slice( $item['source']['exclude'], 0, 200 ) : array();
 			$item['source']['exclude']  = array_values( array_unique( array_filter( array_map( 'intval', $exclude ), static fn( $id ) => $id > 0 ) ) );
 			$item['schedule']    = self::window( $item['schedule'] );
+			$item['roles']       = 'logged_in' === $item['visibility'] ? self::slugs( $item['roles'], 20 ) : array();
 
 			$children         = $raw['children'] ?? array();
 			$item['children'] = ( $depth + 1 < self::MAX_DEPTH && is_array( $children ) && in_array( $item['type'], array( 'link', 'heading' ), true ) )
@@ -470,6 +475,17 @@ final class Normalizer {
 		return mb_substr( $value, 0, $max );
 	}
 
+	/** Teléfono: solo dígitos, con «+» al principio si lo lleva. */
+	public static function phone( string $value ): string {
+		$digits = preg_replace( '/[^0-9]/', '', $value ) ?? '';
+		return '' === $digits ? '' : ( str_starts_with( ltrim( $value ), '+' ) ? '+' : '' ) . substr( $digits, 0, 20 );
+	}
+
+	/** Texto con el HTML que se permite en una entrada (sin scripts, estilos ni marcos). */
+	public static function rich( mixed $value ): string {
+		return is_scalar( $value ) ? trim( mb_substr( wp_kses_post( (string) $value ), 0, 5000 ) ) : '';
+	}
+
 	/** URL permitida: http(s), relativa a la raíz, ancla, mailto, tel. Todo lo demás se descarta. */
 	public static function url( string $value ): string {
 		$value = trim( $value );
@@ -498,9 +514,26 @@ final class Normalizer {
 		return substr( $value, 0, 24 );
 	}
 
+	/**
+	 * Lista de slugs (roles…), sin repetir.
+	 *
+	 * @param mixed $list
+	 * @return list<string>
+	 */
+	private static function slugs( $list, int $max ): array {
+		$out = array();
+		foreach ( is_array( $list ) ? $list : array() as $value ) {
+			$slug = is_scalar( $value ) ? sanitize_key( (string) $value ) : '';
+			if ( '' !== $slug ) {
+				$out[ $slug ] = $slug;
+			}
+		}
+		return array_slice( array_values( $out ), 0, $max );
+	}
+
 	public static function icon_name( string $value ): string {
 		$value = strtolower( trim( $value ) );
-		return preg_match( '/^[a-z0-9][a-z0-9\-]{0,48}$/', $value ) ? $value : '';
+		return preg_match( '/^[a-z0-9][a-z0-9\-]{0,80}$/', $value ) ? $value : '';
 	}
 
 	/** Selector CSS para ocultar o vincular elementos del tema. Sin llaves ni "<" para no salir de la regla. */

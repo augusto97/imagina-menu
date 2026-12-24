@@ -77,6 +77,7 @@ final class Defaults {
 				'submenu_mode'     => 'slide', // slide | accordion | two_pane | tabs | grid
 				'menu_by_lang'     => array(), // {código de idioma: id de menú}
 				'language_switcher' => true,
+				'currency'         => false, // selector de moneda (con WOOCS o CURCY)
 				'close_position'   => 'outside', // outside | inside | none
 				'show_logo'        => true,
 				'logo_image'       => array( // otra imagen solo para el panel (vacía = el logo del sitio)
@@ -85,6 +86,7 @@ final class Defaults {
 				),
 				'title'            => '',
 				'account'          => true,
+				'account_links'    => false, // con la sesión abierta: «Mis pedidos» y «Salir»
 				'search'           => true,
 				'back_label'       => 'Menú principal',
 				'view_all_label'   => 'Ver todo',
@@ -92,6 +94,7 @@ final class Defaults {
 				'show_level_title' => true,
 				'open_active'      => true,
 				'remember_level'   => false,
+				'single_open'      => false, // acordeón: al abrir un submenú se cierra el que estaba abierto
 				'swipe_close'      => true,
 				'whatsapp'         => array(
 					'enabled' => false,
@@ -111,6 +114,18 @@ final class Defaults {
 				// Banners de promoción: [{image: {id, url}, url, alt, from, to}] (from/to: campaña programada).
 				'banners'          => array(),
 				'banners_position' => 'top', // top (bajo el buscador) | bottom (antes del pie)
+				// Botón «Llamar» en el pie.
+				'call'             => array(
+					'enabled' => false,
+					'number'  => '',
+					'label'   => 'Llámanos',
+				),
+				// Texto libre: HTML sencillo y shortcodes (horario, sellos de pago, un formulario).
+				'block'            => array(
+					'enabled' => false,
+					'place'   => 'bottom', // bottom (en el pie) | top (bajo el buscador)
+					'content' => '',
+				),
 				'cta'              => array(
 					'enabled' => false,
 					'label'   => '',
@@ -341,6 +356,7 @@ final class Defaults {
 			'target'      => '_self',
 			'rel'         => '',
 			'visibility'  => 'any', // any | logged_in | logged_out
+			'roles'       => array(), // con «logged_in»: solo estos roles (vacío: cualquiera con sesión)
 			'css_class'   => '',
 			'source'      => array(
 				'kind'        => 'woo_categories', // wp_menu | woo_categories | taxonomy | posts

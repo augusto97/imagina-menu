@@ -10,6 +10,12 @@
 	border-top: 1px solid var(--imm-border);
 }
 
+/* La lista se desplaza por dentro; con poco alto conserva un mínimo útil y se desplaza el panel entero. */
+.imm-mode-two_pane .imm-nav {
+	flex: 1 1 0;
+	min-height: min(280px, 80%);
+}
+
 .imm-tp-rail {
 	margin: 0;
 	padding: 0 0 calc(16px + env(safe-area-inset-bottom, 0px));

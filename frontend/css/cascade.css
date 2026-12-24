@@ -2,8 +2,9 @@
  * Escritorio en cascada (Falabella, Mercado Libre): la lista principal queda a la izquierda y cada
  * submenú se abre como una columna ancha a su derecha, con sus subcategorías agrupadas.
  *
- * El compilador lo envuelve en @media (min-width: breakpoint + 1) y solo lo incluye si el perfil lo
- * usa. Necesita JS (.imm-js): sin JS el panel funciona como acordeón, igual que en el celular.
+ * Viaja dentro de desktop.js, que solo se descarga en pantallas anchas y si el perfil la usa. Necesita
+ * JS (.imm-js): sin JS el panel funciona como acordeón, igual que en el celular. Las variantes
+ * (desktop/, elegidas por el compilador) llevan una clase más para ganarle.
  * --imm-fly: ancho de la columna (ajuste «desktop.flyout»).
  */
 .imm-js.imm-casc .imm-nav,

@@ -1,0 +1,6 @@
+/* «Llamar»: mismo tamaño que WhatsApp y el botón destacado, sin competir con ellos */
+.imm-cta.imm-call {
+	border: 1px solid var(--imm-border);
+	background: none;
+	color: inherit;
+}

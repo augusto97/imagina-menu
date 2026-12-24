@@ -26,7 +26,7 @@ const budget = [
 	[ 'assets/dist/hours.js', 3072, 'Módulo de horario de WhatsApp (bajo demanda, al abrir el panel)' ],
 	[ 'assets/dist/recent.js', 3072, 'Módulo de búsquedas recientes (bajo demanda, al abrir el buscador)' ],
 	[ 'assets/dist/live.js', 3072, 'Módulo de resultados mientras se escribe, con su CSS (bajo demanda, al abrir el buscador)' ],
-	[ 'assets/dist/desktop.js', 3072, 'Módulo de escritorio (bajo demanda, solo pantallas anchas)' ],
+	[ 'assets/dist/desktop.js', 3072, 'Módulo de escritorio, con el CSS de la cascada (bajo demanda, solo pantallas anchas)' ],
 	[ 'assets/dist/preview.js', 3072, 'Vista previa en vivo (solo en el admin)' ],
 	[ 'assets/dist/product.js', 3072, 'Módulo de la ficha de producto (bajo demanda, solo en fichas)' ],
 	[ [ 'assets/dist/product.css', 'assets/dist/product-head.css' ], 1536, 'CSS de la ficha de producto (solo en fichas)' ],
@@ -35,14 +35,14 @@ const budget = [
 	[ 'assets/dist/announce.js', 3072, 'Módulo de la franja de anuncio (bajo demanda, solo con la franja)' ],
 	[ [ 'assets/dist/listing.css', 'assets/dist/listing/tiles.css', 'assets/dist/listing/columns.css', 'assets/dist/listing/bar-floating.css' ], 1536, 'CSS del listado de categoría (peor caso de sus plantillas; solo en listados)' ],
 	[ [ 'assets/dist/catalog.css', 'assets/dist/catalog/rail.css' ], 1536, 'CSS de la página de categorías (peor caso de sus diseños; solo en esa página)' ],
-	[ [ ...critical, 'assets/dist/drawer.css', 'assets/dist/cascade.css', ...deskWorst, ...searchWorst ], 6144, 'CSS en escritorio con cascada (peor caso de su diseño y del buscador)' ],
+	[ [ ...critical, 'assets/dist/drawer.css', 'assets/dist/slide.css', ...deskWorst, ...searchWorst ], 6144, 'CSS en escritorio con cascada (peor caso de su diseño y del buscador)' ],
 	[ 'assets/dist/critical.css', 1700, 'CSS crítico base (sin botón flotante ni barras)' ],
 	[ [ 'critical.css', ...fabWorst ].map( ( f ) => dist + f ), 1700, 'CSS crítico con el botón flotante (peor caso de sus variantes)' ],
 	[ critical, 1700, 'CSS crítico con botón flotante y barra inferior (peor caso)' ],
 	[ [ ...critical, ...appbarWorst.map( ( f ) => dist + f ) ], 2150, 'CSS crítico con las dos barras y botón flotante (peor caso)' ],
 	[ 'assets/dist/toggle.css', 1024, 'CSS del botón del shortcode/bloque (solo en páginas que lo usan)' ],
 	[ [ ...critical, 'assets/dist/drawer.css', 'assets/dist/two-pane.css', 'assets/dist/tabs.css' ], 6144, 'CSS total (modo más pesado: pestañas)' ],
-	[ [ ...critical, 'assets/dist/drawer.css', 'assets/dist/two-pane.css', 'assets/dist/tabs.css', 'assets/dist/grid.css' ], 6656, 'CSS de todos los modos juntos (referencia)' ],
+	[ [ ...critical, 'assets/dist/drawer.css', 'assets/dist/slide.css', 'assets/dist/two-pane.css', 'assets/dist/tabs.css', 'assets/dist/grid.css' ], 6656, 'CSS de todos los modos juntos (referencia)' ],
 ];
 
 // Peor caso de estilos: la variante más pesada de cada opción + entrada escalonada.
@@ -51,11 +51,15 @@ const heaviest = {};
 for ( const f of readdirSync( 'assets/dist/styles' ) ) {
 	const group = f.split( '-' )[ 0 ];
 	const size = readFileSync( `assets/dist/styles/${ f }` ).length;
-	if ( group === 'stagger' || group === 'panel' ) continue;
+	if ( f === 'stagger.css' || group === 'panel' ) continue; // Ya están en la lista.
 	if ( ! heaviest[ group ] || heaviest[ group ][ 1 ] < size ) heaviest[ group ] = [ f, size ];
 }
-const worst = [ ...critical, 'assets/dist/announce.css', ...searchWorst, 'assets/dist/drawer.css', 'assets/dist/two-pane.css', 'assets/dist/tabs.css', 'assets/dist/styles/panel-floating.css', 'assets/dist/styles/panel-glass.css', 'assets/dist/styles/stagger.css', ...Object.values( heaviest ).map( ( [ f ] ) => `assets/dist/styles/${ f }` ) ];
-budget.push( [ worst, 6144, 'CSS peor caso (modo pestañas, franja de anuncio + el estilo más pesado de cada opción)' ] );
+// Piezas opcionales del panel (idioma y moneda, llamar, texto libre, enlaces de la cuenta): todas a la vez.
+const panelExtras = readdirSync( 'assets/dist/panel' ).map( ( f ) => `assets/dist/panel/${ f }` );
+const worstOf = ( ...mode ) => [ ...critical, 'assets/dist/announce.css', ...searchWorst, 'assets/dist/drawer.css', ...mode.map( ( f ) => dist + f + '.css' ), 'assets/dist/styles/panel-floating.css', 'assets/dist/styles/panel-glass.css', 'assets/dist/styles/stagger.css', ...Object.values( heaviest ).map( ( [ f ] ) => `assets/dist/styles/${ f }` ), ...panelExtras ];
+budget.push( [ [ ...worstOf( 'slide' ), ...deskWorst ], 6144, 'CSS peor caso con submenús deslizantes y cascada en escritorio, todo activado' ] );
+const worst = worstOf( 'two-pane', 'tabs' );
+budget.push( [ worst, 6144, 'CSS peor caso (modo pestañas, franja de anuncio, todas las piezas del panel + el estilo más pesado de cada opción)' ] );
 
 let fail = false;
 for ( const [ files, max, label ] of budget ) {

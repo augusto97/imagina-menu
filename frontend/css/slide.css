@@ -1,0 +1,102 @@
+/*
+ * Submenús deslizantes y rejilla: cada nivel es un panel. No se incluye en acordeón, dos columnas ni
+ * pestañas, que no tienen niveles.
+ */
+/* Modo deslizante (con JS): cada nivel es un panel que entra desde el lado */
+/* La lista ocupa lo que dejan la cabecera y el pie y se desplaza por dentro. Si queda poco alto
+   (celular pequeño, en horizontal, pie con muchos botones) conserva un mínimo útil y se desplaza el
+   panel entero: al llegar al final de la lista sigue con el resto. */
+.imm-js.imm-mode-slide .imm-nav {
+	flex: 1 1 0;
+	min-height: min(280px, 80%);
+}
+
+.imm-js.imm-mode-slide .imm-vp {
+	flex: 1 1 0;
+	min-height: 0;
+	overflow: hidden;
+}
+
+.imm-js.imm-mode-slide .imm-vp > .imm-level {
+	position: absolute;
+	inset: 0;
+	padding: 6px 0 calc(16px + env(safe-area-inset-bottom, 0px));
+	overflow-y: auto;
+	background: var(--imm-bg);
+	transform: translateX(calc(100% * var(--imm-x)));
+	visibility: hidden;
+	transition: transform var(--imm-dur) var(--imm-ease-l, var(--imm-ease)), opacity var(--imm-dur), visibility var(--imm-dur);
+}
+
+.imm-js.imm-mode-slide .imm-vp > .imm-level[data-pos="cur"] {
+	transform: none;
+	visibility: visible;
+	/* Visible al instante al entrar (para poder enfocarlo); al salir, oculto al terminar. */
+	transition-duration: var(--imm-dur), var(--imm-dur), 0s;
+}
+
+.imm-js.imm-mode-slide .imm-vp > .imm-level[data-pos="prev"] {
+	opacity: 0;
+	transform: translateX(calc(-30% * var(--imm-x)));
+}
+
+.imm-js.imm-mode-slide .imm-vp > .imm-level.imm-now {
+	transition: none;
+}
+
+.imm-js.imm-mode-slide .imm-sub > summary .imm-chev {
+	transform: none;
+}
+
+.imm-nav-bar {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	gap: 2px;
+	padding: 8px 10px 10px;
+	border-bottom: 1px solid var(--imm-border);
+}
+
+button.imm-back {
+	display: inline-flex;
+	align-items: center;
+	align-self: flex-start;
+	gap: 2px;
+	min-height: 36px;
+	margin: 0;
+	padding: 4px 10px 4px 2px;
+	border: 0;
+	border-radius: 8px;
+	background: none;
+	color: var(--imm-muted);
+	font: inherit;
+	font-size: .78em;
+	font-weight: 700;
+	letter-spacing: .05em;
+	text-transform: uppercase;
+	cursor: pointer;
+}
+
+.imm-back .imm-i {
+	width: 20px;
+	height: 20px;
+}
+
+.imm-level-t {
+	margin: 0;
+	padding: 0 8px;
+	font-size: 1.35em;
+	font-weight: 750;
+	letter-spacing: -.02em;
+	line-height: 1.2;
+}
+
+.imm-nav-bar[hidden],
+.imm-level-t:empty {
+	display: none;
+}
+
+/* Dentro de un submenú, solo la lista */
+.imm-drawer[data-depth]:not([data-depth="0"]) :is(.imm-d-foot, .imm-d-search, .imm-banners, .imm-blk):not(#_) {
+	display: none;
+}

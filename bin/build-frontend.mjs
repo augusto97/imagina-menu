@@ -14,7 +14,7 @@ mkdirSync( 'assets/dist', { recursive: true } );
  * misma de antes. El CSS propio del dueño se refuerza igual (CssBuilder::raise). El botón del shortcode
  * (toggle.css) queda fuera: su color se elige en Elementor.
  */
-const CONTROL = /^imm-(fab|bb-it|ab-(btn|logo|field|cta)|account|close|d-search|a|back|bn|cta|wa|tile|tp-(tab|all)|s-(input|back|go)|lv-(a|all)|buy-(ic|b|1|2|wa)|ph-btn|sub-i|lbar-b|sheet-x|fsheet-ok|cat-(i|all)|ann-(m|x)|opt-(x|ok))(--[a-z-]+)?$/;
+const CONTROL = /^imm-(fab|bb-it|ab-(btn|logo|field|cta)|account|close|d-search|a|back|bn|cta|call|wa|tile|tp-(tab|all)|s-(input|back|go)|lv-(a|all)|buy-(ic|b|1|2|wa)|ph-btn|sub-i|lbar-b|sheet-x|fsheet-ok|cat-(i|all)|ann-(m|x)|opt-(x|ok))(--[a-z-]+)?$/;
 const boost = { type: 'pseudo-class', kind: 'not', selectors: [ [ { type: 'id', name: '_' } ] ] };
 const visitor = {
 	Selector( selector ) {
@@ -64,7 +64,7 @@ for ( const name of entries ) {
 	writeFileSync( file, code );
 }
 
-for ( const name of [ 'critical', 'fab', 'toggle', 'bbar', 'product', 'product-head', 'announce', 'listing', 'catalog', 'drawer', 'two-pane', 'tabs', 'grid', 'cascade', 'appbar' ] ) {
+for ( const name of [ 'critical', 'fab', 'toggle', 'bbar', 'product', 'product-head', 'announce', 'listing', 'catalog', 'drawer', 'slide', 'two-pane', 'tabs', 'grid', 'appbar' ] ) {
 	const { code } = transform( {
 		filename: `${ name }.css`,
 		code: readFileSync( `frontend/css/${ name }.css` ),
@@ -76,7 +76,7 @@ for ( const name of [ 'critical', 'fab', 'toggle', 'bbar', 'product', 'product-h
 }
 // Variantes (estilos del panel, posición del botón flotante, barra inferior, barra superior): una por opción; el compilador PHP
 // incluye solo las elegidas.
-for ( const dir of [ 'styles', 'fab', 'bbar', 'appbar', 'desktop', 'search', 'listing', 'catalog' ] ) {
+for ( const dir of [ 'styles', 'fab', 'bbar', 'appbar', 'desktop', 'search', 'listing', 'catalog', 'panel' ] ) {
 	mkdirSync( `assets/dist/${ dir }`, { recursive: true } );
 	for ( const file of readdirSync( `frontend/css/${ dir }` ) ) {
 		if ( ! file.endsWith( '.css' ) ) continue;

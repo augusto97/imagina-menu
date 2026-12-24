@@ -6,7 +6,7 @@ import { MediaField } from '@/components/MediaField';
 import { CopyCode, DateRange, Gallery, MockPage, More, PageHeader, Range, Row, Section, Segmented, ToggleRow } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/feedback';
-import { Input, Select } from '@/components/ui/input';
+import { Input, Select, Textarea } from '@/components/ui/input';
 import { __ } from '@/lib/i18n';
 import { useRouter } from '@/lib/router';
 import { setProfile, useActiveProfile, useStore } from '@/lib/store';
@@ -176,6 +176,9 @@ export function DrawerScreen() {
 						<Input value={ d.title } onChange={ ( e ) => set( [ 'drawer', 'title' ], e.target.value ) } className="imm:w-56" />
 					</Row>
 					<ToggleRow label={ __( 'Bloque de cuenta' ) } hint={ __( '«Hola, inicia sesión» o «Hola, {nombre}». Empuja al registro, como Amazon y Mercado Libre.' ) } checked={ d.account } onChange={ ( v ) => set( [ 'drawer', 'account' ], v ) } />
+					{ d.account && (
+						<ToggleRow label={ __( '«Mis pedidos» y «Salir»' ) } hint={ __( 'Debajo del saludo, solo para quien ya inició sesión.' ) } checked={ d.account_links } onChange={ ( v ) => set( [ 'drawer', 'account_links' ], v ) } />
+					) }
 					<ToggleRow label={ __( 'Buscador' ) } hint={ __( 'Abre el buscador a pantalla completa.' ) } checked={ d.search } onChange={ ( v ) => set( [ 'drawer', 'search' ], v ) } />
 				</Section>
 
@@ -196,6 +199,9 @@ export function DrawerScreen() {
 							] }
 						/>
 					</Row>
+					{ d.submenu_mode === 'accordion' && (
+						<ToggleRow label={ __( 'Un submenú abierto a la vez' ) } hint={ __( 'Al abrir uno se cierra el anterior: la lista no se hace larga.' ) } checked={ d.single_open } onChange={ ( v ) => set( [ 'drawer', 'single_open' ], v ) } />
+					) }
 					<ToggleRow label={ __( 'Título grande del nivel' ) } checked={ d.show_level_title } onChange={ ( v ) => set( [ 'drawer', 'show_level_title' ], v ) } />
 					<ToggleRow label={ __( 'Abrir en la página actual' ) } hint={ __( 'Al abrir, el panel muestra el submenú donde está la página visitada.' ) } checked={ d.open_active } onChange={ ( v ) => set( [ 'drawer', 'open_active' ], v ) } />
 					<ToggleRow label={ __( 'Recordar el último nivel' ) } hint={ __( 'Durante la sesión del navegador.' ) } checked={ d.remember_level } onChange={ ( v ) => set( [ 'drawer', 'remember_level' ], v ) } />
@@ -204,7 +210,7 @@ export function DrawerScreen() {
 
 				<Banners profile={ profile } />
 
-				<Section fold="closed" summary={ sentence( [ d.whatsapp.enabled && 'WhatsApp', d.cta.enabled && __( 'botón destacado' ), d.footer_links.length > 0 && `${ d.footer_links.length } ${ __( 'enlaces' ) }`, d.social.length > 0 && __( 'redes' ) ] ) } title={ __( 'Pie del panel' ) } description={ __( 'Accesos de servicio y contacto: reducen la fricción y convierten.' ) }>
+				<Section fold="closed" summary={ sentence( [ d.whatsapp.enabled && 'WhatsApp', d.call.enabled && __( 'llamar' ), d.block.enabled && __( 'texto libre' ), !! ( d.currency && env?.multicurrency ) && __( 'moneda' ), d.cta.enabled && __( 'botón destacado' ), d.footer_links.length > 0 && `${ d.footer_links.length } ${ __( 'enlaces' ) }`, d.social.length > 0 && __( 'redes' ) ] ) } title={ __( 'Pie del panel' ) } description={ __( 'Accesos de servicio y contacto: reducen la fricción y convierten.' ) }>
 					<ToggleRow label={ __( 'Botón de WhatsApp' ) } checked={ d.whatsapp.enabled } onChange={ ( v ) => set( [ 'drawer', 'whatsapp', 'enabled' ], v ) } />
 					{ d.whatsapp.enabled && (
 						<div className="imm:grid imm:gap-3 imm:px-5 imm:py-4 imm:sm:grid-cols-2">
@@ -217,12 +223,45 @@ export function DrawerScreen() {
 							<WhatsAppHours profile={ profile } />
 						</div>
 					) }
+					<ToggleRow label={ __( 'Botón «Llamar»' ) } hint={ __( 'Abre el teléfono con el número marcado.' ) } checked={ d.call.enabled } onChange={ ( v ) => set( [ 'drawer', 'call', 'enabled' ], v ) } />
+					{ d.call.enabled && (
+						<div className="imm:grid imm:gap-3 imm:px-5 imm:py-4 imm:sm:grid-cols-2">
+							<LabeledInput label={ __( 'Teléfono' ) } value={ d.call.number } placeholder="+576068800000" onChange={ ( v ) => set( [ 'drawer', 'call', 'number' ], v ) } />
+							<LabeledInput label={ __( 'Texto del botón' ) } value={ d.call.label } onChange={ ( v ) => set( [ 'drawer', 'call', 'label' ], v ) } />
+						</div>
+					) }
 					<ToggleRow label={ __( 'Botón destacado (CTA)' ) } hint={ __( '«Vende con nosotros», «Agenda tu cita»…' ) } checked={ d.cta.enabled } onChange={ ( v ) => set( [ 'drawer', 'cta', 'enabled' ], v ) } />
 					{ d.cta.enabled && (
 						<div className="imm:grid imm:gap-3 imm:px-5 imm:py-4 imm:sm:grid-cols-2">
 							<LabeledInput label={ __( 'Texto' ) } value={ d.cta.label } onChange={ ( v ) => set( [ 'drawer', 'cta', 'label' ], v ) } />
 							<LabeledInput label={ __( 'Enlace' ) } value={ d.cta.url } placeholder="/contacto/" onChange={ ( v ) => set( [ 'drawer', 'cta', 'url' ], v ) } />
 						</div>
+					) }
+					<ToggleRow label={ __( 'Texto libre' ) } hint={ __( 'Horario, dirección, sellos de pago o un shortcode de otro plugin.' ) } checked={ d.block.enabled } onChange={ ( v ) => set( [ 'drawer', 'block', 'enabled' ], v ) } />
+					{ d.block.enabled && (
+						<div className="imm:flex imm:flex-col imm:gap-3 imm:px-5 imm:py-4">
+							<Textarea
+								value={ d.block.content }
+								maxLength={ 5000 }
+								aria-label={ __( 'Contenido del texto libre' ) }
+								placeholder={ __( 'Lunes a viernes, 8 a. m. a 6 p. m.' ) + '\n<a href="/contacto/">' + __( 'Cómo llegar' ) + '</a>\n[mi_shortcode]' }
+								onChange={ ( e ) => set( [ 'drawer', 'block', 'content' ], e.target.value ) }
+							/>
+							<div className="imm:flex imm:flex-wrap imm:items-center imm:justify-between imm:gap-3">
+								<p className="imm:max-w-sm imm:text-xs imm:text-zinc-500">{ __( 'Se permiten enlaces, listas, negritas, imágenes y shortcodes. Los scripts se quitan al guardar.' ) }</p>
+								<Segmented
+									value={ d.block.place }
+									onChange={ ( v ) => set( [ 'drawer', 'block', 'place' ], v ) }
+									options={ [
+										{ value: 'bottom', label: __( 'En el pie' ) },
+										{ value: 'top', label: __( 'Arriba' ) },
+									] }
+								/>
+							</div>
+						</div>
+					) }
+					{ env?.multicurrency && (
+						<ToggleRow label={ __( 'Selector de moneda' ) } hint={ `${ __( 'Detectado:' ) } ${ { fox: 'FOX (WOOCS)', curcy: 'CURCY', filter: __( 'otro plugin' ) }[ env.multicurrency ] }. ${ __( 'Enlaces para ver esta misma página en otra moneda.' ) }` } checked={ d.currency } onChange={ ( v ) => set( [ 'drawer', 'currency' ], v ) } />
 					) }
 					<FooterLinks profile={ profile } />
 					<Social profile={ profile } />

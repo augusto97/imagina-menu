@@ -112,6 +112,8 @@ final class CssBuilder {
 		$mode = $profile['drawer']['submenu_mode'];
 		if ( 'two_pane' === $mode || 'tabs' === $mode ) {
 			$full .= self::asset( 'two-pane.css' );
+		} elseif ( 'accordion' !== $mode ) {
+			$full .= self::asset( 'slide.css' );
 		}
 		if ( 'tabs' === $mode ) {
 			$full .= self::asset( 'tabs.css' );
@@ -122,7 +124,7 @@ final class CssBuilder {
 		if ( $on ) {
 			// Escritorio: panel de ancho fijo (Amazon: ~380 px). !important gana a las variables inline del panel.
 			$wide  = '.imm-drawer{--imm-w:100vw!important;--imm-mw:' . (int) $desk['width'] . 'px!important;--imm-fly:' . (int) $desk['flyout'] . 'px}';
-			$wide .= in_array( $mode, array( 'slide', 'grid' ), true ) && 'cascade' === $desk['layout'] && 'bottom' !== $profile['drawer']['side'] ? self::asset( 'cascade.css' ) . self::cascade_design( $desk ) : '';
+			$wide .= in_array( $mode, array( 'slide', 'grid' ), true ) && 'cascade' === $desk['layout'] && 'bottom' !== $profile['drawer']['side'] ? self::cascade_design( $desk ) : ''; // Su base va en desktop.js.
 			$full .= '@media (min-width:' . ( $bp + 1 ) . 'px){' . $wide . '}';
 		}
 		$full .= self::search_design( $profile['search'], $bp );
@@ -131,9 +133,7 @@ final class CssBuilder {
 			// A pantalla completa las esquinas redondeadas dejaban ver la página por detrás.
 			$full .= '@media (max-width:' . (int) $profile['drawer']['max_width'] . 'px){.imm-side-' . $profile['drawer']['side'] . '{border-radius:0}}';
 		}
-		if ( ! empty( $profile['drawer']['language_switcher'] ) ) {
-			$full .= '.imm-langs{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}.imm-langs a:not(#_){display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border:1px solid var(--imm-border);border-radius:999px;color:inherit;font-size:.85em;text-decoration:none}.imm-langs a[aria-current]:not(#_){border-color:var(--imm-accent);color:var(--imm-accent-text);font-weight:700}';
-		}
+		$full .= self::panel_extras( $profile['drawer'] );
 		if ( '' !== trim( (string) $design['custom_css'] ) ) {
 			$full .= "\n" . self::raise( $design['custom_css'] );
 		}
@@ -269,6 +269,25 @@ final class CssBuilder {
 		return $css . ( '' !== $vars ? '.imm-fab{' . $vars . '}' : '' );
 	}
 
+	/**
+	 * Piezas opcionales del panel: solo las que el perfil usa (panel/).
+	 *
+	 * @param array<string, mixed> $d
+	 */
+	private static function panel_extras( array $d ): string {
+		$files = array_keys(
+			array_filter(
+				array(
+					'pills'   => $d['language_switcher'] || $d['currency'],
+					'call'    => $d['call']['enabled'] && '' !== $d['call']['number'],
+					'block'   => $d['block']['enabled'] && '' !== $d['block']['content'],
+					'account' => $d['account'] && $d['account_links'],
+				)
+			)
+		);
+		return implode( '', array_map( static fn( $f ) => self::asset( 'panel/' . $f . '.css' ), $files ) );
+	}
+
 	/** Alto de la franja de anuncio en px (el de announce.css). */
 	private const ANNOUNCE = 36;
 
@@ -396,6 +415,7 @@ final class CssBuilder {
 
 	/**
 	 * Diseño de la cascada: solo las variantes elegidas (desktop/) y, con columnas fijas, la plantilla.
+	 * La base (cascade.css) viaja en desktop.js, que solo descargan las pantallas anchas.
 	 *
 	 * @param array<string, mixed> $desk
 	 */

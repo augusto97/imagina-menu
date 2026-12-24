@@ -342,7 +342,7 @@ final class Installer {
 		if ( $catalog > 0 && \ImaginaMenu\Integrations\CatalogPage::SHORTCODE === trim( wp_strip_all_tags( (string) get_post_field( 'post_content', $catalog ) ) ) ) {
 			wp_trash_post( $catalog ); // A la papelera: se puede recuperar.
 		}
-		foreach ( array( SettingsRepository::OPTION, Compiler::STATE_OPTION, Compiler::DIRTY_OPTION, Compiler::REFS_OPTION, Compiler::PENDING_OPTION, self::VERSION_OPTION, 'imm_labels', 'imm_i18n_strings', Storage::POINTER_OPTION, 'imm_draft_rev', 'imm_upgrade_lock', 'imm_compile_lock', \ImaginaMenu\Integrations\OffersPage::OPTION, \ImaginaMenu\Integrations\CatalogPage::OPTION ) as $option ) {
+		foreach ( array( SettingsRepository::OPTION, Compiler::STATE_OPTION, Compiler::DIRTY_OPTION, Compiler::REFS_OPTION, Compiler::PENDING_OPTION, self::VERSION_OPTION, \ImaginaMenu\Repository\IconRepository::OPTION, 'imm_labels', 'imm_i18n_strings', Storage::POINTER_OPTION, 'imm_draft_rev', 'imm_upgrade_lock', 'imm_compile_lock', \ImaginaMenu\Integrations\OffersPage::OPTION, \ImaginaMenu\Integrations\CatalogPage::OPTION ) as $option ) {
 			delete_option( $option );
 		}
 		// La página «Ofertas» (si se creó) es contenido del sitio: se conserva.

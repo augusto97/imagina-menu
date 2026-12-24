@@ -22,6 +22,8 @@ function __( $v ) { return $v; }
 function sanitize_text_field( $v ) { return trim( preg_replace( '/[\r\n\t ]+/', ' ', strip_tags( (string) $v ) ) ); }
 function sanitize_key( $v ) { return preg_replace( '/[^a-z0-9_\-]/', '', strtolower( (string) $v ) ); }
 function sanitize_html_class( $v ) { return preg_replace( '/[^A-Za-z0-9_-]/', '', (string) $v ); }
+function wp_kses_post( $v ) { return strip_tags( (string) $v, '<a><strong><em><p><br><ul><li><img>' ); }
+function wpautop( $v ) { return '<p>' . str_replace( "\n", '<br>', trim( (string) $v ) ) . '</p>'; }
 function wp_strip_all_tags( $v ) { return trim( strip_tags( preg_replace( '@<(script|style)[^>]*?>.*?</\\1>@si', '', (string) $v ) ) ); }
 function esc_url_raw( $url, $protocols = null ) {
 	$url = trim( (string) $url );

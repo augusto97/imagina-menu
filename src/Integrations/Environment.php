@@ -69,11 +69,13 @@ final class Environment {
 		$template = (string) $theme->get_template();
 		$blocks   = wp_is_block_theme();
 		$menus    = array();
+		$used     = MenuImport::used();
 		foreach ( wp_get_nav_menus() as $menu ) {
 			$menus[] = array(
 				'id'    => (int) $menu->term_id,
 				'name'  => $menu->name,
 				'count' => (int) $menu->count,
+				'plugin' => $used[ (int) $menu->term_id ] ?? '', // Plugin de menú que lo muestra hoy.
 			);
 		}
 		return array(

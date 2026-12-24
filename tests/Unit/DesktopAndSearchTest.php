@@ -108,7 +108,7 @@ final class DesktopAndSearchTest extends TestCase {
 		$desk = CssBuilder::build( Normalizer::profile( array( 'desktop' => array( 'enabled' => true, 'floating' => true, 'layout' => 'cascade', 'width' => 360 ) ) ), $settings );
 		$this->assertStringContainsString( '@media (min-width:1025px){.imm-bbar{display:none!important}}', $desk['critical'] );
 		$this->assertStringContainsString( '--imm-mw:360px!important', $desk['full'] );
-		$this->assertStringContainsString( '.imm-js.imm-casc', $desk['full'] );
+		$this->assertStringContainsString( '--imm-fly:640px', $desk['full'] );
 	}
 
 	public function test_normalizer_limits_desktop_values(): void {
