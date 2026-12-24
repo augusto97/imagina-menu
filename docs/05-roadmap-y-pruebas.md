@@ -168,7 +168,8 @@ Tercer grupo de `docs/07`. Panel: botón «Llamar», texto libre con shortcodes,
 
 - **Corregido**: el contador del carrito no cambiaba con el carrito de bloques de WooCommerce.
 - **Presupuesto**: no se subió ningún límite; ver `docs/03`.
-- **Pruebas**: el CI instala un WordPress con WooCommerce en cada push y corre ahí `test:e2e`, `test:admin` y `test:lighthouse` (antes el navegador solo se probaba a mano). Nuevas: categoría desde la barra, mini-carrito, barra horizontal y buscador de la página de categorías en `run.mjs`; estilos propios en `admin.mjs`; `tests/Unit/HeaderBarTest.php`. La barra horizontal se comprobó en ocho temas.
+- **Sitios sin tienda**: revisión con una empresa de prueba, arreglos y propuesta en `docs/07`.
+- **Pruebas**: el CI instala un WordPress con WooCommerce en cada push y corre ahí `test:e2e`, `test:admin` y `test:lighthouse` (antes el navegador solo se probaba a mano). También instala un sitio de empresa sin WooCommerce (`tests/ci/company.php`) y corre ahí las de navegador y administrador. Nuevas: categoría desde la barra, mini-carrito, barra horizontal y buscador de la página de categorías en `run.mjs`; estilos propios en `admin.mjs`; `tests/Unit/HeaderBarTest.php`. La barra horizontal se comprobó en ocho temas.
 
 ## Estado de la implementación (v0.12.0) — decidir mejor
 

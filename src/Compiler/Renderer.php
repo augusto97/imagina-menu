@@ -925,8 +925,8 @@ final class Renderer {
 
 	/** @param list<array<string, mixed>> $items */
 	private function tiles( array $items ): string {
-		// Con palabras largas («Odontopediatría», «Electrodomésticos») van menos tarjetas por fila: si no, se enciman.
-		$long = (bool) array_filter( $items, static fn( $i ) => 1 === preg_match( '/[^\s\-\/]{13,}/u', (string) $i['label'] ) );
+		// Con palabras largas («Consultoría», «Electrodomésticos») van menos tarjetas por fila: si no, se parten o se enciman.
+		$long = (bool) array_filter( $items, static fn( $i ) => 1 === preg_match( '/[^\s\-\/]{11,}/u', (string) $i['label'] ) );
 		$html = '<ul class="imm-tp-grid' . ( $long ? ' imm-long' : '' ) . '" role="list">';
 		foreach ( $items as $item ) {
 			if ( '' === $item['url'] ) {

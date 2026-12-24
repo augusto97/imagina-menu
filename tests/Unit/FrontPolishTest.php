@@ -38,6 +38,8 @@ final class FrontPolishTest extends TestCase {
 		);
 		$pane = array( 'drawer' => array( 'submenu_mode' => 'two_pane' ) );
 		$this->assertStringContainsString( 'class="imm-tp-grid imm-long"', self::drawer( $pane, $item( 'Odontopediatría' ) ) );
+		$this->assertStringContainsString( 'class="imm-tp-grid imm-long"', self::drawer( $pane, $item( 'Consultoría' ) ), 'Con 11 letras ya no cabe en tres columnas de un iPhone' );
+		$this->assertStringContainsString( 'class="imm-tp-grid"', self::drawer( $pane, $item( 'Accesorios' ) ) );
 		$this->assertStringContainsString( 'class="imm-tp-grid"', self::drawer( $pane, $item( 'Limpieza dental y profilaxis' ) ), 'Varias palabras cortas: se parten en líneas' );
 	}
 
