@@ -177,7 +177,7 @@ export function ItemEditor( { item, onChange, onReplace }: { item: MenuItem; onC
 					</div>
 				) : (
 					<div className="imm:flex imm:gap-1.5">
-						<Input value={ item.url } onChange={ ( e ) => set( 'url', e.target.value ) } placeholder="/ofertas/ · https://…" className="imm:font-mono imm:text-xs" />
+						<Input value={ item.url } onChange={ ( e ) => set( 'url', e.target.value ) } placeholder="/contacto/ · https://…" className="imm:font-mono imm:text-xs" />
 						<Button variant="outline" size="sm" className="imm:h-9" onClick={ () => setSearching( true ) } title={ __( 'Vincular página, producto o categoría' ) }>
 							<Link2 aria-hidden />
 							{ __( 'Vincular' ) }
@@ -188,6 +188,14 @@ export function ItemEditor( { item, onChange, onReplace }: { item: MenuItem; onC
 					<span className="imm:flex imm:items-center imm:gap-1 imm:text-[11px] imm:text-zinc-500">
 						<Link2Off className="imm:size-3" aria-hidden />
 						{ item.children.length ? __( 'Sin enlace: al tocarlo solo abre su submenú.' ) : __( 'Sin enlace: se muestra como texto.' ) }
+					</span>
+				) }
+				{ /^#./.test( item.url ) && ! item.object.kind && (
+					<span className="imm:text-[11px] imm:leading-snug imm:text-amber-800">
+						{ __( 'Solo funciona en la página que tiene esa sección. Si está en la portada, así lleva a ella desde cualquier página:' ) }{ ' ' }
+						<button type="button" className="imm:font-mono imm:font-medium imm:underline" onClick={ () => set( 'url', '/' + item.url ) }>
+							{ '/' + item.url }
+						</button>
 					</span>
 				) }
 				<OffersLink item={ item } onChange={ onChange } />

@@ -564,6 +564,9 @@ function initKeyboardWatch(): void {
 
 // ── Delegación global ───────────────────────────────────────────────────────────────────────────
 
+/** Abre el panel: en la categoría que diga el botón, o en el primer nivel. */
+const openAt = ( btn: HTMLElement ) => ( btn.dataset.immOpen ? goTo( btn.dataset.immOpen ) : open( btn ) );
+
 doc.addEventListener( 'click', ( e ) => {
 	if ( ! ( e.target instanceof Element ) ) return;
 	const t = e.target;
@@ -584,7 +587,7 @@ doc.addEventListener( 'click', ( e ) => {
 			if ( action === 'hide' || ( action !== 'show' && isOpen( target ) ) ) {
 				hide( target );
 			} else if ( target === drawer ) {
-				open( btn );
+				openAt( btn );
 			} else {
 				if ( drawer && isOpen( drawer ) ) hide( drawer );
 				openSearch( btn );
@@ -595,9 +598,7 @@ doc.addEventListener( 'click', ( e ) => {
 	const custom = t.closest<HTMLElement>( '[data-imm-open]:not([popovertarget])' );
 	if ( custom ) {
 		e.preventDefault();
-		const value = custom.dataset.immOpen;
-		if ( value ) goTo( value );
-		else open( custom );
+		openAt( custom );
 		return;
 	}
 	// Volver arriba, compartir y mini-carrito: módulo bajo demanda; si falla, el enlace de siempre.

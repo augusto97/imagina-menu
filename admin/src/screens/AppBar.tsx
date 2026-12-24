@@ -49,7 +49,9 @@ export function AppBarScreen() {
 		<>
 			<PageHeader
 				title={ __( 'Barra superior' ) }
-				description={ __( 'Cabecera tipo app para celulares: menú, logo, cuenta, carrito y el buscador siempre a la vista, como Amazon y Mercado Libre. Es lo que más búsquedas (y ventas) genera.' ) }
+				description={ env?.woo
+					? __( 'Cabecera tipo app para celulares: menú, logo, cuenta, carrito y el buscador siempre a la vista, como Amazon y Mercado Libre. Es lo que más búsquedas (y ventas) genera.' )
+					: __( 'Cabecera tipo app para celulares: menú, logo, el buscador siempre a la vista y tus botones de contacto (WhatsApp, llamar o «Cotizar»).' ) }
 			/>
 			<div className="imm:flex imm:flex-col imm:gap-5">
 				<Section title={ __( 'Barra superior móvil' ) }>

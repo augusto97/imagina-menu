@@ -1502,7 +1502,8 @@ final class Renderer {
 	}
 
 	/**
-	 * Acceso que abre el panel en una categoría. Sin JS (o si no tiene submenú) lleva a su página.
+	 * Acceso que abre el panel en una categoría. Sin JS (o si no tiene submenú) lleva a su página; si
+	 * no tiene página, abre el panel desde el inicio.
 	 *
 	 * @param array<string, mixed> $item
 	 */
@@ -1519,7 +1520,7 @@ final class Renderer {
 			$open   = $path[ $panes ? 0 : min( 1, count( $path ) - 1 ) ];
 			$attrs .= ' data-imm-open="' . esc_attr( (string) $open['id'] ) . '" aria-haspopup="dialog"';
 			if ( '' === $url ) {
-				return '<button type="button"' . $attrs . '>' . $inner . '</button>';
+				return '<button type="button"' . $attrs . ' popovertarget="imm-drawer" aria-controls="imm-drawer" aria-expanded="false">' . $inner . '</button>';
 			}
 		}
 		return '' !== $url ? '<a' . $attrs . ' href="' . esc_url( $url ) . '">' . $inner . '</a>' : '';

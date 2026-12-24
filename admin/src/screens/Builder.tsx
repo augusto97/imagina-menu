@@ -202,7 +202,7 @@ export function Builder() {
 				</Popover>
 			</div>
 
-			<div className="imm:grid imm:gap-5 imm:@[530px]:grid-cols-[minmax(0,1fr)_264px] imm:@[680px]:grid-cols-[minmax(0,1fr)_300px]">
+			<div className="imm:grid imm:grid-cols-[minmax(0,1fr)] imm:gap-5 imm:@[530px]:grid-cols-[minmax(0,1fr)_264px] imm:@[680px]:grid-cols-[minmax(0,1fr)_300px]">
 				<div className={ cn( editing && 'imm:hidden imm:@[530px]:block' ) }>
 					{ countItems( menu.items ) > 7 && (
 						<div className="imm:relative imm:mb-2">
@@ -228,7 +228,9 @@ export function Builder() {
 						<Tree items={ menu.items } selected={ selected } actions={ actions } />
 					) : (
 						<Empty icon={ <ListPlus /> } title={ __( 'El menú está vacío' ) }>
-							{ __( 'Usa «Añadir» para crear el primer ítem, o agrega las categorías de WooCommerce de un clic.' ) }
+							{ env?.woo
+								? __( 'Usa «Añadir» para crear el primer ítem, o agrega las categorías de WooCommerce de un clic.' )
+								: __( 'Usa «Añadir» para crear el primer ítem, o trae de un clic tus servicios, proyectos, categorías o entradas: se actualizan solos.' ) }
 						</Empty>
 					) }
 				</div>

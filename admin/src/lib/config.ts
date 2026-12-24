@@ -9,6 +9,8 @@ export interface AdminConfig {
 	iconsUrl: string;
 	tagsUrl: string;
 	homeUrl: string;
+	/** Sin WooCommerce no se muestran las pantallas que solo sirven en una tienda. */
+	woo: boolean;
 }
 
 interface WpMediaFrame {
@@ -38,6 +40,7 @@ const fallback: AdminConfig = {
 	iconsUrl: '',
 	tagsUrl: '',
 	homeUrl: '/',
+	woo: false,
 };
 
 export const config: AdminConfig = { ...fallback, ...( window.immAdmin ?? {} ) };

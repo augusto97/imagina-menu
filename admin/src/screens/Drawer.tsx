@@ -17,7 +17,7 @@ import { cn } from '@/lib/utils';
 const MODE_HINTS: Record<Profile[ 'drawer' ][ 'submenu_mode' ], string> = {
 	slide: __( 'Cada submenú entra deslizándose desde el lado, con flecha para volver (estilo Amazon).' ),
 	accordion: __( 'Los submenús se despliegan debajo de su ítem.' ),
-	two_pane: __( 'Categorías a la izquierda y subcategorías con imagen a la derecha (estilo apps de compras). Ideal con WooCommerce y ancho del 100 %.' ),
+	two_pane: __( 'Categorías a la izquierda y subcategorías con imagen a la derecha (estilo apps de compras). Ideal para tiendas y catálogos grandes, con ancho del 100 %.' ),
 	tabs: __( 'Pestañas horizontales arriba con las categorías principales y, debajo, sus subcategorías como tarjetas con imagen (estilo tiendas de moda). Ideal para pocos departamentos grandes.' ),
 	grid: __( 'El primer nivel como rejilla de tarjetas con icono o imagen; los submenús se deslizan. Ideal para servicios, restaurantes o pocas categorías.' ),
 };

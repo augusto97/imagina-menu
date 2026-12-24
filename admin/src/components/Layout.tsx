@@ -9,7 +9,7 @@ import { useMedia } from '@/lib/media';
 import { type Route, useRouter } from '@/lib/router';
 import { cn } from '@/lib/utils';
 
-const items: { route: Route; label: string; icon: typeof MenuIcon; group?: string }[] = [
+const items: { route: Route; label: string; icon: typeof MenuIcon; group?: string; shop?: boolean }[] = [
 	{ route: 'panel', label: __( 'Panel' ), icon: LayoutDashboard },
 	{ route: 'menus', label: __( 'Menús' ), icon: MenuIcon, group: __( 'Contenido' ) },
 	{ route: 'constructor', label: __( 'Constructor' ), icon: ListTree },
@@ -19,11 +19,11 @@ const items: { route: Route; label: string; icon: typeof MenuIcon; group?: strin
 	{ route: 'anuncio', label: __( 'Franja de anuncio' ), icon: Megaphone },
 	{ route: 'barra', label: __( 'Barra inferior' ), icon: PanelBottom },
 	{ route: 'buscador', label: __( 'Buscador' ), icon: Search },
-	{ route: 'producto', label: __( 'Ficha de producto' ), icon: ShoppingBag },
-	{ route: 'categorias', label: __( 'Listado de categorías' ), icon: LayoutGrid },
-	{ route: 'pagina-categorias', label: __( 'Página de categorías' ), icon: LayoutPanelLeft },
 	{ route: 'escritorio', label: __( 'Escritorio' ), icon: Monitor },
 	{ route: 'diseno', label: __( 'Diseño' ), icon: Palette },
+	{ route: 'producto', label: __( 'Ficha de producto' ), icon: ShoppingBag, group: __( 'Tienda' ), shop: true },
+	{ route: 'categorias', label: __( 'Listado de categorías' ), icon: LayoutGrid, shop: true },
+	{ route: 'pagina-categorias', label: __( 'Página de categorías' ), icon: LayoutPanelLeft, shop: true },
 	{ route: 'analitica', label: __( 'Analítica' ), icon: BarChart3, group: __( 'Sitio' ) },
 	{ route: 'ajustes', label: __( 'Ajustes' ), icon: Settings2 },
 ];
@@ -67,6 +67,7 @@ export function Layout( { children }: { children: ReactNode } ) {
 	const preview = usePreview();
 	const nav = useRef<HTMLElement>( null );
 	const label = items.find( ( i ) => i.route === route )?.label ?? '';
+	const visible = items.filter( ( i ) => ! i.shop || config.woo );
 
 	useEffect( () => {
 		document.title = `${ label } ‹ Imagina Menu`;
@@ -93,7 +94,7 @@ export function Layout( { children }: { children: ReactNode } ) {
 					</div>
 				</div>
 				<nav ref={ nav } aria-label={ __( 'Secciones' ) } className="imm:relative imm:flex imm:gap-1 imm:overflow-x-auto imm:px-2 imm:pb-3 imm:min-[783px]:flex-col">
-					{ items.map( ( { route: target, label: name, icon: Icon, group } ) => (
+					{ visible.map( ( { route: target, label: name, icon: Icon, group } ) => (
 						<div key={ target } className="imm:contents">
 							{ group && <div className="imm:hidden imm:px-3 imm:pt-4 imm:pb-1 imm:text-[11px] imm:font-medium imm:tracking-wide imm:text-zinc-500 imm:uppercase imm:min-[783px]:block">{ group }</div> }
 							{ /* Enlace real: la ruta cambia con el hash y Ctrl+clic la abre en otra pestaña. */ }

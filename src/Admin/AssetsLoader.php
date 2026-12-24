@@ -78,6 +78,7 @@ final class AssetsLoader {
 			'iconsUrl'  => esc_url_raw( $this->pluginUrl . '/icons/icons.json?ver=' . IMM_VERSION ),
 			'tagsUrl'   => esc_url_raw( $this->pluginUrl . '/icons/tags.json?ver=' . IMM_VERSION ),
 			'homeUrl'   => esc_url_raw( home_url( '/' ) ),
+			'woo'       => class_exists( 'WooCommerce' ),
 		];
 		wp_add_inline_script( self::HANDLE, 'window.immAdmin = ' . wp_json_encode( $config ) . ';', 'before' );
 		wp_set_script_translations( self::HANDLE, 'imagina-menu', $this->pluginDir . '/languages' );
