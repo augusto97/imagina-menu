@@ -54,6 +54,68 @@ const pick = async ( page, id ) => {
 	await page.waitForSelector( `${ SCREEN } [data-imm-item]` );
 };
 
+/** Pantallas de los sitios de empresa. `page` ya tiene activo el perfil `id` (una copia apagada). */
+async function contentScreens( page, id ) {
+	const go = async ( r ) => {
+		await page.evaluate( ( x ) => ( location.hash = '#/' + x ), r );
+		await page.waitForTimeout( 350 );
+	};
+	const draft = async () => {
+		await page.waitForTimeout( 900 ); // El guardado espera a que se deje de escribir.
+		await saved( page );
+		const all = await api( main, 'GET', 'state' );
+		return all.data.profiles.find( ( x ) => x.id === id );
+	};
+	const live = page.frameLocator( 'iframe' );
+
+	await go( 'panel' );
+	const start = page.locator( 'section', { has: page.locator( 'h2', { hasText: 'Empieza por tu tipo de sitio' } ) } );
+	const fold = start.locator( 'h2 button' );
+	if ( await fold.count() && await fold.getAttribute( 'aria-expanded' ) === 'false' ) await fold.click();
+	await start.getByLabel( 'Tu WhatsApp' ).fill( '573001112233' );
+	const kit = start.locator( 'button[aria-pressed]' );
+	await kit.filter( { hasText: 'Restaurante' } ).click();
+	await kit.filter( { hasText: 'Empresa de servicios' } ).click();
+	let doc = await draft();
+	check( doc.action_bar.enabled && doc.action_bar.items[ 0 ].types.join() === 'servicio' && doc.sections.enabled && doc.bottom_bar.enabled && doc.app_bar.enabled && doc.drawer.whatsapp.number === '573001112233', 'Tipo de sitio: deja listos el panel, las barras y los botones', JSON.stringify( doc.action_bar.items.map( ( i ) => i.types ) ) );
+
+	await go( 'accion' );
+	const bar = live.locator( '.imm-buy' );
+	await bar.waitFor( { state: 'visible', timeout: 20000 } );
+	check( /Cotizar/.test( await bar.innerText() ), 'Barra de acción: la vista previa abre un servicio y baja hasta la barra' );
+	await page.locator( SCREEN ).getByRole( 'button', { name: 'Icono', exact: true } ).click();
+	doc = await draft();
+	check( doc.action_bar.items[ 0 ].buttons.length === 3, 'Barra de acción: añadir un botón', String( doc.action_bar.items[ 0 ].buttons.length ) );
+
+	await go( 'secciones' );
+	await page.locator( `${ SCREEN } button[aria-pressed]`, { hasText: 'Mosaico' } ).click();
+	await live.locator( '.imm-secs.imm-lst--tiles' ).first().waitFor( { timeout: 20000 } );
+	check( true, 'Secciones a un toque: el diseño elegido se ve en la vista previa' );
+
+	await go( 'directorios' );
+	const before = ( await draft() ).directory.items.map( ( i ) => i.id );
+	await page.locator( SCREEN ).getByRole( 'button', { name: 'Sedes', exact: true } ).click();
+	doc = await draft();
+	const added = doc.directory.items.find( ( i ) => ! before.includes( i.id ) );
+	const box = page.locator( `${ SCREEN } section`, { has: page.locator( 'h2', { hasText: /^Sedes$/ } ) } ).last();
+	const [ made ] = await Promise.all( [ page.waitForResponse( ( r ) => /directory-page/.test( decodeURIComponent( r.url() ) ) ), box.getByRole( 'button', { name: /^Crear la página/ } ).click() ] );
+	const own = await made.json();
+	check( made.ok() && added?.type === 'sede' && own.id > 0, 'Directorios: crear uno y su página', own.path );
+	await box.getByRole( 'button', { name: 'Poner en la barra inferior' } ).click();
+	doc = await draft();
+	check( doc.bottom_bar.items.some( ( i ) => i.url === own.path ), 'Directorios: su página en la barra inferior' );
+	const wiped = await page.evaluate( async ( x ) => ( await fetch( `${ window.immAdmin.restUrl.replace( 'imagina-menu/v1/', '' ) }wp/v2/pages/${ x }?force=true`, { method: 'DELETE', headers: { 'X-WP-Nonce': window.immAdmin.nonce } } ) ).status, own.id );
+	check( wiped === 200, 'Borrar la página de prueba', String( wiped ) );
+
+	await go( 'panel-lateral/sedes' );
+	const places = page.locator( `${ SCREEN } section`, { has: page.locator( 'h2', { hasText: 'Sedes y horario' } ) } ).last();
+	const add = places.getByRole( 'button', { name: 'Añadir sede' } );
+	await ( await add.count() ? add : places.getByRole( 'switch' ) ).click();
+	await places.getByLabel( 'Dirección' ).last().fill( 'Calle 1 # 2-3' );
+	doc = await draft();
+	check( doc.drawer.places.enabled && doc.drawer.places.items.at( -1 ).address === 'Calle 1 # 2-3', 'Sedes: añadir una con su dirección' );
+}
+
 const home = await login();
 await home.close();
 const main = await open( 'constructor' );
@@ -121,6 +183,11 @@ try {
 	const { profile } = await made.json();
 	await d.waitForTimeout( 400 );
 	check( await copies().count() === had + 1 && profile.enabled === false && /\(copia\)/.test( profile.title ), 'Duplicar un perfil: copia apagada', profile.title );
+
+	// ── Sin tienda: tipo de sitio, barra de acción, secciones, directorios y sedes, sobre la copia ──
+	if ( ! await d.evaluate( () => window.immAdmin.woo ) ) {
+		await contentScreens( d, profile.id );
+	}
 	check( ( await api( main, 'DELETE', `profiles/${ profile.id }` ) ).status === 200, 'Borrar la copia' );
 	await d.close();
 

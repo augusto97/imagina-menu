@@ -127,6 +127,75 @@ export interface CatalogPage {
 	created: boolean;
 }
 
+export type ActionButtonType = 'link' | 'whatsapp' | 'phone' | 'email' | 'map' | 'share';
+
+/** Botón de la barra de acción. En value y message: {titulo}, {url} y {campo:nombre}. */
+export interface ActionButton {
+	id: string;
+	action: ActionButtonType;
+	style: 'main' | 'alt' | 'icon';
+	label: string;
+	icon: string;
+	value: string;
+	message: string;
+}
+
+export interface ActionBar {
+	id: string;
+	/** Tipos de contenido donde sale. */
+	types: string[];
+	/** Páginas concretas, con todo lo que tienen dentro. */
+	pages: number[];
+	name: boolean;
+	buttons: ActionButton[];
+}
+
+export interface ContentSection {
+	id: string;
+	type: string;
+	/** Vacía: por páginas hijas. */
+	taxonomy: string;
+	pages: number[];
+}
+
+export interface Directory {
+	id: string;
+	title: string;
+	type: string;
+	taxonomy: string;
+	posts: boolean;
+	parent: number;
+	orderby: 'menu_order' | 'name' | 'date';
+	layout: 'cards' | 'rail' | 'chips' | 'circles' | 'list' | 'tiles';
+	groups: boolean;
+	images: boolean;
+	excerpt: boolean;
+	hide_empty: boolean;
+	view_all: boolean;
+	search: boolean;
+}
+
+export interface Place {
+	id: string;
+	name: string;
+	address: string;
+	map: string;
+	phone: string;
+	whatsapp: string;
+	hours: { days: number[]; from: string; to: string }[];
+}
+
+export type SiteTypeId = 'services' | 'clinic' | 'restaurant' | 'projects' | 'blog' | 'onepage';
+
+/** Lo que cambia en el perfil al elegir un tipo de sitio. */
+export interface SiteType {
+	id: SiteTypeId;
+	preset: string;
+	patch: Record<string, unknown>;
+	/** Lo que se encontró en el sitio y usa (páginas y tipos de contenido). */
+	uses: string[];
+}
+
 export type ProductIcon = 'whatsapp' | 'cart' | 'wishlist' | 'share' | 'home';
 
 export type AppBarLayout = 'stacked' | 'inline';
@@ -233,6 +302,9 @@ export interface Profile {
 		logo_image: { id: number; url: string };
 		title: string;
 		account: boolean;
+		/** La página que no está en el menú marca su sección («Blog», «Proyectos»). */
+		mark_section: boolean;
+		places: { enabled: boolean; title: string; place: 'top' | 'bottom'; items: Place[] };
 		/** Con la sesión abierta: «Mis pedidos» y «Salir». */
 		account_links: boolean;
 		search: boolean;
@@ -370,6 +442,32 @@ export interface Profile {
 		/** term 0: arriba de todas; si no, dentro de esa categoría. */
 		banners: ( { image: { id: number; url: string }; url: string; alt: string; term: number } & Window )[];
 	};
+	action_bar: {
+		enabled: boolean;
+		items: ActionBar[];
+		bar: 'scroll' | 'always';
+		shape: 'bar' | 'floating';
+		custom_colors: boolean;
+		colors: { main_bg: string; main_fg: string; alt_bg: string; alt_fg: string };
+		/** Cabecera con volver y compartir (necesita la barra superior). */
+		header: 'normal' | 'solid' | 'transparent';
+		title: boolean;
+		share: boolean;
+	};
+	sections: {
+		enabled: boolean;
+		items: ContentSection[];
+		placement: 'auto' | 'shortcode';
+		single: 'top' | 'bottom';
+		style: 'circles' | 'cards' | 'chips' | 'chips_img' | 'rows' | 'tiles';
+		size: 'sm' | 'md' | 'lg';
+		all: boolean;
+		siblings: boolean;
+		hide_empty: boolean;
+		count: boolean;
+		desktop: boolean;
+	};
+	directory: { enabled: boolean; items: Directory[] };
 	app_bar: {
 		enabled: boolean;
 		logo: boolean;
@@ -473,6 +571,10 @@ export interface Env {
 	sample_product?: string;
 	sample_category?: string;
 	catalog_page?: CatalogPage | null;
+	/** Id del directorio → su página publicada. */
+	directory_pages?: Record<string, CatalogPage>;
+	/** Rutas para la vista previa por tipo de contenido (y «post:ID» para las páginas elegidas aquí). */
+	samples?: Record<string, { single: string; parent?: string; archive?: string }>;
 	wp_menus: { id: number; name: string; count: number; /** Plugin de menú que lo muestra hoy. */ plugin?: string }[];
 	theme: { name: string; template: string; selectors: string[]; /** Se sabe dónde termina su cabecera (para la barra horizontal). */ hbar?: boolean; header?: string[]; /** Barra inferior propia del tema («» si no tiene una conocida). */ bar?: string; /** El tema está en la lista de los conocidos: sus selectores son seguros. */ header_known?: boolean };
 	optimizers: { name: string; advice: string }[];
@@ -491,7 +593,7 @@ export interface Env {
 	languages?: { code: string; name: string; default: boolean }[];
 	post_types?: { slug: string; label: string; hierarchical?: boolean }[];
 	/** types: a qué contenido pertenece (Entradas, Productos…). */
-	taxonomies?: { slug: string; label: string; types?: string[] }[];
+	taxonomies?: { slug: string; label: string; types?: string[]; /** Tipos de contenido que la usan. */ for?: string[] }[];
 	roles?: { slug: string; label: string }[];
 	core_speculation?: boolean;
 	/** Iconos propios subidos como SVG, por su código. */

@@ -14,6 +14,7 @@ import { Input, Select } from '@/components/ui/input';
 import { dndAccessibility } from '@/lib/dnd';
 import { __ } from '@/lib/i18n';
 import { useRouter } from '@/lib/router';
+import { panelNumber } from '@/lib/content';
 import { makeBottomItem, setProfile, useActiveProfile, useStore } from '@/lib/store';
 import { toast } from '@/lib/toast';
 import type { BottomAction, BottomItem, Env, Profile } from '@/lib/types';
@@ -178,8 +179,8 @@ export function BottomBarScreen() {
 								</div>
 							</Row>
 							{ ( current.action === 'link' || current.action === 'whatsapp' || current.action === 'phone' ) && (
-								<Row label={ current.action === 'link' ? __( 'Enlace' ) : __( 'Número' ) } hint={ current.action === 'link' ? undefined : __( 'Con código de país, solo números.' ) }>
-									<Input value={ current.url } placeholder={ current.action === 'link' ? '/ofertas/' : '573001234567' } className="imm:w-52 imm:font-mono imm:text-xs" onChange={ ( e ) => setItems( items.map( ( i, j ) => ( j === currentIndex ? { ...i, url: e.target.value } : i ) ) ) } />
+								<Row label={ current.action === 'link' ? __( 'Enlace' ) : __( 'Número' ) } hint={ current.action === 'link' ? undefined : __( 'Con código de país, solo números. Vacío: el que pusiste en el panel.' ) }>
+									<Input value={ current.url } placeholder={ current.action === 'link' ? '/ofertas/' : panelNumber( profile, current.action ) || '573001234567' } className="imm:w-52 imm:font-mono imm:text-xs" onChange={ ( e ) => setItems( items.map( ( i, j ) => ( j === currentIndex ? { ...i, url: e.target.value } : i ) ) ) } />
 								</Row>
 							) }
 							<Row label={ __( 'Insignia' ) }>
@@ -382,8 +383,7 @@ const middle = ( n: number ) => Math.floor( n / 2 );
 function visibleItems( profile: Profile, env: Env | null ): BottomItem[] {
 	return profile.bottom_bar.items.filter(
 		( i ) => ! ( i.action === 'wishlist' && ! env?.wishlist && ! i.url.trim() ) && ! ( i.action === 'cart' && ! env?.woo ) && ! ( i.action === 'drawer' && ! profile.drawer.enabled ) && ! ( i.action === 'submenu' && ! i.target ) &&
-			! ( i.action === 'whatsapp' && ! i.url.trim() && ! profile.drawer.whatsapp.number ) &&
-			! ( i.action === 'phone' && ! i.url.trim() )
+			! ( ( i.action === 'whatsapp' || i.action === 'phone' ) && ! i.url.trim() && ! panelNumber( profile, i.action ) )
 	);
 }
 

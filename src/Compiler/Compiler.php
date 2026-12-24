@@ -280,7 +280,8 @@ final class Compiler {
 
 		if ( $profile['bottom_bar']['enabled'] ) {
 			foreach ( $profile['bottom_bar']['items'] as $item ) {
-				if ( '' === $item['url'] && ( 'phone' === $item['action'] || ( 'whatsapp' === $item['action'] && '' === $profile['drawer']['whatsapp']['number'] ) ) ) {
+				$from = array( 'phone' => 'call', 'whatsapp' => 'whatsapp' )[ $item['action'] ] ?? '';
+				if ( '' === $item['url'] && '' !== $from && '' === $profile['drawer'][ $from ]['number'] ) {
 					/* translators: 1: texto del botón, 2: nombre del perfil */
 					$warnings[] = sprintf( __( 'El botón «%1$s» de la barra inferior no se muestra en «%2$s»: falta el número.', 'imagina-menu' ), $item['label'], $profile['title'] );
 				}

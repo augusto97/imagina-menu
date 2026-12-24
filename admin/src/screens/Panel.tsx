@@ -1,5 +1,6 @@
 import { AlertTriangle, ArrowRight, CheckCircle2, Circle, ExternalLink, Gauge, KeyRound, Puzzle, RefreshCw } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { SiteStart } from '@/components/SiteStart';
 import { PageHeader, StatusDot } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -56,6 +57,8 @@ export function Panel() {
 						<Linked text={ w } />
 					</Notice>
 				) ) }
+
+				<SiteStart />
 
 				<div className="imm:grid imm:gap-4 imm:md:grid-cols-2">
 					<Card title={ __( 'Estado' ) } icon={ <StatusDot tone={ compile.error || health ? 'red' : unpublished ? 'amber' : 'green' } /> }>

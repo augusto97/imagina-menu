@@ -91,6 +91,8 @@ final class Routes {
 		self::route( '/stats', 'GET', 'stats', $auth );
 		self::route( '/offers-page', 'POST', 'offers_page', $auth );
 		self::route( '/catalog-page', 'POST', 'catalog_page', $auth );
+		self::route( '/directory-page', 'POST', 'directory_page', $auth );
+		self::route( '/site-types', 'GET', 'site_types', $auth );
 		// Público: recibe los clics de la analítica (sin cookies). Solo existe si la analítica en el
 		// servidor está activa; validación estricta y cola en archivo.
 		$config = \ImaginaMenu\Frontend\Frontend::config();
@@ -221,6 +223,7 @@ final class Routes {
 					'slug'  => $tax->name,
 					'label' => $tax->labels->name,
 					'types' => $types,
+					'for'   => array_values( array_map( 'strval', (array) $tax->object_type ) ),
 				);
 			}
 		}
@@ -239,6 +242,8 @@ final class Routes {
 			'sample_product' => self::sample_product(),
 			'sample_category' => self::sample_category(),
 			'catalog_page'    => \ImaginaMenu\Integrations\CatalogPage::current(),
+			'directory_pages' => (object) \ImaginaMenu\Integrations\DirectoryPage::all(),
+			'samples'         => (object) self::samples( array_column( $post_types, 'slug' ) ),
 			// WordPress 6.8+ ya precarga los enlaces al tocarlos: el prefetch propio no se usa.
 			'core_speculation' => function_exists( 'wp_get_speculation_rules_configuration' ),
 			'rule_labels'      => self::rule_labels(),
@@ -278,7 +283,61 @@ final class Routes {
 				$out[ 'post:' . $id ] = html_entity_decode( get_the_title( $id ), ENT_QUOTES, 'UTF-8' );
 			}
 		}
+		// Las de las barras de acción, las secciones y los directorios (se eligen por nombre).
+		foreach ( self::content_pages() as $id ) {
+			if ( self::public_post( $id ) ) {
+				$out[ 'post:' . $id ] = html_entity_decode( get_the_title( $id ), ENT_QUOTES, 'UTF-8' );
+			}
+		}
 		return $out ? $out : new \stdClass();
+	}
+
+	/** @return list<int> Páginas elegidas en las barras de acción, las secciones y los directorios. */
+	private static function content_pages(): array {
+		$ids = array();
+		foreach ( ( new ProfileRepository() )->all( true ) as $profile ) {
+			foreach ( array_merge( $profile['action_bar']['items'], $profile['sections']['items'] ) as $item ) {
+				$ids = array_merge( $ids, $item['pages'] );
+			}
+			$ids = array_merge( $ids, array_column( $profile['directory']['items'], 'parent' ) );
+		}
+		return array_values( array_unique( array_filter( array_map( 'intval', $ids ) ) ) );
+	}
+
+	/**
+	 * Una página de cada tipo de contenido para la vista previa: la más reciente (single), una con algo
+	 * dentro (parent) y su listado (archive).
+	 *
+	 * @param array<int, string> $types
+	 * @return array<string, array{single: string, parent: string, archive: string}>
+	 */
+	private static function samples( array $types ): array {
+		$out  = array();
+		$path = static fn( mixed $id ): string => $id ? wp_make_link_relative( (string) get_permalink( (int) $id ) ) : '';
+		$args = array(
+			'post_status'      => 'publish',
+			'posts_per_page'   => 1,
+			'has_password'     => false,
+			'no_found_rows'    => true,
+			'post__not_in'     => array_filter( array( (int) get_option( 'page_on_front' ), (int) get_option( 'page_for_posts' ) ) ),
+			'suppress_filters' => false,
+		);
+		foreach ( array_slice( $types, 0, 15 ) as $type ) {
+			$post = get_posts( array( 'post_type' => $type, 'fields' => 'ids' ) + $args )[0] ?? 0;
+			$kid  = is_post_type_hierarchical( $type ) ? ( get_posts( array( 'post_type' => $type, 'post_parent__not_in' => array( 0 ) ) + $args )[0] ?? null ) : null;
+			$out[ $type ] = array(
+				'single'  => $path( $post ),
+				'parent'  => $kid instanceof \WP_Post && 'publish' === get_post_status( $kid->post_parent ) ? $path( $kid->post_parent ) : '',
+				'archive' => wp_make_link_relative( \ImaginaMenu\Compiler\ContentMap::archive( $type ) ),
+			);
+		}
+		// Y las páginas elegidas en esas pantallas.
+		foreach ( self::content_pages() as $id ) {
+			if ( self::public_post( $id ) ) {
+				$out[ 'post:' . $id ] = array( 'single' => $path( $id ), 'parent' => '', 'archive' => '' );
+			}
+		}
+		return $out;
 	}
 
 	/** Una categoría con subcategorías (la más grande), para la vista previa del listado. */
@@ -884,6 +943,25 @@ final class Routes {
 		}
 		$page = \ImaginaMenu\Integrations\CatalogPage::ensure();
 		return is_wp_error( $page ) ? $page : new WP_REST_Response( $page, $page['created'] ? 201 : 200 );
+	}
+
+	/** Crea (o devuelve) la página de un directorio. Mismo permiso que la de ofertas. */
+	public static function directory_page( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		if ( ! current_user_can( 'publish_pages' ) ) {
+			return new WP_Error( 'imm_forbidden', __( 'Tu usuario no puede publicar páginas.', 'imagina-menu' ), array( 'status' => 403 ) );
+		}
+		$id    = is_string( $request['id'] ) && '' !== $request['id'] ? \ImaginaMenu\Model\Normalizer::id( $request['id'] ) : '';
+		$title = is_string( $request['title'] ) ? mb_substr( sanitize_text_field( $request['title'] ), 0, 80 ) : '';
+		if ( '' === $id ) {
+			return new WP_Error( 'imm_directory', __( 'Falta el directorio.', 'imagina-menu' ), array( 'status' => 400 ) );
+		}
+		$page = \ImaginaMenu\Integrations\DirectoryPage::ensure( $id, $title );
+		return is_wp_error( $page ) ? $page : new WP_REST_Response( $page, $page['created'] ? 201 : 200 );
+	}
+
+	/** Cambios que haría cada tipo de sitio en el perfil, con lo que ya tiene el sitio. */
+	public static function site_types(): WP_REST_Response {
+		return new WP_REST_Response( array( 'types' => \ImaginaMenu\Model\SiteTypes::all( \ImaginaMenu\Integrations\SiteScan::found() ) ) );
 	}
 
 	public static function export(): WP_REST_Response {

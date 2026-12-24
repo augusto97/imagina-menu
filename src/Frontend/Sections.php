@@ -62,8 +62,7 @@ final class Sections {
 	}
 
 	/**
-	 * Temas de bloques: antes de las entradas de la consulta que hereda la lista de la página (dentro de
-	 * su bloque, así toma los márgenes del tema).
+	 * Temas de bloques: antes de las entradas de la consulta que hereda la lista de la página.
 	 *
 	 * @param mixed $html
 	 * @param mixed $block
@@ -71,7 +70,18 @@ final class Sections {
 	 * @return mixed
 	 */
 	public static function template_block( $html, $block = array(), $instance = null ) {
-		return is_string( $html ) && $instance instanceof \WP_Block && ! empty( $instance->context['query']['inherit'] ) ? Frontend::sections() . $html : $html;
+		if ( ! is_string( $html ) || ! $instance instanceof \WP_Block || empty( $instance->context['query']['inherit'] ) ) {
+			return $html;
+		}
+		$sections = Frontend::sections();
+		if ( '' === $sections ) {
+			return $html;
+		}
+		// La lista suele ocupar todo el ancho y cada entrada pone su margen: la franja toma el mismo del tema
+		// (WordPress lo quita solo si el contenedor ya lo tiene) y, si no es una rejilla, el ancho del texto.
+		$attrs = is_array( $block ) && is_array( $block['attrs'] ?? null ) ? $block['attrs'] : array();
+		$wide  = ! empty( $attrs['align'] ) || 'grid' === ( $attrs['layout']['type'] ?? '' );
+		return '<div class="has-global-padding' . ( $wide ? '' : ' is-layout-constrained' ) . '">' . $sections . '</div>' . $html;
 	}
 
 	/**

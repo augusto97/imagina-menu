@@ -13,6 +13,7 @@ import { useRouter } from '@/lib/router';
 import { setProfile, useActiveProfile, useStore } from '@/lib/store';
 import type { Profile } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { PlacesSection } from './drawer/Places';
 
 const MODE_HINTS: Record<Profile[ 'drawer' ][ 'submenu_mode' ], string> = {
 	slide: __( 'Cada submenú entra deslizándose desde el lado, con flecha para volver (estilo Amazon).' ),
@@ -204,12 +205,15 @@ export function DrawerScreen() {
 						<ToggleRow label={ __( 'Un submenú abierto a la vez' ) } hint={ __( 'Al abrir uno se cierra el anterior: la lista no se hace larga.' ) } checked={ d.single_open } onChange={ ( v ) => set( [ 'drawer', 'single_open' ], v ) } />
 					) }
 					<ToggleRow label={ __( 'Título grande del nivel' ) } checked={ d.show_level_title } onChange={ ( v ) => set( [ 'drawer', 'show_level_title' ], v ) } />
+					<ToggleRow label={ __( 'Marcar la sección de la página' ) } hint={ __( 'Un artículo marca «Blog» y un proyecto marca «Proyectos», aunque no estén en el menú. En una página única se marca la parte que se está viendo.' ) } checked={ d.mark_section } onChange={ ( v ) => set( [ 'drawer', 'mark_section' ], v ) } />
 					<ToggleRow label={ __( 'Abrir en la página actual' ) } hint={ __( 'Al abrir, el panel muestra el submenú donde está la página visitada.' ) } checked={ d.open_active } onChange={ ( v ) => set( [ 'drawer', 'open_active' ], v ) } />
 					<ToggleRow label={ __( 'Recordar el último nivel' ) } hint={ __( 'Durante la sesión del navegador.' ) } checked={ d.remember_level } onChange={ ( v ) => set( [ 'drawer', 'remember_level' ], v ) } />
 					<ToggleRow label={ __( 'Cerrar deslizando' ) } hint={ __( 'Y deslizar a la derecha para volver un nivel.' ) } checked={ d.swipe_close } onChange={ ( v ) => set( [ 'drawer', 'swipe_close' ], v ) } />
 				</Section>
 
 				<Banners profile={ profile } />
+
+				<PlacesSection profile={ profile } />
 
 				<Section fold="closed" summary={ sentence( [ d.whatsapp.enabled && 'WhatsApp', d.call.enabled && __( 'llamar' ), d.block.enabled && __( 'texto libre' ), !! ( d.currency && env?.multicurrency ) && __( 'moneda' ), d.cta.enabled && __( 'botón destacado' ), d.footer_links.length > 0 && `${ d.footer_links.length } ${ __( 'enlaces' ) }`, d.social.length > 0 && __( 'redes' ) ] ) } title={ __( 'Pie del panel' ) } description={ __( 'Accesos de servicio y contacto: reducen la fricción y convierten.' ) }>
 					<ToggleRow label={ __( 'Botón de WhatsApp' ) } checked={ d.whatsapp.enabled } onChange={ ( v ) => set( [ 'drawer', 'whatsapp', 'enabled' ], v ) } />

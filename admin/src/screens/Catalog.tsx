@@ -189,7 +189,7 @@ function CategoryBanners( { catalog, onChange }: { catalog: Catalog; onChange: (
 }
 
 /** Miniatura de cada diseño con el color de acento actual. */
-function CatalogMock( { profile, layout }: { profile: Profile; layout: Catalog[ 'layout' ] } ) {
+export function CatalogMock( { profile, layout }: { profile: Profile; layout: Catalog[ 'layout' ] | 'cards' } ) {
 	const accent = String( profile.design.tokens.accent ?? '#7c3aed' );
 	const dot = ( k: number, size = 'imm:size-4' ) => <span key={ k } className={ cn( 'imm:shrink-0 imm:rounded-full imm:bg-zinc-300', size ) } />;
 	const grid = ( n: number, size?: string ) => <span className="imm:grid imm:grid-cols-3 imm:justify-items-center imm:gap-1.5">{ [ ...Array( n ).keys() ].map( ( k ) => dot( k, size ) ) }</span>;
@@ -232,6 +232,21 @@ function CatalogMock( { profile, layout }: { profile: Profile; layout: Catalog[ 
 							<span className="imm:size-3 imm:rounded imm:bg-zinc-300" />
 							<span className="imm:h-0.5 imm:w-10 imm:rounded-full imm:bg-zinc-300" />
 							<span className="imm:ml-auto imm:text-[7px] imm:text-zinc-500">›</span>
+						</span>
+					) ) }
+				</span>
+			);
+			break;
+		case 'cards':
+			body = (
+				<span className="imm:flex imm:flex-col imm:gap-1.5 imm:p-2">
+					{ [ 0, 1, 2 ].map( ( k ) => (
+						<span key={ k } className="imm:flex imm:items-center imm:gap-1.5 imm:rounded imm:border imm:border-zinc-200 imm:p-1">
+							<span className="imm:size-4 imm:shrink-0 imm:rounded imm:bg-zinc-300" />
+							<span className="imm:flex imm:flex-1 imm:flex-col imm:gap-1">
+								<span className="imm:h-1 imm:w-1/2 imm:rounded-full imm:bg-zinc-400" />
+								<span className="imm:h-0.5 imm:w-5/6 imm:rounded-full imm:bg-zinc-200" />
+							</span>
 						</span>
 					) ) }
 				</span>

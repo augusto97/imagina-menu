@@ -7,6 +7,7 @@ import { api } from '@/lib/api';
 import { __ } from '@/lib/i18n';
 import { type Route, useRouter } from '@/lib/router';
 import { useStore } from '@/lib/store';
+import type { Env, Profile } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
 const DEVICES = {
@@ -26,6 +27,50 @@ function modeFor( route: Route ): Open {
 		return 'search';
 	}
 	return route === 'constructor' || route === 'panel-lateral' || route === 'diseno' || route === 'escritorio' ? 'drawer' : 'none';
+}
+
+/**
+ * Página donde se ve la barra de acción, las secciones o un directorio: una del sitio a la que le toque
+ * la primera de la lista.
+ */
+function contentPath( route: Route, env: Env | null, profile: Profile | undefined ): string {
+	if ( ! env || ! profile ) {
+		return '';
+	}
+	const of = ( key: string | number ) => env.samples?.[ String( key ) ];
+	if ( route === 'accion' ) {
+		const bar = profile.action_bar.items[ 0 ];
+		return bar ? ( bar.pages[ 0 ] ? of( 'post:' + bar.pages[ 0 ] )?.single : '' ) || of( bar.types[ 0 ] ?? '' )?.single || '' : '';
+	}
+	if ( route === 'secciones' ) {
+		const s = profile.sections.items[ 0 ];
+		if ( ! s ) {
+			return '';
+		}
+		return s.taxonomy ? of( s.type )?.archive ?? '' : ( s.pages[ 0 ] ? of( 'post:' + s.pages[ 0 ] )?.single : '' ) || of( s.type )?.parent || '';
+	}
+	return route === 'directorios' ? profile.directory.items.map( ( d ) => env.directory_pages?.[ d.id ]?.path ).find( Boolean ) ?? '' : '';
+}
+
+/** Lo que edita cada pantalla y sale más abajo en la página: la vista previa baja hasta ahí. */
+const LOWER = new Map<Route, string>( [ [ 'accion', '.imm-buy' ], [ 'producto', '.imm-buy' ], [ 'secciones', '.imm-secs' ] ] );
+
+const lowerOf = ( frame: HTMLIFrameElement | null, route: Route ): HTMLElement | null => frame?.contentDocument?.querySelector<HTMLElement>( LOWER.get( route ) ?? ':not(*)' ) ?? null;
+
+function reveal( frame: HTMLIFrameElement | null, route: Route ): void {
+	const view = frame?.contentWindow;
+	const el = lowerOf( frame, route );
+	if ( ! view || ! el ) {
+		return;
+	}
+	if ( route === 'secciones' ) {
+		const box = el.getBoundingClientRect();
+		if ( box.top < 0 || box.bottom > view.innerHeight - 90 ) {
+			view.scrollTo( 0, Math.max( 0, view.scrollY + box.top - view.innerHeight / 2 ) );
+		}
+	} else if ( view.scrollY < view.innerHeight / 2 ) {
+		view.scrollTo( 0, view.innerHeight * 0.75 ); // La barra sale al bajar.
+	}
 }
 
 function agentOf( frame: HTMLIFrameElement | null ): Agent | null {
@@ -87,7 +132,8 @@ export function Preview( { onClose }: { onClose?: () => void } ) {
 	const product = useStore( ( s ) => s.env?.sample_product ?? '' );
 	const category = useStore( ( s ) => s.env?.sample_category ?? '' );
 	const catalog = useStore( ( s ) => s.env?.catalog_page?.path ?? '' );
-	const sample = route === 'producto' ? product : route === 'categorias' ? category : route === 'pagina-categorias' ? catalog : '';
+	const content = useStore( ( s ) => contentPath( route, s.env, s.profiles.find( ( p ) => p.id === s.activeProfileId ) ) );
+	const sample = content ? content : route === 'producto' ? product : route === 'categorias' ? category : route === 'pagina-categorias' ? catalog : '';
 	const [ path, setPath ] = useState( sample || '/' );
 	// La ficha de producto y el listado solo se ven en su página: al entrar a su pantalla, una del sitio.
 	useEffect( () => {
@@ -145,8 +191,10 @@ export function Preview( { onClose }: { onClose?: () => void } ) {
 		}
 		shown.current = target;
 		setUpdating( true );
+		const had = !! lowerOf( frame.current, route );
 		previewUrl( path, profile )
 			.then( ( url ) => keepFocus( frame.current, () => agent.refresh( tokenOf( url ) ) ) )
+			.then( () => ! had && reveal( frame.current, route ) )
 			.catch( () => setHard( ( h ) => h + 1 ) )
 			.finally( () => setUpdating( false ) );
 	};
@@ -268,6 +316,7 @@ export function Preview( { onClose }: { onClose?: () => void } ) {
 			// Dar tiempo al JS del menú (módulo diferido) antes de abrir.
 			window.setTimeout( () => apply( openRef.current ), 350 );
 		}
+		window.setTimeout( () => reveal( frame.current, route ), 450 ); // Con el menú ya puesto por su JS.
 		// Cambios guardados mientras cargaba.
 		refresh();
 	};

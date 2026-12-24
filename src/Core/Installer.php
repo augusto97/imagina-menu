@@ -8,6 +8,7 @@ defined( 'ABSPATH' ) || exit;
 use ImaginaMenu\Compiler\Compiler;
 use ImaginaMenu\Compiler\CssBuilder;
 use ImaginaMenu\Compiler\Storage;
+use ImaginaMenu\Integrations\SiteScan;
 use ImaginaMenu\Model\Defaults;
 use ImaginaMenu\Repository\MenuRepository;
 use ImaginaMenu\Repository\ProfileRepository;
@@ -182,7 +183,25 @@ final class Installer {
 			'icon'  => 'house',
 			'url'   => '/',
 		);
-		return array_merge( $items, self::seed_pages( 0, 8 ) );
+		$pages = self::seed_pages( 0, 8 );
+		$types = array();
+		// Servicios, proyectos o sedes que son un tipo de contenido: se llenan solos con lo que se publique.
+		foreach ( array_slice( SiteScan::types(), 0, 4 ) as $type ) {
+			$inside = array(
+				'type'   => 'source',
+				'source' => '' !== $type['taxonomy']
+					? array( 'kind' => 'taxonomy', 'taxonomy' => $type['taxonomy'], 'depth' => 2, 'limit' => 20 )
+					: array( 'kind' => 'posts', 'post_type' => $type['slug'], 'depth' => 2, 'limit' => 20 ),
+			);
+			$icon   = SiteScan::icon( $type['role'] );
+			$at     = array_search( $icon, array_column( $pages, 'icon' ), true );
+			if ( false === $at ) {
+				$types[] = array( 'label' => $type['label'], 'icon' => $icon, 'url' => $type['archive'], 'children' => array( $inside ) );
+			} elseif ( ! $pages[ $at ]['children'] ) {
+				$pages[ $at ]['children'] = array( $inside ); // Su página ya está en el menú.
+			}
+		}
+		return array_merge( $items, $types, $pages );
 	}
 
 	/**
@@ -201,10 +220,12 @@ final class Installer {
 		);
 		$items = array();
 		foreach ( is_array( $pages ) ? $pages : array() as $page ) {
-			if ( preg_match( '/^(politica|privac|aviso-legal|terminos|terms|cookie)/', $page->post_name ) ) {
-				continue; // Los textos legales van en el pie de la página, no en el menú.
+			if ( preg_match( '/^(politica|privac|aviso-legal|terminos|terms|cookie|sample-page|pagina-(de-)?ejemplo)/', $page->post_name ) ) {
+				continue; // Los textos legales van en el pie de la página y la de ejemplo de WordPress sobra.
 			}
+			$icon    = (int) get_option( 'page_for_posts' ) === $page->ID ? 'newspaper' : SiteScan::icon( SiteScan::page_role( $page->post_name, $page->post_title ) );
 			$items[] = array(
+				'icon'     => 1 === $depth ? $icon : '',
 				'label'    => $page->post_title,
 				'object'   => array( 'kind' => 'post', 'id' => $page->ID, 'type' => 'page' ),
 				'children' => $depth < 3 ? self::seed_pages( $page->ID, 20, $depth + 1 ) : array(),

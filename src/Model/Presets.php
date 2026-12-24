@@ -529,7 +529,8 @@ final class Presets {
 	public static function all(): array {
 		$out = array();
 		foreach ( self::PRESETS as $key => $preset ) {
-			$thumb       = '/assets/presets/' . $key . '.webp';
+			// Sin tienda, las capturas con un menú de empresa (servicios, sedes, blog).
+			$thumb       = '/assets/presets/' . ( class_exists( 'WooCommerce' ) ? '' : 'site/' ) . $key . '.webp';
 			$out[ $key ] = array(
 				'label'     => $preset['label'],
 				'hint'      => $preset['hint'],

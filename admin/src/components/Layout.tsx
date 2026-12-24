@@ -1,4 +1,4 @@
-import { BarChart3, Layers, LayoutDashboard, LayoutGrid, LayoutPanelLeft, ListTree, Megaphone, Menu as MenuIcon, Monitor, Palette, PanelBottom, PanelLeft, PanelTop, Search, Settings2, ShoppingBag } from 'lucide-react';
+import { BarChart3, Layers, LayoutList, MousePointerClick, Tags, LayoutDashboard, LayoutGrid, LayoutPanelLeft, ListTree, Megaphone, Menu as MenuIcon, Monitor, Palette, PanelBottom, PanelLeft, PanelTop, Search, Settings2, ShoppingBag } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Preview } from './Preview';
 import { TopBar } from './TopBar';
@@ -21,6 +21,9 @@ const items: { route: Route; label: string; icon: typeof MenuIcon; group?: strin
 	{ route: 'buscador', label: __( 'Buscador' ), icon: Search },
 	{ route: 'escritorio', label: __( 'Escritorio' ), icon: Monitor },
 	{ route: 'diseno', label: __( 'Diseño' ), icon: Palette },
+	{ route: 'accion', label: __( 'Barra de acción' ), icon: MousePointerClick, group: __( 'Páginas y contenido' ) },
+	{ route: 'secciones', label: __( 'Secciones a un toque' ), icon: Tags },
+	{ route: 'directorios', label: __( 'Directorios' ), icon: LayoutList },
 	{ route: 'producto', label: __( 'Ficha de producto' ), icon: ShoppingBag, group: __( 'Tienda' ), shop: true },
 	{ route: 'categorias', label: __( 'Listado de categorías' ), icon: LayoutGrid, shop: true },
 	{ route: 'pagina-categorias', label: __( 'Página de categorías' ), icon: LayoutPanelLeft, shop: true },
@@ -28,7 +31,7 @@ const items: { route: Route; label: string; icon: typeof MenuIcon; group?: strin
 	{ route: 'ajustes', label: __( 'Ajustes' ), icon: Settings2 },
 ];
 
-const WITH_PREVIEW: Route[] = [ 'panel', 'constructor', 'panel-lateral', 'barra', 'barra-superior', 'anuncio', 'buscador', 'producto', 'categorias', 'pagina-categorias', 'escritorio', 'diseno' ];
+const WITH_PREVIEW: Route[] = [ 'panel', 'constructor', 'panel-lateral', 'barra', 'barra-superior', 'anuncio', 'buscador', 'producto', 'categorias', 'pagina-categorias', 'accion', 'secciones', 'directorios', 'escritorio', 'diseno' ];
 
 const PREVIEW_KEY = 'imm-preview';
 

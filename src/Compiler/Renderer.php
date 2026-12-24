@@ -1277,6 +1277,7 @@ final class Renderer {
 				$extra = ' target="_blank" rel="noopener"';
 				break;
 			case 'phone':
+				$url = $this->phone( $url );
 				return '' !== $url ? '<a' . $attrs . ' href="' . esc_url( 'tel:' . $url, array( 'tel' ) ) . '">' . $inner . '</a>' : '';
 			default:
 				$url = '' !== $url ? SourceResolver::absolute( $url ) : '';
@@ -1542,7 +1543,8 @@ final class Renderer {
 				$url = $this->whatsapp_link( (string) $item['url'] );
 				return '' === $url ? '' : '<a' . $attrs . ' href="' . esc_url( $url ) . '" target="_blank" rel="noopener">' . $inner . '</a>';
 			case 'phone':
-				return '' === (string) $item['url'] ? '' : '<a' . $attrs . ' href="' . esc_url( 'tel:' . $item['url'], array( 'tel' ) ) . '">' . $inner . '</a>';
+				$url = $this->phone( (string) $item['url'] );
+				return '' === $url ? '' : '<a' . $attrs . ' href="' . esc_url( 'tel:' . $url, array( 'tel' ) ) . '">' . $inner . '</a>';
 			default:
 				$url = SourceResolver::absolute( (string) $item['url'] );
 		}
@@ -1639,6 +1641,11 @@ final class Renderer {
 			return '<span class="imm-badge imm-bb-badge">' . esc_html( $item['badge_text'] ) . '</span>';
 		}
 		return '';
+	}
+
+	/** Teléfono de un botón; vacío, el de «Llamar» del panel. */
+	private function phone( string $number ): string {
+		return '' !== $number ? $number : (string) $this->profile['drawer']['call']['number'];
 	}
 
 	/** Enlace a un número de WhatsApp; vacío, el del panel. Sin ninguno, sin botón. */

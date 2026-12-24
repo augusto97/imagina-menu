@@ -12,6 +12,7 @@ import { Switch } from '@/components/ui/switch';
 import { Notice } from '@/components/ui/feedback';
 import { __ } from '@/lib/i18n';
 import { useRouter } from '@/lib/router';
+import { panelNumber } from '@/lib/content';
 import { newId, setProfile, useActiveProfile, useStore } from '@/lib/store';
 import { toast } from '@/lib/toast';
 import type { AppBarAction, AppBarActionType, AppBarField, AppBarLayout, AppBarShape, Env, Profile } from '@/lib/types';
@@ -376,7 +377,8 @@ function ActionRow( {
 	const name = item.label.trim() || info.label;
 	const needsNumber = item.action === 'whatsapp' || item.action === 'phone';
 	const unavailable = ( item.action === 'cart' && ! env?.woo ) || ( item.action === 'wishlist' && ! env?.wishlist );
-	const missing = ( item.action === 'link' && ! item.url.trim() ) || ( needsNumber && ! item.url.trim() );
+	const inherited = panelNumber( useActiveProfile(), item.action );
+	const missing = ( item.action === 'link' && ! item.url.trim() ) || ( needsNumber && ! item.url.trim() && ! inherited );
 	const small = 'imm:size-7 imm:p-0';
 
 	return (
@@ -480,8 +482,8 @@ function ActionRow( {
 					{ needsNumber && (
 						<label className="imm:flex imm:flex-col imm:gap-1.5 imm:sm:col-span-2">
 							<span className="imm:text-xs imm:font-medium imm:text-zinc-700">{ __( 'Número' ) }</span>
-							<Input value={ item.url } placeholder="573001234567" inputMode="tel" className="imm:font-mono imm:text-xs" onChange={ ( e ) => onChange( { url: e.target.value } ) } />
-							<span className="imm:text-[11px] imm:leading-snug imm:text-zinc-500">{ __( 'Con código de país, solo números.' ) }</span>
+							<Input value={ item.url } placeholder={ inherited || '573001234567' } inputMode="tel" className="imm:font-mono imm:text-xs" onChange={ ( e ) => onChange( { url: e.target.value } ) } />
+							<span className="imm:text-[11px] imm:leading-snug imm:text-zinc-500">{ inherited ? __( 'Con código de país, solo números. Vacío: el que pusiste en el panel.' ) : __( 'Con código de país, solo números.' ) }</span>
 						</label>
 					) }
 				</div>
