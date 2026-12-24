@@ -3,6 +3,9 @@
 // cual y lo demás lo resuelve WordPress, como en Apache. Con -d zlib.output_compression=1, el texto
 // (HTML, CSS, JS) viaja comprimido como en cualquier hosting: sin eso los tiempos no se parecen a nada.
 $root = $_SERVER['DOCUMENT_ROOT'];
+if ( 'https' === ( $_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '' ) ) {
+	$_SERVER['HTTPS'] = 'on'; // Viene de tests/ci/h2.mjs.
+}
 $path = (string) parse_url( $_SERVER['REQUEST_URI'], PHP_URL_PATH );
 $file = $root . rawurldecode( $path );
 if ( is_dir( $file ) && is_file( rtrim( $file, '/' ) . '/index.php' ) && '/' !== $path ) {

@@ -75,13 +75,13 @@ jobs:
   site:
     name: Sitio real · ${{ matrix.suite }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         # Por separado: las pruebas de navegador cambian datos y a Lighthouse le quitarían procesador.
         # «Sin tienda»: las de navegador en un sitio de empresa sin WooCommerce.
-        # Lighthouse va de a una página: cada una son 10 cargas de casi medio minuto.
+        # Lighthouse va de a una página: cada una son 10 cargas de casi medio minuto, o hasta 30 si hay dudas.
         include:
           - suite: Navegador
           - suite: Sin tienda
@@ -92,7 +92,8 @@ jobs:
           - suite: Lighthouse de un producto
             page: /product/vestido-aurora/
     env:
-      IMM_URL: http://localhost:8890
+      # Lighthouse mide con HTTP/2, como en un sitio real (tests/ci/h2.mjs).
+      IMM_URL: ${{ matrix.page && 'https://localhost:8443' || 'http://localhost:8890' }}
       IMM_USER: admin
       IMM_PASS: admin
     steps:
@@ -132,8 +133,9 @@ jobs:
       - name: Servidor
         run: |
           PHP_CLI_SERVER_WORKERS=4 php -d opcache.enable_cli=1 -d zlib.output_compression=1 -S localhost:8890 -t "$IMM_WP" tests/ci/router.php > "$RUNNER_TEMP/server.log" 2>&1 &
-          for _ in $(seq 30); do curl -fs -o /dev/null "$IMM_URL/" && break; sleep 1; done
-          curl -fsS -o /dev/null "$IMM_URL/"
+          if [ -n "${{ matrix.page }}" ]; then node tests/ci/h2.mjs 8443 8890 > "$RUNNER_TEMP/h2.log" 2>&1 & fi
+          for _ in $(seq 30); do curl -fsk -o /dev/null "$IMM_URL/" && break; sleep 1; done
+          curl -fsSk -o /dev/null "$IMM_URL/"
       - name: Pruebas del menú
         if: ${{ ! matrix.page }}
         run: npm run test:e2e

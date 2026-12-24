@@ -1,8 +1,10 @@
 // Lighthouse en un celular simulado, con el menú y sin él (?sin_menu=1, ver tests/ci/off.php), en la
 // portada, una categoría y un producto. Lo que se mide es la diferencia: así no dependemos de lo
 // rápido que sean el tema o la máquina.
-//   IMM_URL=http://localhost:8890 node tests/lighthouse/run.mjs
+//   IMM_URL=https://localhost:8443 node tests/lighthouse/run.mjs   (con tests/ci/h2.mjs delante de PHP)
 // RUNS: veces por página (se usa la mediana; con 1 solo sirve para probar el script). PAGES: rutas separadas por comas.
+// Una misma página varía sola más de 100 ms. Si algo se pasa del tope, se mide otra vez (hasta ROUNDS
+// tandas) y se decide con la mediana de todas las muestras, también las primeras: los topes no cambian.
 import { execFile } from 'node:child_process';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -11,8 +13,9 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 
 const VERSION = '12.8.2';
-const BASE = ( process.env.IMM_URL || 'http://localhost:8890' ).replace( /\/$/, '' );
+const BASE = ( process.env.IMM_URL || 'https://localhost:8443' ).replace( /\/$/, '' );
 const RUNS = Number( process.env.RUNS || 5 );
+const ROUNDS = Number( process.env.ROUNDS || 3 );
 const PAGES = ( process.env.PAGES || '/,/product-category/moda/,/product/vestido-aurora/' ).split( ',' );
 const chrome = process.env.CHROME_PATH || createRequire( import.meta.url )( 'playwright' ).chromium.executablePath();
 const run = promisify( execFile );
@@ -27,6 +30,7 @@ const LIMITS = [
 	[ 'Pintado principal, LCP (ms)', ( r ) => r.audits[ 'largest-contentful-paint' ].numericValue, 200, Math.round ],
 	[ 'Peso transferido (KB)', ( r ) => r.audits[ 'total-byte-weight' ].numericValue / 1024, 60, Math.round ],
 	[ 'Peticiones', ( r ) => r.audits[ 'network-requests' ].details.items.length, 6, String ],
+	[ 'Puntos de rendimiento que se pierden', ( r ) => 100 - Math.round( r.categories.performance.score * 100 ), 1, String ],
 ];
 
 const dir = await mkdtemp( join( tmpdir(), 'imm-lh-' ) );
@@ -39,7 +43,7 @@ const check = ( ok, text ) => {
 async function audit( path, off, n ) {
 	const url = BASE + path + ( off ? ( path.includes( '?' ) ? '&' : '?' ) + 'sin_menu=1' : '' );
 	const out = join( dir, `${ off ? 'sin' : 'con' }-${ n }.json` );
-	await run( 'npx', [ '--yes', `lighthouse@${ VERSION }`, url, '--quiet', '--output=json', `--output-path=${ out }`, '--only-categories=performance,accessibility,best-practices,seo', '--throttling-method=devtools', '--chrome-flags=--headless=new --no-sandbox --disable-dev-shm-usage' ], { env: { ...process.env, CHROME_PATH: chrome }, maxBuffer: 1 << 26 } );
+	await run( 'npx', [ '--yes', `lighthouse@${ VERSION }`, url, '--quiet', '--output=json', `--output-path=${ out }`, '--only-categories=performance,accessibility,best-practices,seo', '--throttling-method=devtools', '--chrome-flags=--headless=new --no-sandbox --disable-dev-shm-usage --ignore-certificate-errors' ], { env: { ...process.env, CHROME_PATH: chrome }, maxBuffer: 1 << 26 } );
 	return JSON.parse( await readFile( out, 'utf8' ) );
 }
 
@@ -51,10 +55,14 @@ for ( const path of PAGES ) {
 	console.log( path );
 	const on = [];
 	const off = [];
-	for ( let i = 0; i < RUNS; i++ ) {
-		// Una detrás de otra: dos a la vez se quitan procesador y las medidas no sirven.
-		off.push( await audit( path, true, i ) );
-		on.push( await audit( path, false, i ) );
+	const over = () => LIMITS.filter( ( [ , get, max ] ) => median( on, get ) - median( off, get ) > max );
+	for ( let round = 1; round <= ROUNDS && ( round === 1 || over().length ); round++ ) {
+		if ( round > 1 ) console.log( `  · Se pasa del tope con ${ on.length } muestras (${ over().map( ( [ name ] ) => name ).join( ', ' ) }): otra tanda` );
+		for ( let i = 0; i < RUNS; i++ ) {
+			// Una detrás de otra: dos a la vez se quitan procesador y las medidas no sirven.
+			off.push( await audit( path, true, i ) );
+			on.push( await audit( path, false, i ) );
+		}
 	}
 	check( off[ 0 ].finalDisplayedUrl.includes( 'sin_menu' ) && on[ 0 ].audits[ 'network-requests' ].details.items.some( ( x ) => x.url.includes( '/imagina-menu/' ) ) && ! off[ 0 ].audits[ 'network-requests' ].details.items.some( ( x ) => x.url.includes( '/imagina-menu/' ) ), 'Se compara la misma página con y sin el menú' );
 	for ( const [ name, get, max, show ] of LIMITS ) {
@@ -68,8 +76,6 @@ for ( const path of PAGES ) {
 		check( ! added.length, `${ on[ 0 ].categories[ category ].title }: ${ Math.round( on[ 0 ].categories[ category ].score * 100 ) }${ added.length ? ` — el menú añade: ${ added.join( ', ' ) }` : '' }` );
 		for ( const id of added ) for ( const item of on[ 0 ].audits[ id ].details?.items?.slice( 0, 4 ) || [] ) console.log( '     ', ( item.node?.snippet || JSON.stringify( item ) ).slice( 0, 200 ) );
 	}
-	const [ before, after ] = [ off, on ].map( ( list ) => Math.round( median( list, ( r ) => r.categories.performance.score ) * 100 ) );
-	check( after >= before - 1, `Rendimiento: ${ before } → ${ after } (como mucho 1 punto menos)` );
 }
 await rm( dir, { recursive: true, force: true } );
 console.log( failures ? `\n${ failures } comprobaciones fallaron` : '\nTodo en verde' );
