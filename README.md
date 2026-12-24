@@ -21,6 +21,7 @@ Navegación móvil tipo app para WordPress y WooCommerce: panel lateral con subm
 - **Campañas programadas**: perfiles, ítems y banners con fecha de inicio y fin (Hot Sale, Black Friday…); el menú se actualiza y la caché se vacía solos.
 - **Banners de promoción** dentro del panel y **WhatsApp** con el producto que se está viendo y horario de atención.
 - **Favoritos** (YITH o TI Wishlist) con contador en la barra inferior; widget de **Elementor** y comandos **WP-CLI** para replicar la configuración entre sitios.
+- **Sitios sin tienda**: elige tu tipo de sitio (servicios, citas, restaurante, inmobiliaria, blog o página única) y queda todo listo con las páginas que ya tienes. **Barra de acción** con «Cotizar», «Agendar», llamar o WhatsApp en cada servicio o proyecto, **directorios** con foto, **secciones a un toque** y **sedes** con «Abierto ahora».
 - **Bloques de conversión**: saludo y cuenta, WhatsApp, botón CTA, enlaces de servicio, redes sociales.
 - **Fuentes dinámicas**: menús de WordPress, categorías de WooCommerce (con imágenes) o cualquier taxonomía. Se recompila solo cuando cambian.
 - **Por ítem**: icono (1.850 de Lucide + marcas), imagen, insignia, descripción, destacado, visibilidad por sesión, `rel`.

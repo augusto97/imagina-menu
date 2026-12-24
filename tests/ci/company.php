@@ -121,7 +121,7 @@ $replace = array(
 				'types'   => array( 'servicio', 'proyecto' ),
 				'name'    => true,
 				'buttons' => array(
-					array( 'id' => 'wa', 'action' => 'whatsapp', 'style' => 'icon' ),
+					array( 'id' => 'wa', 'action' => 'whatsapp', 'style' => 'icon', 'message' => 'Hola, me interesa {titulo} {url}' ),
 					array( 'id' => 'cot', 'action' => 'link', 'label' => 'Cotizar', 'value' => '/contacto/?asunto={titulo}' ),
 				),
 			),

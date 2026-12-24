@@ -547,6 +547,64 @@ const isOpen = ( page, id ) => page.evaluate( ( i ) => {
 	}
 }
 
+// ── Sitio de empresa sin tienda (tests/ci/company.php): barra de acción, secciones, directorio y sedes ──
+if ( ( await fetch( BASE + '/servicio/consultoria/' ) ).status === 200 ) {
+	const { ctx, page, errors } = await mobile();
+	await page.addInitScript( () => {
+		window.__cls = 0;
+		new PerformanceObserver( ( l ) => {
+			for ( const e of l.getEntries() ) if ( ! e.hadRecentInput ) window.__cls += e.value;
+		} ).observe( { type: 'layout-shift', buffered: true } );
+	} );
+	const hrefs = ( selector ) => page.$$eval( selector, ( list ) => list.map( ( a ) => decodeURIComponent( a.href ) ) );
+	const marked = ( selector ) => page.$$eval( selector, ( list ) => list.map( ( a ) => a.innerText.trim() + '=' + a.getAttribute( 'aria-current' ) ).join() );
+
+	await page.goto( BASE + '/servicio/consultoria/', { waitUntil: 'load' } );
+	const bar = page.locator( '.imm-buy' );
+	await page.mouse.wheel( 0, 900 );
+	await bar.waitFor( { state: 'visible' } );
+	await page.waitForTimeout( 500 );
+	const box = await bar.boundingBox();
+	check( !! box && Math.abs( box.y + box.height - page.viewportSize().height ) < 2 && /Consultoría/.test( await bar.innerText() ), 'Barra de acción: abajo y con el nombre del servicio' );
+	const links = await hrefs( '.imm-buy a' );
+	check( links.some( ( h ) => h.endsWith( '/contacto/?asunto=Consultoría' ) ) && links.some( ( h ) => /wa\.me\/573001112233\?text=.*Consultoría/.test( h ) ), 'Barra de acción: los enlaces llevan el nombre', links.join( ' ' ) );
+	check( await page.locator( '.imm-ph [data-imm-back]' ).isVisible(), 'Barra de acción: cabecera con volver' );
+	const inside = ( await page.$$eval( '.imm-secs a', ( l ) => l.map( ( a ) => a.innerText.trim() ) ) ).join();
+	check( /Estrategia.*Finanzas.*Procesos/.test( inside ), 'Secciones: dentro de un servicio, lo que tiene dentro', inside );
+	await page.evaluate( axe );
+	const bad = await page.evaluate( async () => ( await window.axe.run( { include: [ [ '.imm-buy' ], [ '.imm-ph' ], [ '.imm-secs' ] ] }, { runOnly: [ 'wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa' ] } ) ).violations.map( ( v ) => v.id + ': ' + v.nodes[ 0 ].target ) );
+	check( ! bad.length, 'Barra de acción y secciones: accesibilidad (axe)', bad.join( ' | ' ) );
+	check( await page.evaluate( () => window.__cls < 0.005 ), 'Barra de acción y secciones: sin saltos (CLS)', String( await page.evaluate( () => window.__cls ) ) );
+
+	await page.goto( BASE + '/servicio/consultoria/finanzas/' );
+	check( /Finanzas=page/.test( await marked( '.imm-secs [aria-current]' ) ), 'Secciones: marca la que se está viendo', await marked( '.imm-secs [aria-current]' ) );
+	await page.goto( BASE + '/category/guias/' );
+	check( /^Guías=page$/.test( await marked( '.imm-secs [aria-current]' ) ), 'Secciones: marca el tema del blog', await marked( '.imm-secs [aria-current]' ) );
+	await page.goto( BASE + '/proyecto/museo-digital/' );
+	check( ( await page.$$eval( '#imm-drawer [aria-current]', ( l ) => l.map( ( a ) => a.textContent ).join() ) ).includes( 'Proyectos' ), 'Panel: en un proyecto queda marcada su sección' );
+
+	await page.goto( BASE + '/sede/manizales/' );
+	check( ( await hrefs( '.imm-buy a' ) ).includes( 'tel:+576061111111' ), 'Barra de acción: usa el teléfono de cada sede' );
+	await page.goto( BASE + '/sede/medellin/' );
+	check( ! ( await hrefs( '.imm-buy a' ) ).some( ( h ) => h.startsWith( 'tel:' ) ), 'Barra de acción: sin teléfono en la sede, sin botón' );
+
+	await page.goto( BASE + '/todos-los-servicios/' );
+	const all = await hrefs( '[data-imm-catalog] a, .imm-cat a' );
+	check( [ 'consultoria/', 'consultoria/finanzas/', 'legal/contratos/', 'marketing/' ].every( ( p ) => all.some( ( h ) => h.endsWith( '/servicio/' + p ) ) ), 'Directorio: todos los servicios con enlaces reales', String( all.length ) );
+
+	const map = await hrefs( '#imm-drawer .imm-pl a' );
+	await page.evaluate( () => window.immMenu.open() );
+	await page.locator( '#imm-drawer .imm-pl', { hasText: 'Abierto ahora' } ).waitFor( { timeout: 5000 } ).catch( () => {} );
+	check( map.some( ( h ) => /google\.[^/]+\/maps.*Carrera 23/.test( h.replace( /\+/g, ' ' ) ) ) && /Abierto ahora/.test( await page.locator( '#imm-drawer' ).evaluate( ( e ) => e.textContent ) ), 'Sedes en el panel: «Cómo llegar» y si está abierto', map[ 0 ] );
+	check( ! errors.length, 'Sitio de empresa: sin errores de JS', errors.join( ' | ' ) );
+	await ctx.close();
+
+	const plain = await mobile( { javaScriptEnabled: false } );
+	await plain.page.goto( BASE + '/servicio/consultoria/' );
+	check( await plain.page.locator( '.imm-secs a' ).first().isVisible() && await plain.page.locator( '.imm-bbar a[href^="https://wa.me/"]' ).isVisible(), 'Sin JS: se ven las secciones y la barra inferior con WhatsApp' );
+	await plain.ctx.close();
+}
+
 await browser.close();
 console.log( failures ? `\n${ failures } prueba(s) fallida(s)` : '\nTodo en verde' );
 process.exit( failures ? 1 : 0 );

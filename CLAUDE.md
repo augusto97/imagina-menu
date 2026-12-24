@@ -10,7 +10,8 @@ Piezas principales:
 
 1. **Panel lateral (drawer)** con submenús que se deslizan horizontalmente (drill-down), flecha superior para regresar y animación suave. Otros modos: acordeón, dos columnas (rail de categorías + rejilla con imágenes), pestañas y rejilla de iconos.
 2. **Barra de navegación inferior** opcional, con aspecto de app: iconos, etiquetas, insignias (carrito, favoritos), botón central destacado y ocultar al hacer scroll.
-3. **Bloques de conversión dentro del panel**: saludo y cuenta, buscador, categorías con imagen, banners de promoción, botones de llamada a la acción, WhatsApp, idioma/moneda.
+3. **Bloques de conversión dentro del panel**: saludo y cuenta, buscador, categorías con imagen, banners de promoción, botones de llamada a la acción, WhatsApp, sedes con horario, idioma/moneda.
+   Fuera del panel: ficha, listado y página de categorías en tiendas; barra de acción, secciones a un toque y directorios en sitios sin tienda (M16 a M19 de `docs/02`).
 4. **Constructor visual** en el admin con vista previa en un celular, presets de un clic y reglas de visualización.
 
 Tiene que ser **el menú más rápido del mercado**: HTML renderizado en el servidor (enlaces reales para SEO), apertura sin esperar JavaScript, cero jQuery, cero dependencias en el frontend, CLS = 0 y sin consultas a la base de datos en el frontend.

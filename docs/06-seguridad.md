@@ -100,6 +100,13 @@ Auditoría completa el 18-11-2026 (v0.3.1): revisión propia + dos revisores ind
 - **Estilos propios**: pasan por `Normalizer` como un perfil y no llevan CSS propio.
 - **Importar iconos de otros plugins de menú**: solo se leen metadatos de los ítems; el nombre del icono se busca en una lista fija.
 
+**Sitios sin tienda (v0.14)**
+- **`{campo:nombre}`** en la barra de acción lee un campo personalizado de la página que se ve. Los que empiezan por «_» o están protegidos (`is_protected_meta`) nunca salen; el valor va sin HTML y el enlace solo puede ser `http(s)`, `tel` o `mailto`. Quien administra el menú (`imm_manage`) puede hacer público un campo no protegido: no guardar datos privados en campos sin «_».
+- La barra no sale en páginas con contraseña. El título se escapa en cada visita.
+- **Páginas de directorio**: crearlas pide `imm_manage` y `publish_pages`; el contenido es solo el shortcode y el id se limpia a `[a-z0-9_]`. Los directorios y las secciones solo listan contenido publicado y sin contraseña de tipos públicos.
+- **Inicio por tipo de sitio**: `/site-types` solo lee títulos y direcciones de páginas publicadas; lo que se aplica pasa por `Normalizer` como cualquier perfil.
+- `spy.js` solo busca en la página los `id` de los enlaces del propio menú, con `getElementById`.
+
 **Vista previa**
 - Token HMAC-SHA256 (sales de WordPress), formato y caducidad estrictos (30 min), comparado con `hash_equals`, inválido si el usuario pierde `imm_manage`.
 - Respuestas `no-store`, `DONOTCACHEPAGE`, sin caché de LiteSpeed, `X-Robots-Tag: noindex` y `Referrer-Policy: no-referrer`. Sin analítica.

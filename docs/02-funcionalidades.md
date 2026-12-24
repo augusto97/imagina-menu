@@ -524,3 +524,50 @@ Comportamiento:
 - **Buscador y banners** (v0.13): un campo arriba que abre el buscador del menú (M7), y hasta 30 banners, arriba de todo o dentro de una categoría, con fechas de campaña y el alto reservado (CLS 0).
 - El botón de la barra inferior con la acción «Página de categorías» no se muestra si la página no existe o se despublica (recompila al cambiar su estado).
 - CSS del módulo ≤ 1,5 KB gzip (hoy 0,76 KB en el peor caso), dentro del bloque y solo en esa página. Sin JS propio.
+
+## M19. Sitios sin tienda — implementado en v0.14.0
+
+Lo que las tiendas tienen con la ficha, las subcategorías y la página de categorías, para empresas de servicios, consultorios, restaurantes, inmobiliarias y blogs. Todo es opcional y por perfil; también se puede usar en una tienda (por ejemplo, en su blog). Sin WooCommerce, el panel del admin empieza por **Empieza por tu tipo de sitio**.
+
+### Barra de acción (`action_bar`, pantalla «Barra de acción»)
+
+La barra de compra de lo que no se compra: en cada servicio, proyecto, sede o página elegida, solo en celulares.
+
+| Opción | Valores | Por defecto |
+|---|---|---|
+| Barras | hasta 5, cada una con su contenido: tipos enteros (Servicios, Proyectos…) o páginas elegidas **con lo que tengan dentro**. En cada página sale la primera que le toque | — |
+| Botones | hasta 2 grandes y 2 iconos: enlace, WhatsApp, llamar, correo, cómo llegar, compartir | — |
+| Datos de cada página | `{titulo}` y `{url}` en enlaces y mensajes; `{campo:telefono}` lee un campo personalizado (el teléfono de cada sede). Sin ese dato, el botón no sale | — |
+| Nombre de lo que se ve | a la izquierda de los botones | sí |
+| Cuándo se ve | al bajar (cambia por la barra inferior) · siempre | al bajar |
+| Forma y colores | barra · isla flotante; colores propios del botón principal y del segundo | barra |
+| Cabecera | la de siempre · con volver, nombre y compartir · sobre la foto. Necesita la barra superior | la de siempre |
+
+Un botón de WhatsApp o de llamar sin número usa el del panel (vale también para la barra superior y la inferior). No sale en la portada, en páginas con contraseña ni en el carrito, el pago o la cuenta. Sin JS se queda la barra inferior, con sus enlaces de WhatsApp y llamar.
+
+### Secciones a un toque (`sections`, pantalla «Secciones a un toque»)
+
+Una fila que se desliza con las categorías del blog, los sectores de los proyectos o los subservicios, con la actual marcada.
+
+- **Dónde**: en los listados (blog, archivos, categorías) antes del primero; dentro de una página o un servicio, al final o antes del contenido; o donde esté `[imagina_menu_sections]`.
+- **Qué muestra**: las categorías del tipo de contenido, o lo que cada uno tiene dentro. Uno sin nada dentro muestra lo de su mismo grupo.
+- **Diseño**: chips, chips con foto, círculos, tarjetas, mosaico o dos filas (las plantillas de M17). «Todo» al principio, ocultar vacías, número y también en escritorio.
+- En los temas de bloques toma el margen lateral del tema aunque la lista ocupe todo el ancho.
+
+### Directorios (`directory`, pantalla «Directorios»)
+
+La página de categorías (M18) para cualquier contenido: todos los servicios, proyectos por sector, sedes o temas del blog. Hasta 6 por perfil, cada uno con su página (un botón la crea) o con `[imagina_menu_directory id="…"]`. Diseños: tarjetas con texto, columna y rejilla, chips, círculos, lista desplegable y mosaico; fotos, texto corto, títulos de grupo, buscador y orden (el del sitio, alfabético o lo más nuevo). Se actualiza solo al publicar contenido. «Poner en la barra inferior» agrega un botón que lleva a la página.
+
+### Sedes y horario (`drawer.places`, en «Panel lateral»)
+
+Hasta 12 sedes con nombre, dirección, «Cómo llegar» (abre el mapa al tocarlo; no se carga nada de terceros), llamar, WhatsApp y hasta 4 tramos de horario. «Abierto ahora · cierra a las 6:00 p. m.» o «Cerrado · abre mañana a las 8:00 a. m.» se calcula en el celular con la hora del sitio, así que sirve con caché de página. Arriba o antes del pie del panel.
+
+### Sección actual marcada (`drawer.mark_section`)
+
+Si la página que se ve no está en el menú, se marca la sección a la que pertenece: «Blog» en un artículo, «Proyectos» en un proyecto, la categoría en un producto. Sale del servidor con `aria-current="true"` (la página exacta lleva `aria-current="page"`). En páginas únicas con enlaces a sus secciones (`/#servicios`), `spy.js` marca la que está en pantalla; solo se descarga en esas páginas.
+
+### Inicio por tipo de sitio (en «Panel»)
+
+Seis tipos: empresa de servicios, consultorio o citas, restaurante o café, inmobiliaria o proyectos, blog o revista y página única. Un toque deja listos el panel, las dos barras, los botones, la barra de acción y las secciones **con lo que ya tiene el sitio** (páginas de contacto, citas o servicios, y tipos de contenido): ningún botón lleva a una página que no existe. Cambia el borrador, se ve en la vista previa y se deshace. El diseño solo cambia si nadie lo había tocado, y los directorios que ya había se conservan. Después lista lo que falta: número, página, sedes y colores.
+
+Al instalar sin tienda y sin un menú de WordPress, el menú inicial trae iconos y se llena con los servicios, proyectos o sedes que sean un tipo de contenido. Las miniaturas de los estilos muestran un menú de empresa.

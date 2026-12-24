@@ -172,6 +172,8 @@ Módulos activados, tokens de diseño globales, integraciones, analítica, modo 
 
 **Barra horizontal** (v0.13): `Frontend\HeaderBar` la coloca después de la cabecera (parte `header` de los temas de bloques o el gancho de cada tema conocido) o donde esté `[imagina_menu_bar]`; nunca dos veces.
 
+**Contenido sin tienda** (v0.14): `Compiler\ContentMap` reúne al publicar los tipos de contenido, taxonomías y páginas que usan las secciones y los directorios (mismo formato que el mapa de categorías de la tienda), y `ContentParts` compila la barra de acción, la franja de secciones, los directorios y las sedes. En cada visita, sin consultas propias, `Frontend\ActionBar` elige la barra que le toca a la página y pone el nombre y los campos personalizados; `Frontend\Sections` elige la franja (antes del bucle principal, del bloque `core/post-template` o en `the_content`), y `Frontend\Trail` marca en el panel la sección de una página que no está en el menú. `Integrations\SiteScan` y `Model\SiteTypes` arman el inicio por tipo de sitio, solo en el admin.
+
 **Datos dinámicos sin romper la caché de página** (`Frontend/Hydration`):
 - **Contador del carrito**: el plugin escribe una cookie propia legible por JS (`imm_cc`, solo el número) en `woocommerce_set_cart_cookies`. El JS la lee: **cero peticiones**. Escucha también los eventos de añadir al carrito (WooCommerce clásico, bloques y los de Imagina Turbo) para actualizar sin recargar.
 - **Saludo del usuario**: el HTML trae «Hola, inicia sesión». Para usuarios conectados (que normalmente no reciben caché de página) se renderiza el nombre en el servidor; como respaldo, una cookie opcional `imm_un` con el primer nombre (desactivable por privacidad).
@@ -189,6 +191,7 @@ Módulos activados, tokens de diseño globales, integraciones, analítica, modo 
   - `analytics.js` — al primer clic en un ítem (usa `navigator.sendBeacon`).
   - `prefetch.js` — solo si Imagina Turbo no está gestionando Speculation Rules.
   - `actions.js` — al tocar «Compartir» o «Volver arriba»; `cart.js` del mini-carrito — al tocar el carrito (v0.13).
+  - `spy.js` — solo en páginas con enlaces a sus propias secciones (`/#servicios`): marca la que está en pantalla (v0.14).
   - `desktop.js` — solo en pantallas anchas, con el CSS de la cascada dentro; pide `hbar.js` si está la barra horizontal con desplegables (v0.13).
 - **Opción "Cargar JS al interactuar"**: no se descarga `core.js` hasta el primer `pointerdown`/`keydown`/`scroll`. Como la apertura funciona con Popover API sin JS, el usuario no nota nada y el JS en la carga inicial es 0 KB.
 

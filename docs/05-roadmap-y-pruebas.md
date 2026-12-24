@@ -162,6 +162,14 @@ Pendiente: barra superior móvil (M8), bloques Banner/Promo, Moneda y Vistos rec
 - Sitios sin tienda: al instalar no se activan cuenta ni carrito, el menú inicial usa el menú de WordPress o las páginas con sus subpáginas, y los enlaces de contacto solo aparecen si la página existe. «Ingresar o registrarse» dice «Ingresar» si no se permite el registro.
 - Logo: otra imagen solo para la cabecera del panel y, al instalar, cabecera clara si el logo no se lee sobre la oscura.
 
+## Estado de la implementación (v0.14.0) — sitios sin tienda
+
+Los seis puntos de `docs/07`, sección «Sitios sin e-commerce»: barra de acción, directorios, secciones a un toque, inicio por tipo de sitio, sedes y horario, y sección actual marcada. Detalle en `docs/02` (M19).
+
+- **Corregido**: un botón de llamar sin número no usaba el del panel (el de WhatsApp sí), y la barra superior decía «Falta el número» aunque el panel lo tuviera. En los temas de bloques, las secciones quedaban pegadas al borde.
+- **Presupuesto**: no se subió ningún límite existente; ver `docs/03`.
+- **Pruebas**: `ContentSitesTest` y `SiteTypesTest`; en el sitio de empresa del CI, `run.mjs` recorre un servicio, un subservicio, una categoría del blog, un proyecto, dos sedes y el directorio, y `admin.mjs` aplica un tipo de sitio, edita las pantallas nuevas y crea la página de un directorio. Los seis tipos se aplicaron desde cero y se miraron en el celular.
+
 ## Estado de la implementación (v0.13.0) — más flexible
 
 Tercer grupo de `docs/07`. Panel: botón «Llamar», texto libre con shortcodes, moneda, «Mis pedidos / Salir», acordeón con uno abierto. Constructor: SVG propio y emoji, ítems por rol, buscar, iconos de otros plugins de menú. Barra inferior: compartir, abrir una categoría, mini-carrito. Estilos propios, buscador y banners en la página de categorías, barra horizontal en escritorio y patrones. Detalle en `docs/02` (M3 a M6, M9, M12, M14 y M18).

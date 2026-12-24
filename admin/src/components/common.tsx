@@ -135,8 +135,9 @@ export function Row( { label, hint, children, stacked = false, htmlFor }: { labe
 	const id = useId();
 	const Label = htmlFor ? 'label' : 'span';
 	return (
-		<div className={ cn( 'imm:flex imm:gap-4 imm:px-5 imm:py-3.5', stacked ? 'imm:flex-col imm:gap-2' : 'imm:items-center imm:justify-between' ) }>
-			<div className="imm:min-w-0">
+		// En pantallas angostas, un control que no cabe al lado pasa debajo: la etiqueta conserva al menos 9rem.
+		<div className={ cn( 'imm:flex imm:px-5 imm:py-3.5', stacked ? 'imm:flex-col imm:gap-2' : 'imm:flex-wrap imm:items-center imm:justify-between imm:gap-x-4 imm:gap-y-2' ) }>
+			<div className={ cn( 'imm:min-w-0', ! stacked && 'imm:flex-[1_1_9rem]' ) }>
 				<Label htmlFor={ htmlFor } id={ id } className={ cn( 'imm:block imm:text-[13px] imm:font-medium imm:text-zinc-800', htmlFor && 'imm:cursor-pointer' ) }>
 					{ label }
 				</Label>

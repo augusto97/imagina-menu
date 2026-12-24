@@ -62,7 +62,7 @@ Se montó una empresa de prueba sin WooCommerce (servicios con subservicios, pro
 - El campo de fecha de las campañas se salía de su panel en el constructor.
 - Un enlace a una sección (`#contacto`) avisa que solo sirve en esa página y ofrece `/#contacto`.
 
-**Falta** (lo que hoy solo tienen las tiendas), por orden de utilidad:
+**Hecho en la 0.14.0** (era lo que solo tenían las tiendas; cómo quedó, en `docs/02`, M19):
 
 1. **Barra de acción en cada servicio, proyecto o sede**, como la barra de compra: «Cotizar», «Agendar», WhatsApp con el nombre de lo que se está viendo y «Llamar», con volver y compartir arriba. Hoy solo se logra con un perfil aparte por tipo de contenido.
 2. **Página directorio**, como la página de categorías: todos los servicios, los proyectos por sector, las sedes o los temas del blog, con las mismas plantillas, foto y buscador.

@@ -148,6 +148,12 @@ El plugin **detecta** estos plugins y, cuando es posible, añade las exclusiones
 - **Playwright** con emulación de Moto G Power y iPhone 13, CPU 4×, red 4G lenta: abrir/cerrar, drill-down, barra inferior, CLS, INP, conteo de nodos, axe.
 - **Sitios reales**: 3 sitios de clientes (WooCommerce grande, corporativo con Elementor, blog) con RUM de Imagina Turbo antes/después.
 
+### v0.14
+
+- Lo nuevo solo pesa donde sale. Barra de acción: comparte el CSS y el JS de la ficha de producto (1,49 KB en total, solo en las páginas con barra); secciones a un toque, 0,64 KB en el peor de sus diseños; directorio, 0,82 KB en su página; `spy.js`, 0,54 KB en páginas únicas. `core.js` queda en 3,95 de 4 KB.
+- Las visitas siguen con 0 consultas propias: el contenido se lee al publicar el menú y se actualiza al publicar, cambiar o borrar una entrada.
+- En el sitio de empresa, CLS 0 con la barra de acción y las secciones activas (`run.mjs`).
+
 ### v0.13
 
 - Con casi todos los módulos encendidos, el menú añade entre 15 y 22 KB transferidos y entre 3 y 6 peticiones por página. Medido en GitHub Actions (celular simulado, 4G lento, HTTP/2, mediana de 5):

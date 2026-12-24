@@ -215,6 +215,14 @@ try {
 			await s.waitForTimeout( 350 );
 			await s.waitForSelector( `${ SCREEN } h1` );
 			if ( await s.evaluate( () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1 ) ) wide.push( r );
+			// Los selectores de opciones no se montan sobre su etiqueta.
+			const over = await s.$$eval( `${ SCREEN } [role="radiogroup"][aria-labelledby]`, ( list ) => list.flatMap( ( g ) => {
+				const label = document.getElementById( g.getAttribute( 'aria-labelledby' ).split( ' ' )[ 0 ] );
+				if ( ! label || ! g.offsetWidth ) return [];
+				const [ a, b ] = [ label.getBoundingClientRect(), g.getBoundingClientRect() ];
+				return a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1 || a.width < 60 ? [ label.innerText ] : [];
+			} ) );
+			if ( over.length ) wide.push( `${ r } (${ over.join() })` );
 		}
 		if ( name === 'computador' ) {
 			const shop = await s.evaluate( () => window.immAdmin.woo );

@@ -41,3 +41,6 @@ if ( ! function_exists( 'is_singular' ) ) {
 	function get_permalink( $id = 0 ) { return 'https://tienda.test/servicio/ortodoncia/brackets/'; }
 	function wp_make_link_relative( $url ) { return (string) preg_replace( '#^https?://[^/]+#', '', $url ); }
 }
+if ( ! function_exists( 'remove_accents' ) ) {
+	function remove_accents( $text ) { return strtr( (string) $text, array( 'á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', 'ñ' => 'n' ) ); }
+}
