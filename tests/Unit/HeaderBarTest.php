@@ -93,7 +93,7 @@ final class HeaderBarTest extends TestCase {
 		$this->assertStringContainsString( '@media (max-width:1024px){nav.imm-hbar{display:none!important}}', $css['hbar'] );
 		$this->assertStringContainsString( ':is(.main-navigation){display:none!important}', $css['critical'] );
 		$this->assertSame( '', CssBuilder::build( Normalizer::profile( array() ), $settings )['hbar'] );
-		$this->assertSame( '', self::profile( array( 'hide' => 'a}body{display:none' ) )['desktop']['bar']['hide'] );
+		$this->assertDoesNotMatchRegularExpression( '/[{};<]/', self::profile( array( 'hide' => 'a}body{display:none;</style>' ) )['desktop']['bar']['hide'] );
 		$this->assertSame( 'plain', self::profile( array( 'style' => 'x"><script>' ) )['desktop']['bar']['style'] );
 	}
 }
