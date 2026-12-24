@@ -13,12 +13,14 @@ if ( is_dir( $file ) && is_file( rtrim( $file, '/' ) . '/index.php' ) && '/' !==
 	$path .= 'index.php';
 	$file  = rtrim( $file, '/' ) . '/index.php';
 } elseif ( is_file( $file ) && ! str_ends_with( $file, '.php' ) ) {
-	$types = array( 'css' => 'text/css', 'js' => 'text/javascript', 'mjs' => 'text/javascript', 'svg' => 'image/svg+xml', 'json' => 'application/json' );
-	$type  = $types[ pathinfo( $file, PATHINFO_EXTENSION ) ] ?? '';
+	$text = array( 'css' => 'text/css', 'js' => 'text/javascript', 'mjs' => 'text/javascript', 'svg' => 'image/svg+xml', 'json' => 'application/json', 'txt' => 'text/plain', 'html' => 'text/html' );
+	$type = $text[ strtolower( pathinfo( $file, PATHINFO_EXTENSION ) ) ] ?? '';
 	if ( '' === $type ) {
-		return false; // Imágenes y fuentes: ya vienen comprimidas.
+		// Imágenes y fuentes: ya vienen comprimidas.
+		ini_set( 'zlib.output_compression', '0' );
+		header( 'Content-Length: ' . filesize( $file ) );
 	}
-	header( 'Content-Type: ' . $type . '; charset=utf-8' );
+	header( 'Content-Type: ' . ( $type ? $type . '; charset=utf-8' : ( mime_content_type( $file ) ?: 'application/octet-stream' ) ) );
 	header( 'Cache-Control: max-age=31536000' );
 	readfile( $file );
 	return true;
