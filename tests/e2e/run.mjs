@@ -434,8 +434,85 @@ const isOpen = ( page, id ) => page.evaluate( ( i ) => {
 			const which = await page.$eval( '.imm-cat-r:checked', ( r ) => r.id );
 			check( shown === 1 && which === ( await labels[ 1 ].getAttribute( 'for' ) ), 'Página de categorías: cambia de categoría sin JS', `${ shown } ${ which }` );
 		}
+		const field = page.locator( '[data-imm-catalog] [popovertarget="imm-search"]' );
+		if ( await field.count() ) {
+			await field.tap();
+			check( await isOpen( page, 'imm-search' ), 'Página de categorías: su campo abre el buscador (sin JS)' );
+		}
 	} else {
 		console.log( '· Página de categorías: no existe /categorias/ o el perfil no la usa; se omite' );
+	}
+}
+
+// ── Más flexible: abrir una categoría, mini-carrito y barra horizontal (0.13) ──────────────────
+{
+	const { page, errors } = await mobile();
+	page.setDefaultTimeout( 8000 );
+	const asked = [];
+	page.on( 'request', ( r ) => asked.push( r.url() ) );
+	await page.goto( BASE + '/', { waitUntil: 'networkidle' } );
+	const jump = page.locator( '.imm-bbar a[data-imm-open]:not([data-imm-open=""])' ).first();
+	if ( await jump.count() ) {
+		await jump.tap();
+		await page.waitForTimeout( 500 );
+		check( await page.evaluate( () => ( document.querySelector( '#imm-drawer' ).open && Number( document.querySelector( '#imm-drawer' ).dataset.depth ) > 0 ) || !! document.querySelector( '#imm-drawer .imm-tp' ) ), 'Barra inferior: abre el panel en su categoría' );
+		await page.evaluate( () => window.immMenu.close() );
+		await page.waitForTimeout( 400 );
+	} else {
+		console.log( '· Ningún acceso de la barra abre una categoría; se omite' );
+	}
+	const cart = page.locator( '.imm-bbar [data-imm-do="cart"]' );
+	if ( await cart.count() ) {
+		asked.length = 0; // El mini-carrito del tema pudo preguntar al cargar la página.
+		await cart.tap();
+		await page.waitForSelector( 'dialog.imm-mc[open]' );
+		await page.waitForTimeout( 300 );
+		check( ! asked.some( ( u ) => u.includes( 'wc/store' ) ), 'Mini-carrito vacío: no pregunta al sitio' );
+		await page.keyboard.press( 'Escape' );
+		const simple = await page.evaluate( async ( base ) => {
+			const list = await ( await fetch( base + '/wp-json/wc/store/v1/products?per_page=50' ) ).json();
+			return list.find( ( x ) => x.type === 'simple' && x.is_in_stock && x.is_purchasable && ! x.low_stock_remaining )?.id;
+		}, BASE );
+		await page.goto( `${ BASE }/?add-to-cart=${ simple }` );
+		await page.goto( BASE + '/', { waitUntil: 'networkidle' } );
+		await cart.tap();
+		await page.waitForSelector( 'dialog.imm-mc li' );
+		const saved = page.waitForResponse( ( r ) => r.url().includes( 'update-item' ) );
+		await page.locator( '.imm-mc li' ).first().getByRole( 'button', { name: /^Más/ } ).tap();
+		await saved;
+		check( ( await page.locator( '.imm-mc-q span' ).first().textContent() ) === '2', 'Mini-carrito: cambia la cantidad' );
+		const removed = page.waitForResponse( ( r ) => r.url().includes( 'remove-item' ) );
+		await page.locator( '.imm-mc li' ).first().getByRole( 'button', { name: /^Quitar/ } ).tap();
+		await removed;
+		await page.waitForFunction( () => ! document.querySelector( '.imm-mc li' ) );
+		check( true, 'Mini-carrito: quita el producto' );
+	} else {
+		console.log( '· Mini-carrito no activo en este perfil; se omite' );
+	}
+	check( errors.length === 0, 'Categoría y mini-carrito: sin errores de consola', errors.join( ' | ' ) );
+	check( ! ( await page.locator( 'nav.imm-hbar' ).isVisible() ), 'Celular: sin la barra horizontal de escritorio' );
+
+	const wide = await ( await browser.newContext( { viewport: { width: 1280, height: 800 } } ) ).newPage();
+	wide.setDefaultTimeout( 8000 );
+	await wide.goto( BASE + '/', { waitUntil: 'networkidle' } );
+	const item = wide.locator( 'nav.imm-hbar li:has([data-hb])' ).first();
+	if ( await item.count() ) {
+		await item.locator( 'a' ).hover();
+		const drop = wide.locator( 'nav.imm-hbar .imm-hd:not([hidden])' );
+		await drop.waitFor();
+		const hrefs = await drop.locator( 'a' ).evaluateAll( ( a ) => a.map( ( x ) => x.href ) );
+		check( hrefs.length > 1 && hrefs.every( ( h ) => h.startsWith( 'http' ) ), 'Barra horizontal: el desplegable tiene enlaces reales', String( hrefs.length ) );
+		await item.locator( '[data-hb]' ).focus();
+		await wide.keyboard.press( 'Escape' );
+		check( await drop.count() === 0, 'Barra horizontal: Escape lo cierra' );
+		await wide.keyboard.press( 'Enter' );
+		check( await wide.evaluate( () => !! document.activeElement.closest( '.imm-hd' ) ), 'Barra horizontal: se abre con el teclado' );
+		await wide.waitForTimeout( 300 );
+		await wide.evaluate( axe );
+		const bad = await wide.evaluate( async () => ( await window.axe.run( 'nav.imm-hbar', { runOnly: [ 'wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa' ] } ) ).violations.map( ( v ) => v.id ) );
+		check( ! bad.length, 'Barra horizontal: accesible (axe)', bad.join() );
+	} else {
+		console.log( '· Barra horizontal no activa en este perfil; se omite' );
 	}
 }
 

@@ -12,6 +12,7 @@
     "typecheck": "tsc -p frontend --noEmit",
     "test:e2e": "node tests/e2e/run.mjs",
     "test:admin": "node tests/e2e/admin.mjs",
+    "test:lighthouse": "node tests/lighthouse/run.mjs",
     "lint": "eslint frontend/src admin/src"
   },
   "devDependencies": {

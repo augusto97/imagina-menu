@@ -1,7 +1,7 @@
 // Pruebas e2e del panel de administración. Uso:
 //   IMM_URL=http://localhost:8890 IMM_USER=admin IMM_PASS=admin npm run test:admin
 // Trabaja sobre un menú propio («Prueba e2e»), que crea al empezar y borra al terminar: no cambia los
-// menús ni los perfiles del sitio. No publica nada.
+// menús ni los perfiles del sitio (el perfil copiado y el estilo de prueba también se borran). No publica nada.
 import { createRequire } from 'node:module';
 
 const require = createRequire( import.meta.url );
@@ -123,6 +123,20 @@ try {
 	check( await copies().count() === had + 1 && profile.enabled === false && /\(copia\)/.test( profile.title ), 'Duplicar un perfil: copia apagada', profile.title );
 	check( ( await api( main, 'DELETE', `profiles/${ profile.id }` ) ).status === 200, 'Borrar la copia' );
 	await d.close();
+
+	// ── Estilos propios: guardar el diseño con un nombre y borrarlo ────────────────────────────
+	const e = await open( 'diseno' );
+	const mine = e.getByRole( 'region', { name: 'Tus estilos' } );
+	await mine.getByRole( 'textbox' ).fill( 'Prueba e2e' );
+	await mine.getByRole( 'button', { name: 'Guardar', exact: true } ).click();
+	const card = mine.locator( 'button[aria-pressed]', { hasText: 'Prueba e2e' } );
+	await card.waitFor();
+	check( ( await card.getAttribute( 'aria-pressed' ) ) === 'true', 'Tus estilos: guarda el diseño actual y lo marca en uso' );
+	await mine.getByRole( 'button', { name: 'Eliminar: Prueba e2e' } ).click();
+	await e.getByRole( 'dialog' ).getByRole( 'button', { name: 'Eliminar' } ).click();
+	await card.waitFor( { state: 'detached' } );
+	check( true, 'Tus estilos: se borra' );
+	await e.close();
 
 	// ── Todas las pantallas, en computador y en celular: sin errores ni desplazamiento lateral ──
 	for ( const [ name, opts ] of [ [ 'computador', undefined ], [ 'celular', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } ] ] ) {
